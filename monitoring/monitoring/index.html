@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f172a">
+  <title>ARTALOG Fleet Monitoring</title>
+  <script type="module" src="./i18n.js"></script>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <style>
+    :root{font-family:Inter,"Segoe UI",Arial,sans-serif;color:#14243a;background:#f8fafc;font-synthesis:none}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 90% 5%,#dcecff 0,transparent 35%),#f8fafc}
+    .wrap{width:min(1120px,calc(100% - 36px));margin:auto}
+    header{height:82px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e3eaf1}
+    .brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.02em}
+    .brand img{width:44px;height:44px;object-fit:contain}
+    .brand small{display:block;color:#6b7b90;font-size:11px;font-weight:600;letter-spacing:.08em;margin-top:3px}
+    a{color:inherit}
+    .top-link{font-size:13px;font-weight:700;color:#52647a;text-decoration:none}
+    main{padding:46px 0 64px}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid #bae6fd;background:#f0f9ff;border-radius:999px;color:#0f4c81;font-size:11px;font-weight:800;letter-spacing:.08em}
+    .dot{width:8px;height:8px;border-radius:50%;background:#0284c7}
+    h1{max-width:780px;font-size:clamp(36px,6vw,66px);line-height:1.04;letter-spacing:-.055em;margin:20px 0 14px;color:#0f172a}
+    .intro{max-width:690px;color:#5e6f84;font-size:16px;line-height:1.7;margin:0}
+    .notice{margin:26px 0 30px;padding:16px 18px;border:1px solid #f4cf90;border-radius:14px;background:#fffbeb;color:#754411;font-size:13px;line-height:1.65}
+    .notice strong{color:#66380a}
+    .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+    .card{min-height:250px;padding:24px;border:1px solid #e1e8f0;border-radius:20px;background:#fff;box-shadow:0 12px 35px #0f274510;display:flex;flex-direction:column}
+    .icon{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:#e0f2fe;color:#0f4c81}
+    .driver .icon,.client .icon{background:#e0f2fe;color:#0f4c81}
+    h2{margin:18px 0 8px;font-size:21px;color:#10243e}
+    .card p{margin:0;color:#6a7a8e;font-size:13px;line-height:1.65}
+    .launch{margin-top:auto;padding-top:22px}
+    .button{display:inline-flex;justify-content:center;align-items:center;min-height:44px;padding:0 17px;border-radius:11px;background:#0f4c81;color:#fff;text-decoration:none;font-size:13px;font-weight:800}
+    .button:hover{background:#0284c7}
+    .subtle{font-size:11px!important;color:#8996a6!important;margin-top:9px!important}
+    footer{padding:22px 0 30px;border-top:1px solid #e2e8ef;color:#718096;font-size:12px;line-height:1.7}
+    @media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:640px){.wrap{width:min(100% - 28px,540px)}main{padding-top:32px}.grid{grid-template-columns:1fr}.card{min-height:220px}.top-link{font-size:11px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="./index.html" aria-label="ARTALOG Fleet Monitoring">
+        <img src="artalog-logo.png" alt="">
+        <span>ARTALOG<small>FLEET MONITORING</small></span>
+      </a>
+      <div style="display:flex;gap:14px;align-items:center">
+        <div data-language-picker></div>
+        <a class="top-link" href="./login.html">Masuk sistem</a>
+        <a class="top-link" href="https://arthatamalogistik.com/">Situs perusahaan ↗</a>
+      </div>
+    </header>
+    <main>
+      <span class="eyebrow"><span class="dot"></span> ARTALOG FLEET MONITORING</span>
+      <h1>Kendalikan pengiriman.<br>Kenali posisi armada.</h1>
+      <p class="intro">Satu ruang kerja untuk tim dispatch dan satu aplikasi praktis untuk supir PT Artha Tama Logistik.</p>
+      <section class="grid" aria-label="Pilih aplikasi">
+        <article class="card">
+          <div class="icon" aria-hidden="true">⌖</div>
+          <h2>Fleet Command</h2>
+          <p>Dashboard komputer untuk peta armada, status DO, pengelolaan perjalanan, laporan, dan pemantauan e-POD serta kendala.</p>
+          <div class="launch"><a class="button" href="./login.html?role=admin">Login Admin</a></div>
+        </article>
+        <article class="card driver">
+          <div class="icon" aria-hidden="true">▣</div>
+          <h2>ARTALOG Driver</h2>
+          <p>Aplikasi telepon supir untuk memilih tugas, mengaktifkan lokasi GPS, memperbarui checkpoint, melaporkan kendala/SOS, dan mencatat bukti serah-terima.</p>
+          <div class="launch"><a class="button" href="./login.html?role=driver">Login Driver</a><p class="subtle">GPS memerlukan izin lokasi dan situs HTTPS. Pelacakan latar belakang dapat dibatasi oleh sistem operasi ponsel.</p></div>
+        </article>
+        <article class="card client">
+          <div class="icon" aria-hidden="true">◉</div>
+          <h2>Client Portal</h2>
+          <p>Halaman baca-saja untuk klien memantau status, estimasi tiba, posisi, dan pembaruan pengiriman tanpa menu operasional admin.</p>
+          <div class="launch"><a class="button" href="./login.html?role=client">Login Klien</a><p class="subtle">Akun dan data pengiriman dikelola oleh Admin untuk perusahaan terkait.</p></div>
+        </article>
+      </section>
+    </main>
+    <footer>
+      PT Artha Tama Logistik · Jl. Raya Kedep No. 02, Tlajung Udik, Gunung Putri, Kabupaten Bogor, Jawa Barat 16962<br>
+      <a href="mailto:CS@arthatamalogistik.com">CS@arthatamalogistik.com</a> · +62 821-2235-8349 · <a href="https://arthatamalogistik.com/">arthatamalogistik.com</a>
+    </footer>
+  </div>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol !== "file:") {
+      navigator.serviceWorker.register("./sw.js").catch((error) => console.error("Service worker gagal dipasang:", error));
+    }
+  </script>
+</body>
+</html>
