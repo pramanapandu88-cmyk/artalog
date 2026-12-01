@@ -1,0 +1,23 @@
+{
+  "name": "ARTALOG Fleet Monitoring",
+  "short_name": "ARTALOG",
+  "description": "Dashboard monitoring armada dan aplikasi operasional supir ARTALOG.",
+  "lang": "id-ID",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f6fa",
+  "theme_color": "#0b192c",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

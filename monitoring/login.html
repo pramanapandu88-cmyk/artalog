@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f172a">
+  <title>Masuk — ARTALOG Fleet Monitoring</title>
+  <script type="module" src="./i18n.js"></script>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <style>
+    :root{font-family:Inter,"Segoe UI",Arial,sans-serif;color:#14243a;background:#f8fafc;font-synthesis:none}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 85% 5%,#dcecff 0,transparent 35%),#f8fafc}
+    .card{width:min(100%,440px);padding:30px;border:1px solid #dfe7ef;border-radius:20px;background:#fff;box-shadow:0 20px 60px #10243e14}
+    .brand{display:flex;align-items:center;gap:12px;margin-bottom:26px;font-weight:800;letter-spacing:.02em;color:#0f172a}
+    .brand img{width:46px;height:46px;object-fit:contain}
+    .brand small{display:block;margin-top:3px;color:#75859a;font-size:10px;letter-spacing:.1em}
+    .language-row{display:flex;justify-content:flex-end;margin:-14px 0 10px}
+    h1{margin:0 0 8px;font-size:25px;letter-spacing:-.03em;color:#12243b}
+    .intro{margin:0 0 22px;color:#67788d;font-size:13px;line-height:1.6}
+    label{display:block;margin:14px 0 6px;color:#40536a;font-size:12px;font-weight:700}
+    input{width:100%;height:44px;padding:0 12px;border:1px solid #cbd6e2;border-radius:9px;font:inherit;font-size:14px;color:#14243a}
+    input:focus{outline:2px solid #0284c7;outline-offset:1px}
+    button,.button{min-height:43px;padding:0 15px;border:0;border-radius:9px;background:#0f4c81;color:white;font-size:13px;font-weight:800;cursor:pointer}
+    button:disabled{opacity:.6;cursor:wait}
+    .submit{width:100%;margin-top:20px}
+    .reset{width:100%;margin-top:9px;background:#eef3f8;color:#40536a}
+    #auth-status{min-height:20px;margin-top:13px;color:#52647a;font-size:12px;line-height:1.55}
+    #auth-status.error{color:#b4232a}
+    .back{display:block;margin-top:20px;color:#61748b;text-align:center;text-decoration:none;font-size:12px;font-weight:700}
+    @media(max-width:480px){body{padding:14px}.card{padding:23px}}
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="brand">
+      <img src="artalog-logo.png" alt="">
+      <span>ARTALOG<small>FLEET MONITORING</small></span>
+    </div>
+    <div class="language-row"><div data-language-picker></div></div>
+    <h1>Masuk ke aplikasi</h1>
+    <p class="intro">Gunakan ID email dan password yang diberikan administrator. Sistem akan membuka Fleet Command, Driver, atau Client Portal sesuai role akun.</p>
+    <form id="login-form">
+      <label for="email">ID / Email</label>
+      <input id="email" name="email" type="email" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <button id="submit-login" class="submit" type="submit">Masuk</button>
+    </form>
+    <button id="reset-password" class="reset" type="button">Kirim tautan reset password</button>
+    <div id="auth-status" role="status" aria-live="polite"></div>
+    <a class="back" href="./index.html">← Kembali ke portal aplikasi</a>
+  </main>
+  <script type="module">
+    import { requestPasswordReset, signIn } from "./auth.js";
+
+    const form = document.getElementById("login-form");
+    const status = document.getElementById("auth-status");
+    const submit = document.getElementById("submit-login");
+    function showStatus(message, isError = false) {
+      status.textContent = message;
+      status.classList.toggle("error", isError);
+    }
+
+    const reason = new URLSearchParams(location.search).get("reason");
+    if (reason === "auth-required") {
+      showStatus("Sesi tidak valid atau role tidak sesuai. Masuk dengan akun yang benar.", true);
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      submit.disabled = true;
+      showStatus("Memeriksa akun…");
+      try {
+        const destination = await signIn(
+          document.getElementById("email").value.trim(),
+          document.getElementById("password").value
+        );
+        window.location.replace(destination);
+      } catch (error) {
+        console.error("Login gagal:", error);
+        const messages = {
+          "auth/invalid-credential": "Email atau password salah.",
+          "auth/invalid-email": "Format email tidak valid.",
+          "auth/too-many-requests": "Terlalu banyak percobaan. Coba kembali nanti.",
+          "auth/network-request-failed": "Koneksi gagal. Periksa jaringan lalu coba lagi."
+        };
+        showStatus(messages[error.code] || error.message || "Login gagal.", true);
+      } finally {
+        submit.disabled = false;
+      }
+    });
+
+    document.getElementById("reset-password").addEventListener("click", async () => {
+      const email = document.getElementById("email").value.trim();
+      if (!email) {
+        showStatus("Masukkan email akun terlebih dahulu.", true);
+        return;
+      }
+      try {
+        await requestPasswordReset(email);
+        showStatus("Jika akun terdaftar, tautan reset password akan dikirim ke email tersebut.");
+      } catch (error) {
+        console.error("Permintaan reset password gagal:", error);
+        showStatus(error.message || "Tidak dapat mengirim tautan reset password.", true);
+      }
+    });
+
+  </script>
+</body>
+</html>

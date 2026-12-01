@@ -1,0 +1,3336 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ARTALOG Fleet Command — PT Artha Tama Logistik</title>
+  <meta name="theme-color" content="#0f172a" />
+  <script type="module" src="./i18n.js"></script>
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="manifest" href="admin.webmanifest" />
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            navy: {
+              950: '#0b1220',
+              900: '#0f172a',
+              800: '#0f4c81',
+              700: '#1e3a5f',
+            },
+            brand: {
+              orange: '#0284c7',
+              orangeHover: '#0369a1',
+              blue: '#0f4c81',
+              blueHover: '#0c3d66',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Leaflet.js CSS & JS CDN -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <!-- Font Awesome 6 Free CDN for Industrial & Fleet Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+  <style>
+    html:not(.auth-ready) body{visibility:hidden}
+    /* Custom Scrollbar for Command Center Panels */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+
+    /* Leaflet Custom Truck Marker & Pulse Animation */
+    .custom-truck-marker {
+      background: transparent;
+      border: none;
+    }
+    .truck-pin-wrapper {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform: translate(-50%, -50%);
+      cursor: pointer;
+      transition: transform 0.25s ease;
+    }
+    .truck-pin-wrapper:hover {
+      transform: translate(-50%, -54%) scale(1.06);
+      z-index: 999 !important;
+    }
+    .truck-plate-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(11, 25, 44, 0.35);
+      border: 1.5px solid #FFFFFF;
+      margin-bottom: 3px;
+      letter-spacing: 0.02em;
+    }
+    .truck-icon-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      border: 2.5px solid #FFFFFF;
+      box-shadow: 0 4px 10px rgba(11, 25, 44, 0.4);
+      position: relative;
+    }
+    .truck-pulse {
+      position: absolute;
+      inset: -6px;
+      border-radius: 9999px;
+      animation: radarPulse 2s infinite;
+      pointer-events: none;
+    }
+    @keyframes radarPulse {
+      0% {
+        transform: scale(0.85);
+        opacity: 0.75;
+      }
+      70% {
+        transform: scale(1.45);
+        opacity: 0;
+      }
+      100% {
+        transform: scale(1.45);
+        opacity: 0;
+      }
+    }
+
+    /* Hub Marker Styling */
+    .hub-marker-badge {
+      background: #0f172a;
+      color: #FFFFFF;
+      border: 2px solid #0284c7;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .document-preview-viewport {
+      overflow: auto;
+      padding: 18px;
+      background: #e2e8f0;
+    }
+    .document-a4-page {
+      box-sizing: border-box;
+      width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto;
+      padding: 15mm;
+      color: #0f172a;
+      background: #fff;
+      box-shadow: 0 12px 35px rgba(15, 23, 42, .16);
+      font-family: Arial, sans-serif;
+    }
+    .document-a4-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12mm;
+      padding-bottom: 6mm;
+      border-bottom: 2px solid #0f4c81;
+    }
+    .document-a4-brand {
+      display: flex;
+      align-items: center;
+      gap: 4mm;
+    }
+    .document-a4-brand img {
+      width: 28mm;
+      height: 14mm;
+      object-fit: contain;
+    }
+    .document-a4-brand strong {
+      display: block;
+      color: #0f4c81;
+      font-size: 15pt;
+      letter-spacing: .04em;
+    }
+    .document-a4-brand span,
+    .document-a4-contact {
+      display: block;
+      color: #64748b;
+      font-size: 8pt;
+      line-height: 1.5;
+    }
+    .document-a4-contact {
+      text-align: right;
+    }
+    .document-a4-title {
+      margin: 10mm 0 2mm;
+      color: #0f172a;
+      font-size: 18pt;
+      font-weight: 800;
+      text-align: center;
+    }
+    .document-a4-number {
+      margin: 0 0 8mm;
+      color: #475569;
+      font-size: 9pt;
+      text-align: center;
+    }
+    .document-a4-fields {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 10mm;
+    }
+    .document-a4-field {
+      min-height: 10mm;
+      padding: 1.5mm 0 1mm;
+      border-bottom: 1px solid #dbe4ed;
+      overflow-wrap: anywhere;
+    }
+    .document-a4-field dt {
+      color: #64748b;
+      font-size: 7.5pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+    .document-a4-field dd {
+      margin: 1.5mm 0 0;
+      color: #0f172a;
+      font-size: 10pt;
+      font-weight: 600;
+      line-height: 1.4;
+      white-space: pre-wrap;
+    }
+    .document-a4-notes {
+      margin-top: 6mm;
+      padding: 3mm;
+      border: 1px solid #dbe4ed;
+      border-radius: 2mm;
+      min-height: 15mm;
+    }
+    .document-a4-notes strong {
+      display: block;
+      margin-bottom: 2mm;
+      color: #0f4c81;
+      font-size: 8pt;
+      text-transform: uppercase;
+    }
+    .document-a4-notes p {
+      margin: 0;
+      color: #334155;
+      font-size: 9pt;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+    .document-a4-signatures {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8mm;
+      margin-top: 14mm;
+      text-align: center;
+    }
+    .document-a4-signatures div {
+      min-height: 20mm;
+      padding-top: 2mm;
+      border-top: 1px solid #94a3b8;
+      color: #475569;
+      font-size: 8pt;
+    }
+    .document-custom-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+      gap: 8px;
+      align-items: start;
+    }
+
+    /* Print Styling for Surat Jalan (DO) and generated A4 documents */
+    @media print {
+      @page {
+        size: A4;
+        margin: 0;
+      }
+      body * {
+        visibility: hidden !important;
+      }
+      #printable-do-area,
+      #printable-do-area * {
+        visibility: visible !important;
+      }
+      #printable-do-area {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 16px !important;
+        background: #FFFFFF !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      body.printing-document-generator #printable-do-area,
+      body.printing-document-generator #printable-do-area * {
+        visibility: hidden !important;
+      }
+      body.printing-document-generator #generated-document-page,
+      body.printing-document-generator #generated-document-page * {
+        visibility: visible !important;
+      }
+      body.printing-document-generator #generated-document-page {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: 210mm !important;
+        height: 297mm !important;
+        min-height: 297mm !important;
+        margin: 0 !important;
+        padding: 15mm !important;
+        overflow: visible !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased overflow-x-hidden selection:bg-sky-600 selection:text-white">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[9999] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- Main Application Shell -->
+  <div class="min-h-screen flex flex-col">
+
+    <!-- TOP COMMAND CENTER HEADER (#0F172A) -->
+    <header class="bg-navy-900 text-white border-b border-navy-700/80 sticky top-0 z-40 shadow-lg">
+      <div class="px-4 lg:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand & Company Identity -->
+        <div class="flex items-center gap-3.5">
+          <button id="btn-toggle-sidebar" onclick="window.app.toggleSidebar()" class="lg:hidden p-2 rounded-lg bg-navy-800 hover:bg-navy-700 text-slate-200 transition" title="Menu Navigasi">
+            <i class="fa-solid fa-bars text-base"></i>
+          </button>
+
+          <!-- Custom Industrial Logo SVG -->
+          <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-600 to-sky-700 flex items-center justify-center shadow-md shadow-sky-500/20 border border-sky-400/40 shrink-0">
+            <svg class="w-7 h-7 text-white" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M4 24H23V10H8C5.79086 10 4 11.7909 4 14V24Z" fill="currentColor" fill-opacity="0.95"/>
+              <path d="M23 14H28.5L32 18.5V24H23V14Z" fill="#0f172a"/>
+              <circle cx="10.5" cy="25.5" r="3.5" fill="#0f172a" stroke="white" stroke-width="2"/>
+              <circle cx="27.5" cy="25.5" r="3.5" fill="#0f172a" stroke="white" stroke-width="2"/>
+              <path d="M8 15H18M8 18.5H15" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-tight">
+                PT ARTHA TAMA LOGISTIK <span class="text-sky-300">(ARTALOG)</span>
+              </h1>
+              <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-blue-600/30 text-blue-300 border border-blue-500/40">
+                Fleet Command Center
+              </span>
+            </div>
+            <div class="flex items-center gap-3 text-[11px] text-slate-300 mt-0.5 flex-wrap">
+              <span class="flex items-center gap-1">
+                <i class="fa-solid fa-location-dot text-sky-400"></i>
+                Jl. Raya Kedep No. 02, Tlajung Udik, Gunung Putri, Kab. Bogor
+              </span>
+              <span class="hidden md:inline text-slate-500">|</span>
+              <span class="hidden md:flex items-center gap-1 font-mono text-slate-300">
+                <i class="fa-brands fa-whatsapp text-emerald-400"></i> +62 821-2235-8349
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Controls: Live Status, WIB Clock, Simulation Toggle, Primary CTA -->
+        <div class="flex items-center gap-2.5 sm:gap-3 ml-auto">
+          <!-- Live Telemetry Indicator -->
+          <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-navy-800/90 border border-emerald-500/30">
+            <span class="relative flex h-2.5 w-2.5">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+            </span>
+            <span class="text-[11px] font-bold tracking-wide text-amber-300">DEMO • DATA CONTOH</span>
+          </div>
+
+          <!-- Real-Time WIB Clock -->
+          <div class="hidden sm:flex flex-col items-end px-3 py-1 rounded-xl bg-navy-800 border border-navy-700">
+            <span id="live-clock-time" class="font-mono text-sm font-bold text-white leading-none tabular-nums">--:--:-- WIB</span>
+            <span id="live-clock-date" class="text-[10px] text-slate-400 mt-0.5">Memuat tanggal...</span>
+          </div>
+          <div data-language-picker class="fleet-language-dark"></div>
+
+          <!-- Play / Pause GPS Simulation Button -->
+          <button id="btn-sim-toggle" onclick="window.app.toggleSimulation()" class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold bg-navy-800 hover:bg-navy-700 text-amber-300 border border-amber-500/40 transition shadow-sm" title="Jalankan / Jeda Simulasi Pergerakan Armada Live">
+            <i id="sim-icon" class="fa-solid fa-play text-emerald-400"></i>
+            <span id="sim-label" class="hidden md:inline">Simulasi GPS: PAUSE</span>
+          </button>
+
+          <a href="./accounts.html" class="inline-flex items-center gap-2 px-3 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-200 border border-navy-700 transition text-xs font-bold" title="Kelola akun pengguna">
+            <i class="fa-solid fa-users-gear text-blue-400"></i>
+            <span class="hidden md:inline">Kelola Akun</span>
+          </a>
+
+          <button onclick="window.app.signOut()" class="p-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-200 border border-navy-700 transition" title="Keluar akun">
+            <i class="fa-solid fa-right-from-bracket text-sm"></i>
+          </button>
+
+          <!-- Company Info Quick Button -->
+          <button onclick="window.app.openCompanyModal()" class="p-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-200 border border-navy-700 transition" title="Profil & Layanan PT Artha Tama Logistik">
+            <i class="fa-solid fa-building-shield text-sm text-blue-400"></i>
+          </button>
+
+          <!-- Primary CTA: + Buat Pengiriman / DO Baru -->
+          <button onclick="window.app.openCreateOrderModal()" class="flex items-center gap-2 px-3.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-sky-600 hover:bg-sky-700 active:scale-[0.99] text-white shadow-lg shadow-sky-500/25 transition">
+            <i class="fa-solid fa-plus"></i>
+            <span>Buat Pengiriman / DO Baru</span>
+          </button>
+          <button onclick="window.app.openDocumentGenerator()" class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-navy-800 hover:bg-navy-700 text-white border border-navy-700 transition" title="Buat form PO, DO, Surat Jalan, Invoice, BAST, atau Tanda Terima">
+            <i class="fa-solid fa-file-circle-plus text-sky-300"></i>
+            <span>Dokumen A4</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- BODY LAYOUT: SIDEBAR + MAIN WORKSPACE -->
+    <div class="flex flex-1 relative">
+
+      <!-- SIDEBAR NAVIGATION (#0F172A) -->
+      <aside id="app-sidebar" class="fixed lg:static inset-y-0 left-0 z-30 w-64 bg-navy-900 text-slate-300 border-r border-navy-800 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out pt-16 lg:pt-0">
+        <div class="p-4 space-y-6 overflow-y-auto">
+          <!-- Navigation Section -->
+          <div>
+            <p class="px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2">Command Menu</p>
+            <nav class="space-y-1.5">
+              <button onclick="window.app.switchTab('monitoring')" data-tab="monitoring" class="nav-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 text-white shadow-md shadow-blue-600/20 transition">
+                <span class="flex items-center gap-3">
+                  <i class="fa-solid fa-map-location-dot w-4 text-center"></i>
+                  <span>Live Monitoring & Peta</span>
+                </span>
+                <span id="nav-badge-active" class="px-2 py-0.5 text-[10px] font-mono font-bold rounded-full bg-white/20 text-white">5</span>
+              </button>
+
+              <button onclick="window.app.switchTab('shipments')" data-tab="shipments" class="nav-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-navy-800 hover:text-white transition">
+                <span class="flex items-center gap-3">
+                  <i class="fa-solid fa-file-invoice w-4 text-center"></i>
+                  <span>Daftar Pengiriman & DO</span>
+                </span>
+                <span id="nav-badge-do" class="px-2 py-0.5 text-[10px] font-mono font-bold rounded-full bg-navy-800 text-slate-300">5</span>
+              </button>
+
+              <button onclick="window.app.switchTab('fleet')" data-tab="fleet" class="nav-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-navy-800 hover:text-white transition">
+                <span class="flex items-center gap-3">
+                  <i class="fa-solid fa-truck-front w-4 text-center"></i>
+                  <span>Data Armada & Supir</span>
+                </span>
+                <span class="px-2 py-0.5 text-[10px] font-mono font-bold rounded-full bg-navy-800 text-slate-300">5</span>
+              </button>
+
+              <button onclick="window.app.switchTab('analytics')" data-tab="analytics" class="nav-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-navy-800 hover:text-white transition">
+                <span class="flex items-center gap-3">
+                  <i class="fa-solid fa-chart-line w-4 text-center"></i>
+                  <span>Laporan & Analitik</span>
+                </span>
+              </button>
+            </nav>
+          </div>
+
+          <!-- Fleet Legend / Status Guide -->
+          <div class="bg-navy-800/70 rounded-xl p-3.5 border border-navy-700/70">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-2.5 flex items-center gap-1.5">
+              <i class="fa-solid fa-circle-info text-sky-400"></i> Legenda Status Armada
+            </p>
+            <ul class="space-y-2 text-xs">
+              <li class="flex items-center justify-between">
+                <span class="flex items-center gap-2 text-slate-200">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-emerald-500/30"></span>
+                  Dalam Perjalanan
+                </span>
+                <span id="legend-transit" class="font-mono font-bold text-emerald-400">3</span>
+              </li>
+              <li class="flex items-center justify-between">
+                <span class="flex items-center gap-2 text-slate-200">
+                  <span class="w-2.5 h-2.5 rounded-full bg-orange-500 ring-2 ring-orange-500/30"></span>
+                  Muat / Bongkar
+                </span>
+                <span id="legend-loading" class="font-mono font-bold text-orange-400">1</span>
+              </li>
+              <li class="flex items-center justify-between">
+                <span class="flex items-center gap-2 text-slate-200">
+                  <span class="w-2.5 h-2.5 rounded-full bg-blue-500 ring-2 ring-blue-500/30"></span>
+                  Standby Pool
+                </span>
+                <span id="legend-standby" class="font-mono font-bold text-blue-400">1</span>
+              </li>
+              <li class="flex items-center justify-between">
+                <span class="flex items-center gap-2 text-slate-200">
+                  <span class="w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-red-500/30"></span>
+                  Kendala / Alert
+                </span>
+                <span id="legend-alert" class="font-mono font-bold text-red-400">0</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Cloud Sync Status Card (Driver App Bridge) -->
+          <div class="bg-navy-950/80 rounded-xl p-3.5 border border-navy-700/80">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-bold text-slate-200 flex items-center gap-1.5">
+                <i class="fa-solid fa-satellite-dish text-blue-400"></i> Driver App Sync
+              </span>
+              <span id="cloud-sync-badge" class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                DEMO
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-400 leading-relaxed">
+              Posisi dan aktivitas saat ini adalah data contoh. Sinkronisasi Firebase perlu dikonfigurasi untuk pengujian.
+            </p>
+            <div class="mt-2 pt-2 border-t border-navy-800 flex items-center justify-between text-[10px] font-mono text-slate-400">
+              <span>Channel ID:</span>
+              <span id="display-app-id" class="text-sky-400 truncate max-w-[115px]">default-app-id</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sidebar Bottom Quick Contact -->
+        <div class="p-4 border-t border-navy-800 bg-navy-950/50 text-[11px] text-slate-400">
+          <p class="font-semibold text-slate-200">CS & Dispatch 24/7</p>
+          <p class="mt-0.5 truncate">CS@arthatamalogistik.com</p>
+          <p class="text-sky-400 font-medium mt-0.5">www.arthatamalogistik.com</p>
+        </div>
+      </aside>
+
+      <!-- Mobile Sidebar Backdrop -->
+      <div id="sidebar-backdrop" onclick="window.app.toggleSidebar()" class="fixed inset-0 bg-slate-900/60 z-20 hidden lg:hidden"></div>
+
+      <!-- MAIN CONTENT AREA -->
+      <main class="flex-1 p-4 lg:p-6 space-y-5 max-w-full overflow-x-hidden">
+
+        <!-- 1. KPI STRIP RINGKASAN OPERASIONAL -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+          <!-- KPI 1: Armada Aktif di Jalan -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm hover:shadow-md transition flex items-center justify-between">
+            <div>
+              <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Armada Aktif di Jalan</p>
+              <div class="flex items-baseline gap-2 mt-1">
+                <h2 id="kpi-active-fleet" class="text-2xl font-extrabold text-navy-900 font-mono tabular-nums">4 / 5</h2>
+                <span class="text-xs font-semibold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">80% Util</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1">1 Unit Standby di Pool Gunung Putri</p>
+            </div>
+            <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100 shrink-0">
+              <i class="fa-solid fa-truck-fast text-lg"></i>
+            </div>
+          </div>
+
+          <!-- KPI 2: Pengiriman In-Transit -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm hover:shadow-md transition flex items-center justify-between">
+            <div>
+              <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Pengiriman In-Transit</p>
+              <div class="flex items-baseline gap-2 mt-1">
+                <h2 id="kpi-intransit" class="text-2xl font-extrabold text-navy-900 font-mono tabular-nums">3 DO</h2>
+                <span class="text-xs font-semibold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">+1 Bongkar</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1">Koridor Jabodetabek & Trans-Jawa</p>
+            </div>
+            <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100 shrink-0">
+              <i class="fa-solid fa-route text-lg"></i>
+            </div>
+          </div>
+
+          <!-- KPI 3: Tingkat Ketepatan Waktu (On-Time Rate %) -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm hover:shadow-md transition flex items-center justify-between">
+            <div>
+              <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">On-Time Delivery Rate</p>
+              <div class="flex items-baseline gap-2 mt-1">
+                <h2 id="kpi-ontime" class="text-2xl font-extrabold text-navy-900 font-mono tabular-nums">98.6%</h2>
+                <span class="text-xs font-semibold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">
+                  <i class="fa-solid fa-arrow-trend-up"></i> +1.2%
+                </span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1">SLA Klien FTL & LTL Terjaga</p>
+            </div>
+            <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-100 shrink-0">
+              <i class="fa-solid fa-stopwatch text-lg"></i>
+            </div>
+          </div>
+
+          <!-- KPI 4: Total Muatan Hari Ini (Ton) -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm hover:shadow-md transition flex items-center justify-between">
+            <div>
+              <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Muatan Hari Ini</p>
+              <div class="flex items-baseline gap-2 mt-1">
+                <h2 id="kpi-tonnage" class="text-2xl font-extrabold text-navy-900 font-mono tabular-nums">36.0 Ton</h2>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1">Wingbox, Fuso, CDD, CDE & L300</p>
+            </div>
+            <div class="w-11 h-11 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center border border-sky-100 shrink-0">
+              <i class="fa-solid fa-boxes-stacked text-lg"></i>
+            </div>
+          </div>
+
+          <!-- KPI 5: Peringatan / Kendala Aktif -->
+          <div onclick="window.app.openAlertsModal()" class="cursor-pointer bg-white rounded-2xl p-4 border border-slate-200/90 hover:border-red-300 shadow-sm hover:shadow-md transition flex items-center justify-between group">
+            <div>
+              <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider group-hover:text-red-600 transition">Peringatan / Kendala</p>
+              <div class="flex items-baseline gap-2 mt-1">
+                <h2 id="kpi-alerts" class="text-2xl font-extrabold text-navy-900 font-mono tabular-nums">1 Alert</h2>
+                <span id="kpi-alert-badge" class="text-[10px] font-bold text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded">Pantau</span>
+              </div>
+              <p class="text-[11px] text-blue-600 font-medium mt-1 group-hover:underline">Klik untuk kelola alert &rarr;</p>
+            </div>
+            <div class="w-11 h-11 rounded-xl bg-red-50 text-red-600 flex items-center justify-center border border-red-100 shrink-0">
+              <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- TAB 1: LIVE MONITORING & PETA (DEFAULT ACTIVE VIEW)                 -->
+        <!-- =================================================================== -->
+        <div id="tab-monitoring" class="tab-view space-y-5">
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+
+            <!-- LEFT / CENTER: INTERACTIVE LEAFLET GPS MAP (8 COLS ON XL) -->
+            <div class="xl:col-span-8 flex flex-col gap-4">
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+                <!-- Map Toolbar -->
+                <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-lg bg-navy-900 text-sky-400 flex items-center justify-center">
+                      <i class="fa-solid fa-earth-asia text-sm"></i>
+                    </span>
+                    <div>
+                      <h3 class="text-sm font-bold text-navy-900">Peta Monitoring Armada — Koridor Jabodetabek & Trans-Jawa</h3>
+                      <p class="text-[11px] text-slate-500">Hub Utama: Gudang PT Artha Tama Logistik Gunung Putri (-6.4475, 106.9068)</p>
+                    </div>
+                  </div>
+
+                  <!-- Quick Map Viewport Presets -->
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <button onclick="window.app.focusMapPreset('all')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-navy-900 text-white hover:bg-navy-800 transition">
+                      Semua Koridor
+                    </button>
+                    <button onclick="window.app.focusMapPreset('hub')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition">
+                      <i class="fa-solid fa-warehouse text-sky-500 mr-1"></i>Hub Gunung Putri
+                    </button>
+                    <button onclick="window.app.focusMapPreset('jabodetabek')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition">
+                      Jabodetabek & Karawang
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Leaflet Map Canvas Container -->
+                <div class="relative w-full h-[460px] lg:h-[520px] bg-slate-200">
+                  <div id="fleet-map" class="w-full h-full z-10"></div>
+
+                  <!-- Floating Map Telemetry Overlay (Bottom Left) -->
+                  <div class="absolute bottom-3 left-3 z-[500] bg-navy-900/95 backdrop-blur-md text-white px-3.5 py-2.5 rounded-xl border border-navy-700 shadow-xl max-w-xs">
+                    <div class="flex items-center gap-2 text-[11px] font-bold text-sky-400">
+                      <i class="fa-solid fa-crosshairs"></i>
+                      <span>LOKASI ARMADA • DEMO</span>
+                    </div>
+                    <p id="map-selected-banner" class="text-xs text-slate-200 mt-0.5">
+                      Klik marker truk atau kartu armada untuk inspeksi rute & telemetri.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Live Telemetry & Dispatch Event Log Feed -->
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+                <div class="flex items-center justify-between mb-3">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <h3 class="text-sm font-bold text-navy-900">Log Aktivitas Contoh</h3>
+                  </div>
+                  <span class="text-[11px] text-slate-400 font-mono">Sinkronisasi belum dikonfigurasi</span>
+                </div>
+                <div id="activity-log-list" class="space-y-2 max-h-44 overflow-y-auto pr-1 text-xs">
+                  <!-- Populated dynamically via JS -->
+                </div>
+              </div>
+            </div>
+
+            <!-- RIGHT: ACTIVE FLEET LIST & SELECTED TELEMETRY INSPECTOR (4 COLS ON XL) -->
+            <div class="xl:col-span-4 flex flex-col gap-4">
+
+              <!-- Selected Truck Telemetry Inspector Panel -->
+              <div id="telemetry-inspector-card" class="bg-white rounded-2xl border-2 border-blue-600/30 shadow-md overflow-hidden">
+                <!-- Header -->
+                <div class="bg-navy-900 text-white px-4 py-3 flex items-center justify-between">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-xs">
+                      <i class="fa-solid fa-truck"></i>
+                    </div>
+                    <div>
+                      <div class="flex items-center gap-2">
+                        <h3 id="insp-nopol" class="font-mono text-sm font-extrabold tracking-wide text-white">B 9550 WXB</h3>
+                        <span id="insp-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                          Dalam Perjalanan
+                        </span>
+                      </div>
+                      <p id="insp-do-vehicle" class="text-[11px] text-slate-300">DO-ATL-202611-001 • Wingbox</p>
+                    </div>
+                  </div>
+                  <button onclick="window.app.openDetailDrawer(window.app.selectedShipmentId)" class="px-2.5 py-1.5 rounded-lg bg-navy-800 hover:bg-navy-700 text-xs font-semibold text-sky-300 border border-navy-700 transition">
+                    Timeline & e-POD
+                  </button>
+                </div>
+
+                <!-- Telemetry Grid -->
+                <div class="p-4 space-y-3.5">
+                  <!-- Driver & Kode Trip Supir Banner -->
+                  <div class="flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <div>
+                      <p class="text-[10px] uppercase font-bold text-slate-400">Pengemudi Bertugas</p>
+                      <p id="insp-driver" class="text-sm font-bold text-navy-900">Hendra Wijaya</p>
+                      <p id="insp-driver-phone" class="text-xs font-mono text-slate-500">+62 812-8841-2201</p>
+                    </div>
+                    <div class="text-right">
+                      <p class="text-[10px] uppercase font-bold text-slate-400">Kode Trip App HP</p>
+                      <button onclick="window.app.copyTripCode()" class="mt-0.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-mono text-xs font-extrabold transition" title="Salin Kode Trip untuk Supir">
+                        <span id="insp-trip-code">TRIP-9550</span>
+                        <i class="fa-regular fa-copy text-[11px]"></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- 4 Real-Time Sensor Cards -->
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                      <span class="text-[10px] font-bold uppercase text-slate-400 flex items-center gap-1">
+                        <i class="fa-solid fa-gauge-high text-blue-600"></i> Kecepatan
+                      </span>
+                      <p id="insp-speed" class="font-mono text-base font-extrabold text-navy-900 mt-0.5 tabular-nums">64 km/jam</p>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                      <span class="text-[10px] font-bold uppercase text-slate-400 flex items-center gap-1">
+                        <i class="fa-solid fa-clock text-sky-500"></i> Estimasi Tiba (ETA)
+                      </span>
+                      <p id="insp-eta" class="font-mono text-sm font-extrabold text-navy-900 mt-0.5 tabular-nums">Besok, 06:30 WIB</p>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                      <span class="text-[10px] font-bold uppercase text-slate-400 flex items-center gap-1">
+                        <i class="fa-solid fa-compass text-emerald-600"></i> Arah / Heading
+                      </span>
+                      <p id="insp-heading" class="font-mono text-xs font-bold text-slate-700 mt-1 tabular-nums">Timur (94°)</p>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                      <span class="text-[10px] font-bold uppercase text-slate-400 flex items-center gap-1">
+                        <i class="fa-solid fa-engine text-indigo-600"></i> Status Mesin
+                      </span>
+                      <p id="insp-engine" class="font-mono text-xs font-bold text-emerald-700 mt-1">ON • Normal</p>
+                    </div>
+                  </div>
+
+                  <!-- GPS Coordinates -->
+                  <div class="px-3 py-2 rounded-xl bg-navy-950 text-slate-200 flex items-center justify-between text-xs font-mono">
+                    <span class="text-slate-400">Koordinat terakhir / demo:</span>
+                    <span id="insp-coords" class="text-emerald-400 font-semibold tabular-nums">-6.7124, 108.5521</span>
+                  </div>
+
+                  <!-- Route Summary -->
+                  <div class="space-y-2 text-xs border-t border-slate-100 pt-2.5">
+                    <div class="flex items-start gap-2">
+                      <i class="fa-solid fa-circle-dot text-blue-600 mt-0.5"></i>
+                      <div>
+                        <span class="text-[10px] font-bold uppercase text-slate-400 block">Asal Muat</span>
+                        <span id="insp-origin" class="font-semibold text-slate-700">Gudang ARTALOG Gunung Putri</span>
+                      </div>
+                    </div>
+                    <div class="flex items-start gap-2">
+                      <i class="fa-solid fa-location-dot text-sky-500 mt-0.5"></i>
+                      <div>
+                        <span class="text-[10px] font-bold uppercase text-slate-400 block">Tujuan & Penerima</span>
+                        <span id="insp-destination" class="font-semibold text-navy-900">PT East Global Vitaraya (Surabaya)</span>
+                        <span id="insp-client-pic" class="block text-[11px] text-slate-500">PIC: Ibu Herdiana • Muatan: 18.5 Ton Palet Industri</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Action Buttons -->
+                  <div class="grid grid-cols-2 gap-2 pt-1">
+                    <a id="insp-wa-link" href="#" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
+                      <i class="fa-brands fa-whatsapp text-sm"></i>
+                      <span>Hubungi Supir</span>
+                    </a>
+                    <button onclick="window.app.openSuratJalanModal(window.app.selectedShipmentId)" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-bold bg-navy-900 hover:bg-navy-800 text-white shadow-sm transition">
+                      <i class="fa-solid fa-print text-sky-400"></i>
+                      <span>Surat Jalan DO</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Active Fleet Quick Selector List -->
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex-1 flex flex-col">
+                <div class="flex items-center justify-between mb-3">
+                  <h3 class="text-sm font-bold text-navy-900">Daftar Armada Aktif</h3>
+                  <span id="fleet-list-count" class="text-xs font-mono font-bold text-slate-500">5 Unit</span>
+                </div>
+                <div id="sidebar-fleet-cards" class="space-y-2.5 overflow-y-auto max-h-[340px] pr-1">
+                  <!-- Populated dynamically via JS -->
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- =================================================================== -->
+        <!-- TAB 2: DAFTAR PENGIRIMAN & SURAT JALAN (DO)                         -->
+        <!-- =================================================================== -->
+        <div id="tab-shipments" class="tab-view hidden space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <!-- Header & Filters -->
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+              <div>
+                <h2 class="text-lg font-extrabold text-navy-900">Manajemen Pengiriman & Surat Jalan (Delivery Order)</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Kelola manifest pengiriman, cetak Surat Jalan resmi ARTALOG, dan bagikan Kode Trip ke aplikasi HP supir.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2.5">
+                <div class="relative">
+                  <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+                  <input id="filter-search" oninput="window.app.renderShipmentsTable()" type="text" placeholder="Cari No. DO, Nopol, Klien, Supir..." class="pl-8 pr-3 py-2 rounded-xl border border-slate-300 text-xs w-60 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+                <select id="filter-vehicle" onchange="window.app.renderShipmentsTable()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  <option value="ALL">Semua Jenis Armada</option>
+                  <option value="Wingbox">Wingbox / Tronton</option>
+                  <option value="Fuso">Fuso</option>
+                  <option value="CDD">CDD (Colt Diesel Double)</option>
+                  <option value="CDE">CDE (Colt Diesel Engkel)</option>
+                  <option value="L300">L300 / Blind Van</option>
+                </select>
+                <select id="filter-status" onchange="window.app.renderShipmentsTable()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  <option value="ALL">Semua Status</option>
+                  <option value="Dalam Perjalanan">Dalam Perjalanan</option>
+                  <option value="Proses Bongkar">Proses Bongkar</option>
+                  <option value="Standby Pool">Standby Pool</option>
+                  <option value="Selesai">Selesai (e-POD)</option>
+                  <option value="Kendala">Kendala / Alert</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Responsive Table -->
+            <div class="overflow-x-auto mt-4">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-y border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3 px-3">No. DO & Kode Trip</th>
+                    <th class="py-3 px-3">Armada & Supir</th>
+                    <th class="py-3 px-3">Klien & Tujuan</th>
+                    <th class="py-3 px-3">Muatan & Berat</th>
+                    <th class="py-3 px-3">Status & ETA</th>
+                    <th class="py-3 px-3 text-right">Aksi Operasional</th>
+                  </tr>
+                </thead>
+                <tbody id="shipments-table-body" class="divide-y divide-slate-100 text-xs">
+                  <!-- Populated via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- =================================================================== -->
+        <!-- TAB 3: DATA ARMADA & SUPIR                                          -->
+        <!-- =================================================================== -->
+        <div id="tab-fleet" class="tab-view hidden space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200">
+              <div>
+                <h2 class="text-lg font-extrabold text-navy-900">Data Armada & Kesiapan Pengemudi ARTALOG</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Monitoring kelayakan jalan (KIR & STNK), kapasitas tonase maksimal, dan penugasan supir.</p>
+              </div>
+              <div class="flex items-center gap-2 text-xs">
+                <span class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">
+                  <i class="fa-solid fa-shield-check mr-1"></i> 100% Armada Lulus Uji KIR
+                </span>
+              </div>
+            </div>
+
+            <div id="fleet-directory-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 mt-5">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- =================================================================== -->
+        <!-- TAB 4: LAPORAN & ANALITIK (CHART.JS)                                -->
+        <!-- =================================================================== -->
+        <div id="tab-analytics" class="tab-view hidden space-y-5">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Chart 1: Daily Volume & Tonnage -->
+            <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="text-base font-extrabold text-navy-900">Performa Volume Pengiriman & Tonase Mingguan</h3>
+                  <p class="text-xs text-slate-500">Akumulasi tonase muatan & jumlah DO terselesaikan (7 Hari Terakhir)</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold">Periode Nov 2026</span>
+              </div>
+              <div class="h-72 w-full">
+                <canvas id="chart-weekly-tonnage"></canvas>
+              </div>
+            </div>
+
+            <!-- Chart 2: Fleet Utilization by Vehicle Class -->
+            <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+              <div class="mb-4">
+                <h3 class="text-base font-extrabold text-navy-900">Utilisasi Jenis Armada</h3>
+                <p class="text-xs text-slate-500">Distribusi pengiriman per kategori unit ARTALOG</p>
+              </div>
+              <div class="h-64 w-full flex items-center justify-center">
+                <canvas id="chart-fleet-mix"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Corridor SLA Performance Summary -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <h3 class="text-base font-extrabold text-navy-900 mb-3">Ringkasan SLA Koridor Utama PT Artha Tama Logistik</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="flex justify-between font-bold text-navy-900 mb-1">
+                  <span>Jabodetabek & Kawasan Industri (MM2100 / KIIC)</span>
+                  <span class="text-emerald-600 font-mono">99.2% SLA</span>
+                </div>
+                <div class="w-full bg-slate-200 rounded-full h-2 mt-2">
+                  <div class="bg-emerald-500 h-2 rounded-full" style="width: 99.2%"></div>
+                </div>
+                <p class="text-slate-500 mt-2">Rata-rata waktu transit: 1.8 Jam dari Hub Gunung Putri</p>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="flex justify-between font-bold text-navy-900 mb-1">
+                  <span>Koridor Tol Trans-Jawa (Semarang & Surabaya)</span>
+                  <span class="text-blue-600 font-mono">97.8% SLA</span>
+                </div>
+                <div class="w-full bg-slate-200 rounded-full h-2 mt-2">
+                  <div class="bg-blue-600 h-2 rounded-full" style="width: 97.8%"></div>
+                </div>
+                <p class="text-slate-500 mt-2">Didominasi armada Wingbox & Fuso Long FTL</p>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="flex justify-between font-bold text-navy-900 mb-1">
+                  <span>Port Handling Tanjung Priok & Multimodal</span>
+                  <span class="text-sky-700 font-mono">98.5% SLA</span>
+                </div>
+                <div class="w-full bg-slate-200 rounded-full h-2 mt-2">
+                  <div class="bg-sky-600 h-2 rounded-full" style="width: 98.5%"></div>
+                </div>
+                <p class="text-slate-500 mt-2">Zero dwelling penalty dengan penjadwalan gate-in otomatis</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 1: BUAT PENGIRIMAN / DELIVERY ORDER (DO) BARU                     -->
+  <!-- ======================================================================= -->
+  <div id="modal-create-order" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-8">
+      <div class="bg-navy-900 text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-sky-600 flex items-center justify-center">
+            <i class="fa-solid fa-file-circle-plus text-white"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-extrabold">Buat Pengiriman & Surat Jalan (DO) Baru</h3>
+            <p class="text-xs text-slate-300">Otomatis menghasilkan Kode Trip untuk sinkronisasi ke HP Supir</p>
+          </div>
+        </div>
+        <button onclick="window.app.closeModal('modal-create-order')" class="text-slate-400 hover:text-white p-1.5">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <form id="form-create-order" onsubmit="window.app.handleCreateOrder(event)" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto text-xs">
+        <!-- Auto Generated Preview Banner -->
+        <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-bold uppercase text-blue-600 block">Nomor DO Otomatis</span>
+            <span id="form-preview-do" class="font-mono text-sm font-extrabold text-navy-900">DO-ATL-202611-006</span>
+          </div>
+          <div class="text-right">
+            <span class="text-[10px] font-bold uppercase text-sky-700 block">Kode Trip Aplikasi Supir</span>
+            <span id="form-preview-trip" class="font-mono text-sm font-extrabold text-sky-700">TRIP-6482</span>
+          </div>
+        </div>
+
+        <!-- Client & PIC -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Nama Perusahaan Klien *</label>
+            <input required name="clientName" type="text" placeholder="Contoh: PT Unilever Indonesia" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Nama PIC Penerima *</label>
+            <input required name="clientPic" type="text" placeholder="Contoh: Bpk. Hendro" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">No. HP / WA Klien *</label>
+            <input required name="clientPhone" type="text" placeholder="0812-XXXX-XXXX" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <!-- Origin & Destination -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Alamat Muat (Origin) *</label>
+            <input required name="origin" type="text" value="Gudang PT Artha Tama Logistik - Jl. Raya Kedep No. 02, Gunung Putri, Bogor" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Tujuan Pengiriman (Destination) *</label>
+            <select id="dest-preset-select" onchange="window.app.applyDestinationPreset(this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 mb-1.5 bg-white font-semibold text-navy-900">
+              <option value="custom">-- Pilih Koridor Tujuan Populer atau Ketik Manual --</option>
+              <option value="cikarang">Kawasan Industri Jababeka / Cikarang, Bekasi</option>
+              <option value="karawang">Kawasan Industri KIIC / Suryacipta, Karawang</option>
+              <option value="priok">Pelabuhan Tanjung Priok, Jakarta Utara</option>
+              <option value="bandung">Kawasan Industri Rancaekek / Gedebage, Bandung</option>
+              <option value="semarang">Kawasan Industri Terboyo / Pelabuhan Tanjung Emas, Semarang</option>
+              <option value="surabaya">Kawasan Industri Rungkut SIER / Surabaya</option>
+            </select>
+            <input required id="input-destination" name="destination" type="text" placeholder="Alamat lengkap tujuan pengiriman..." class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <!-- Fleet & Driver -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Jenis Armada ARTALOG *</label>
+            <select required name="vehicleType" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+              <option value="Wingbox">Wingbox / Tronton (Kap. s/d 20 Ton)</option>
+              <option value="Fuso">Fuso Long / Bak / Box (Kap. s/d 10 Ton)</option>
+              <option value="CDD">CDD - Colt Diesel Double (Kap. s/d 5 Ton)</option>
+              <option value="CDE">CDE - Colt Diesel Engkel (Kap. s/d 2.5 Ton)</option>
+              <option value="L300">L300 / Blind Van (Kap. s/d 1.2 Ton)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Nomor Polisi Armada *</label>
+            <input required name="nopol" type="text" placeholder="Contoh: B 9812 ART" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono uppercase focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Nama Supir Bertugas *</label>
+            <input required name="driverName" type="text" placeholder="Contoh: Slamet Riyadi" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">No. HP / WhatsApp Supir *</label>
+            <input required name="driverPhone" type="text" placeholder="0812-XXXX-XXXX" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <!-- Cargo Description & Weight -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block font-bold text-slate-700 mb-1">Deskripsi Barang / Muatan *</label>
+            <input required name="cargoDesc" type="text" placeholder="Contoh: Palet Kemasan Karton & Produk FMCG" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Berat Total (kg) *</label>
+            <input required name="weightKg" type="number" min="50" max="35000" value="4500" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2.5">
+          <button type="button" onclick="window.app.closeModal('modal-create-order')" class="px-4 py-2.5 rounded-xl font-semibold text-slate-600 hover:bg-slate-100 transition">
+            Batal
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl font-bold bg-sky-600 hover:bg-sky-700 text-white shadow-md shadow-sky-500/20 transition flex items-center gap-2">
+            <i class="fa-solid fa-paper-plane"></i>
+            <span>Terbitkan DO & Kirim ke Armada</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 2: PREVIEW & CETAK SURAT JALAN / DELIVERY ORDER (DO)              -->
+  <!-- ======================================================================= -->
+  <div id="modal-surat-jalan" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden my-6">
+      <!-- Top Action Bar (No Print) -->
+      <div class="no-print bg-navy-900 text-white px-6 py-3.5 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-file-signature text-sky-400"></i>
+          <span class="font-bold text-sm">Preview Dokumen Resmi Surat Jalan / Delivery Order (DO)</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold flex items-center gap-1.5 shadow transition">
+            <i class="fa-solid fa-print"></i>
+            <span>Cetak Surat Jalan</span>
+          </button>
+          <button onclick="window.app.closeModal('modal-surat-jalan')" class="p-2 rounded-lg text-slate-300 hover:text-white">
+            <i class="fa-solid fa-xmark text-lg"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Printable Official Document Content -->
+      <div id="printable-do-area" class="p-6 sm:p-8 bg-white text-slate-900 text-xs">
+        <!-- Letterhead / Kop Surat Resmi PT Artha Tama Logistik -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b-2 border-navy-900">
+          <div class="flex items-start gap-3.5">
+            <div class="w-12 h-12 rounded-xl bg-navy-900 flex items-center justify-center shrink-0">
+              <svg class="w-8 h-8 text-sky-600" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M4 24H23V10H8C5.79086 10 4 11.7909 4 14V24Z" fill="currentColor"/>
+                <path d="M23 14H28.5L32 18.5V24H23V14Z" fill="#FFFFFF"/>
+                <circle cx="10.5" cy="25.5" r="3.5" fill="#0f172a" stroke="white" stroke-width="2"/>
+                <circle cx="27.5" cy="25.5" r="3.5" fill="#0f172a" stroke="white" stroke-width="2"/>
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-lg font-extrabold text-navy-900 tracking-tight">PT ARTHA TAMA LOGISTIK (ARTALOG)</h2>
+              <p class="text-[11px] font-semibold text-sky-700">Freight Forwarding • Trucking Antarkota (LTL/FTL) • Multimodal • Warehousing & Handling</p>
+              <p class="text-[11px] text-slate-600 mt-1">Jl. Raya Kedep No. 02, Tlajung Udik, Gunung Putri, Kab. Bogor, Jawa Barat</p>
+              <p class="text-[11px] text-slate-600">Telp / WA Ops: +62 821-2235-8349 | Email: CS@arthatamalogistik.com | Web: www.arthatamalogistik.com</p>
+            </div>
+          </div>
+
+          <div class="text-left sm:text-right shrink-0">
+            <span class="inline-block px-3 py-1 rounded bg-navy-900 text-white font-extrabold tracking-widest text-xs uppercase">
+              SURAT JALAN / DO
+            </span>
+            <p id="sj-do-number" class="font-mono text-sm font-extrabold text-navy-900 mt-1.5">DO-ATL-202611-001</p>
+            <p id="sj-date" class="text-[11px] text-slate-500">Tanggal: 30 Nov 2026</p>
+          </div>
+        </div>
+
+        <!-- Barcode & Driver Trip Code Strip -->
+        <div class="my-4 p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-[10px] font-bold uppercase text-slate-400 block">Kode Verifikasi Trip Supir (Mobile App)</span>
+            <span id="sj-trip-code" class="font-mono text-base font-extrabold text-sky-700">TRIP-9550</span>
+          </div>
+          <!-- Crisp SVG Barcode Representation -->
+          <div class="flex flex-col items-end">
+            <svg class="h-9 w-48 text-navy-900" viewBox="0 0 200 36" fill="currentColor">
+              <rect x="2" y="2" width="3" height="32"/><rect x="7" y="2" width="1" height="32"/><rect x="11" y="2" width="4" height="32"/>
+              <rect x="18" y="2" width="2" height="32"/><rect x="23" y="2" width="1" height="32"/><rect x="27" y="2" width="5" height="32"/>
+              <rect x="35" y="2" width="2" height="32"/><rect x="40" y="2" width="3" height="32"/><rect x="46" y="2" width="1" height="32"/>
+              <rect x="50" y="2" width="4" height="32"/><rect x="57" y="2" width="2" height="32"/><rect x="62" y="2" width="3" height="32"/>
+              <rect x="68" y="2" width="1" height="32"/><rect x="72" y="2" width="5" height="32"/><rect x="80" y="2" width="2" height="32"/>
+              <rect x="85" y="2" width="1" height="32"/><rect x="89" y="2" width="4" height="32"/><rect x="96" y="2" width="2" height="32"/>
+              <rect x="101" y="2" width="3" height="32"/><rect x="107" y="2" width="1" height="32"/><rect x="111" y="2" width="4" height="32"/>
+              <rect x="118" y="2" width="2" height="32"/><rect x="123" y="2" width="3" height="32"/><rect x="129" y="2" width="1" height="32"/>
+              <rect x="133" y="2" width="5" height="32"/><rect x="141" y="2" width="2" height="32"/><rect x="146" y="2" width="1" height="32"/>
+              <rect x="150" y="2" width="4" height="32"/><rect x="157" y="2" width="2" height="32"/><rect x="162" y="2" width="3" height="32"/>
+              <rect x="168" y="2" width="1" height="32"/><rect x="172" y="2" width="4" height="32"/><rect x="179" y="2" width="2" height="32"/>
+              <rect x="184" y="2" width="3" height="32"/><rect x="190" y="2" width="2" height="32"/><rect x="195" y="2" width="3" height="32"/>
+            </svg>
+            <span id="sj-barcode-text" class="font-mono text-[9px] text-slate-500 tracking-widest mt-0.5">*DO-ATL-202611-001*</span>
+          </div>
+        </div>
+
+        <!-- Shipper, Consignee & Fleet Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+          <div class="p-3.5 rounded-xl border border-slate-300">
+            <p class="text-[10px] font-bold uppercase text-slate-400 mb-1">Lokasi Muat (Shipper / Origin)</p>
+            <p id="sj-origin" class="font-bold text-navy-900">Gudang ARTALOG Gunung Putri</p>
+            <p class="text-slate-600 mt-1">Dispatch Ops: +62 821-2235-8349</p>
+          </div>
+          <div class="p-3.5 rounded-xl border border-slate-300">
+            <p class="text-[10px] font-bold uppercase text-slate-400 mb-1">Penerima Tujuan (Consignee)</p>
+            <p id="sj-destination" class="font-bold text-navy-900">PT East Global Vitaraya (Surabaya)</p>
+            <p id="sj-client-pic" class="text-slate-600 mt-1">PIC: Ibu Herdiana</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 mb-4 p-3 rounded-xl border border-slate-300 bg-slate-50/70">
+          <div>
+            <span class="text-[10px] font-bold uppercase text-slate-400 block">Jenis Armada</span>
+            <span id="sj-vehicle-type" class="font-bold text-navy-900">Wingbox</span>
+          </div>
+          <div>
+            <span class="text-[10px] font-bold uppercase text-slate-400 block">Nomor Polisi</span>
+            <span id="sj-nopol" class="font-mono font-extrabold text-navy-900">B 9550 WXB</span>
+          </div>
+          <div>
+            <span class="text-[10px] font-bold uppercase text-slate-400 block">Pengemudi & Kontak</span>
+            <span id="sj-driver" class="font-bold text-navy-900">Hendra Wijaya</span>
+          </div>
+        </div>
+
+        <!-- Cargo Manifest Table -->
+        <table class="w-full border-collapse border border-slate-300 mb-5">
+          <thead>
+            <tr class="bg-navy-900 text-white text-[11px]">
+              <th class="border border-slate-300 py-2 px-3 text-left w-10">No</th>
+              <th class="border border-slate-300 py-2 px-3 text-left">Deskripsi Barang / Muatan</th>
+              <th class="border border-slate-300 py-2 px-3 text-right">Berat (Kg)</th>
+              <th class="border border-slate-300 py-2 px-3 text-right">Tonase</th>
+              <th class="border border-slate-300 py-2 px-3 text-center">Kondisi Segel</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="border border-slate-300 py-2.5 px-3 font-mono">1</td>
+              <td id="sj-cargo-desc" class="border border-slate-300 py-2.5 px-3 font-semibold">Palet Industri & Kemasan</td>
+              <td id="sj-weight-kg" class="border border-slate-300 py-2.5 px-3 text-right font-mono">18,500 kg</td>
+              <td id="sj-weight-ton" class="border border-slate-300 py-2.5 px-3 text-right font-mono font-bold">18.50 Ton</td>
+              <td class="border border-slate-300 py-2.5 px-3 text-center font-semibold text-emerald-700">TERSEGEL UTUH</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- Notes & Official Signature Blocks -->
+        <p class="text-[10px] text-slate-500 mb-6">
+          Catatan: Barang telah diperiksa jumlah dan kondisinya saat pemuatan di fasilitas PT Artha Tama Logistik. Segala bentuk klaim kerusakan/kekurangan wajib dicatat pada kolom Berita Acara Bongkar & aplikasi e-POD saat serah terima.
+        </p>
+
+        <div class="grid grid-cols-3 gap-4 text-center pt-2">
+          <div class="border border-slate-300 rounded-xl p-3">
+            <p class="font-bold text-slate-700">Admin Dispatch / Pengirim</p>
+            <p class="text-[10px] text-slate-400">PT Artha Tama Logistik</p>
+            <div class="h-14 flex items-center justify-center text-slate-300 italic text-[10px]">[StempeI & Paraf Ops]</div>
+            <p class="font-bold border-t border-slate-300 pt-1 text-navy-900">Ops Control ARTALOG</p>
+          </div>
+          <div class="border border-slate-300 rounded-xl p-3">
+            <p class="font-bold text-slate-700">Pengemudi / Pembawa</p>
+            <p class="text-[10px] text-slate-400">Armada ARTALOG</p>
+            <div class="h-14 flex items-center justify-center text-slate-300 italic text-[10px]">[Tanda Tangan Supir]</div>
+            <p id="sj-sign-driver" class="font-bold border-t border-slate-300 pt-1 text-navy-900">Hendra Wijaya</p>
+          </div>
+          <div class="border border-slate-300 rounded-xl p-3">
+            <p class="font-bold text-slate-700">Penerima Barang / Klien</p>
+            <p class="text-[10px] text-slate-400">Nama Jelas & Stempel</p>
+            <div class="h-14 flex items-center justify-center text-slate-300 italic text-[10px]">[Tanda Tangan Penerima]</div>
+            <p id="sj-sign-client" class="font-bold border-t border-slate-300 pt-1 text-navy-900">Ibu Herdiana</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 3: TIMELINE RIWAYAT PENGIRIMAN & BUKTI PENGIRIMAN (e-POD)         -->
+  <!-- ======================================================================= -->
+  <div id="modal-detail-epod" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm hidden items-center justify-end">
+    <div class="bg-white w-full max-w-xl h-full shadow-2xl border-l border-slate-200 flex flex-col justify-between overflow-hidden">
+      <!-- Header -->
+      <div class="bg-navy-900 text-white px-6 py-4 flex items-center justify-between shrink-0">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="epod-do-num" class="font-mono text-sm font-extrabold text-sky-400">DO-ATL-202611-001</span>
+            <span id="epod-status-pill" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300">Dalam Perjalanan</span>
+          </div>
+          <h3 id="epod-route-title" class="text-sm font-bold text-white mt-0.5">Gudang ARTALOG Gunung Putri &rarr; Surabaya</h3>
+        </div>
+        <button onclick="window.app.closeModal('modal-detail-epod')" class="p-2 rounded-lg text-slate-300 hover:text-white">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Scrollable Body: Vertical Timeline + e-POD Proof + Admin Manual Status Update -->
+      <div class="p-6 overflow-y-auto space-y-6 flex-1 text-xs">
+        <!-- Admin Manual Status Control -->
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2.5">Kontrol Status Operasional (Admin Override)</p>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="window.app.updateShipmentStatus('Dalam Perjalanan')" class="px-3 py-1.5 rounded-lg font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+              <i class="fa-solid fa-truck-fast mr-1"></i> Berangkat / In-Transit
+            </button>
+            <button onclick="window.app.updateShipmentStatus('Proses Bongkar')" class="px-3 py-1.5 rounded-lg font-bold bg-orange-500 hover:bg-orange-600 text-white transition">
+              <i class="fa-solid fa-dolly mr-1"></i> Tiba / Proses Bongkar
+            </button>
+            <button onclick="window.app.updateShipmentStatus('Selesai')" class="px-3 py-1.5 rounded-lg font-bold bg-blue-600 hover:bg-blue-700 text-white transition">
+              <i class="fa-solid fa-circle-check mr-1"></i> Selesai & Verifikasi e-POD
+            </button>
+            <button onclick="window.app.updateShipmentStatus('Kendala')" class="px-3 py-1.5 rounded-lg font-bold bg-red-600 hover:bg-red-700 text-white transition">
+              <i class="fa-solid fa-triangle-exclamation mr-1"></i> Tandai Kendala
+            </button>
+          </div>
+        </div>
+
+        <!-- Vertical Shipment Timeline -->
+        <div>
+          <h4 class="text-sm font-extrabold text-navy-900 mb-3 flex items-center gap-2">
+            <i class="fa-solid fa-timeline text-blue-600"></i> Timeline Riwayat Perjalanan
+          </h4>
+          <div id="epod-timeline-container" class="relative pl-6 border-l-2 border-blue-200 space-y-4 ml-2">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+
+        <!-- Electronic Proof of Delivery (e-POD) Section -->
+        <div class="border-t border-slate-200 pt-5">
+          <div class="flex items-center justify-between mb-3">
+            <h4 class="text-sm font-extrabold text-navy-900 flex items-center gap-2">
+              <i class="fa-solid fa-file-shield text-sky-500"></i> Bukti Pengiriman Elektronik (e-POD)
+            </h4>
+            <span id="epod-sync-note" class="text-[11px] font-semibold text-slate-400">Menunggu unggahan aplikasi supir</span>
+          </div>
+
+          <div id="epod-evidence-box" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <!-- Photo Proof Card -->
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <p class="text-[10px] font-bold uppercase text-slate-500 mb-2">Foto Bukti Bongkar Muatan</p>
+              <div id="epod-photo-preview" class="h-36 rounded-lg bg-slate-200 flex flex-col items-center justify-center text-slate-400 overflow-hidden relative">
+                <i class="fa-solid fa-camera text-2xl mb-1"></i>
+                <span class="text-[11px]">Belum ada foto bongkar</span>
+              </div>
+            </div>
+
+            <!-- Digital Signature Card -->
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <p class="text-[10px] font-bold uppercase text-slate-500 mb-2">Tanda Tangan Digital Penerima</p>
+              <div id="epod-signature-preview" class="h-36 rounded-lg bg-white border border-dashed border-slate-300 flex flex-col items-center justify-center text-slate-400 p-2">
+                <i class="fa-solid fa-signature text-2xl mb-1"></i>
+                <span class="text-[11px]">Menunggu tanda tangan penerima</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between shrink-0">
+        <button onclick="window.app.openSuratJalanModal(window.app.selectedShipmentId)" class="px-4 py-2 rounded-xl bg-navy-900 text-white text-xs font-bold hover:bg-navy-800 transition">
+          <i class="fa-solid fa-print mr-1.5 text-sky-400"></i> Buka Surat Jalan DO
+        </button>
+        <button onclick="window.app.closeModal('modal-detail-epod')" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-100 transition">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 4: PERINGATAN / KENDALA AKTIF (ALERTS CENTER)                     -->
+  <!-- ======================================================================= -->
+  <div id="modal-alerts" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-navy-900 text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-triangle-exclamation text-red-400 text-lg"></i>
+          <div>
+            <h3 class="text-base font-extrabold">Pusat Peringatan & Laporan Kendala Armada</h3>
+            <p class="text-xs text-slate-300">Notifikasi langsung dari GPS Geofence & Aplikasi Mobile Supir</p>
+          </div>
+        </div>
+        <button onclick="window.app.closeModal('modal-alerts')" class="text-slate-300 hover:text-white">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div id="alerts-modal-list" class="p-5 space-y-3 max-h-[60vh] overflow-y-auto text-xs">
+        <!-- Populated via JS -->
+      </div>
+
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button onclick="window.app.closeModal('modal-alerts')" class="px-4 py-2 rounded-xl bg-navy-900 text-white text-xs font-bold">
+          Tutup Panel Alert
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 5: PROFIL & LAYANAN PT ARTHA TAMA LOGISTIK                        -->
+  <!-- ======================================================================= -->
+  <div id="modal-company" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-navy-900 text-white px-6 py-5 flex items-center justify-between">
+        <div>
+          <span class="px-2.5 py-0.5 rounded bg-sky-600 text-white text-[10px] font-bold uppercase tracking-wider">Profil Perusahaan Resmi</span>
+          <h3 class="text-lg font-extrabold mt-1">PT Artha Tama Logistik (ARTALOG)</h3>
+        </div>
+        <button onclick="window.app.closeModal('modal-company')" class="text-slate-300 hover:text-white">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <div>
+            <p class="text-[10px] font-bold uppercase text-slate-400">Alamat Kantor & Gudang Utama</p>
+            <p class="font-bold text-navy-900 mt-0.5">Jl. Raya Kedep No. 02, Tlajung Udik, Gunung Putri, Kab. Bogor, Jawa Barat</p>
+          </div>
+          <div>
+            <p class="text-[10px] font-bold uppercase text-slate-400">Kontak Operasional & Layanan</p>
+            <p class="font-semibold text-slate-700 mt-0.5"><i class="fa-brands fa-whatsapp text-emerald-600 mr-1"></i> +62 821-2235-8349</p>
+            <p class="font-semibold text-slate-700"><i class="fa-solid fa-envelope text-blue-600 mr-1"></i> CS@arthatamalogistik.com</p>
+            <p class="font-semibold text-sky-700"><i class="fa-solid fa-globe mr-1"></i> www.arthatamalogistik.com</p>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="font-extrabold text-navy-900 mb-2">Layanan Logistik Terpadu</h4>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <div class="p-2.5 rounded-xl border border-slate-200 bg-white font-semibold text-slate-700 flex items-center gap-2">
+              <i class="fa-solid fa-ship text-blue-600"></i> Freight Forwarding
+            </div>
+            <div class="p-2.5 rounded-xl border border-slate-200 bg-white font-semibold text-slate-700 flex items-center gap-2">
+              <i class="fa-solid fa-truck-moving text-sky-500"></i> Trucking LTL / FTL
+            </div>
+            <div class="p-2.5 rounded-xl border border-slate-200 bg-white font-semibold text-slate-700 flex items-center gap-2">
+              <i class="fa-solid fa-train-subway text-emerald-600"></i> Multimodal Transport
+            </div>
+            <div class="p-2.5 rounded-xl border border-slate-200 bg-white font-semibold text-slate-700 flex items-center gap-2">
+              <i class="fa-solid fa-warehouse text-indigo-600"></i> Warehousing & Storage
+            </div>
+            <div class="p-2.5 rounded-xl border border-slate-200 bg-white font-semibold text-slate-700 flex items-center gap-2">
+              <i class="fa-solid fa-dolly text-amber-600"></i> Bongkar Muat / Handling
+            </div>
+            <div class="p-2.5 rounded-xl border border-slate-200 bg-white font-semibold text-slate-700 flex items-center gap-2">
+              <i class="fa-solid fa-key text-slate-700"></i> Sewa Armada
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="font-extrabold text-navy-900 mb-2">Klasifikasi Armada Operasional</h4>
+          <div class="flex flex-wrap gap-2">
+            <span class="px-3 py-1.5 rounded-lg bg-navy-900 text-white font-semibold">L300 / Blind Van</span>
+            <span class="px-3 py-1.5 rounded-lg bg-navy-900 text-white font-semibold">CDE (Colt Diesel Engkel)</span>
+            <span class="px-3 py-1.5 rounded-lg bg-navy-900 text-white font-semibold">CDD (Colt Diesel Double)</span>
+            <span class="px-3 py-1.5 rounded-lg bg-navy-900 text-white font-semibold">Fuso</span>
+            <span class="px-3 py-1.5 rounded-lg bg-navy-900 text-white font-semibold">Wingbox / Tronton</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button onclick="window.app.closeModal('modal-company')" class="px-5 py-2 rounded-xl bg-navy-900 text-white text-xs font-bold">
+          Tutup Profil
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- CUSTOM A4 DOCUMENT GENERATOR                                            -->
+  <!-- ======================================================================= -->
+  <div id="modal-document-generator" class="fixed inset-0 z-[60] bg-slate-900/75 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-5">
+    <div class="flex h-[96vh] max-h-[96vh] w-full max-w-[90rem] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+      <div class="no-print flex items-center justify-between gap-4 border-b border-slate-200 bg-navy-900 px-5 py-4 text-white sm:px-6">
+        <div class="flex items-center gap-3">
+          <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sky-600">
+            <i class="fa-solid fa-file-circle-plus"></i>
+          </div>
+          <div>
+            <h2 class="text-base font-extrabold">Generator Form & Dokumen A4</h2>
+            <p class="mt-0.5 text-xs text-slate-300">Pilih template, isi data, lalu cetak atau simpan sebagai PDF.</p>
+          </div>
+        </div>
+        <button type="button" onclick="window.app.closeModal('modal-document-generator')" class="rounded-lg p-2 text-slate-300 transition hover:bg-white/10 hover:text-white" aria-label="Tutup generator dokumen">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="grid min-h-0 flex-1 grid-rows-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:grid-cols-[minmax(340px,0.78fr)_minmax(0,1.22fr)] lg:grid-rows-1">
+        <section class="no-print min-h-0 overflow-y-auto border-r border-slate-200 p-5 sm:p-6">
+          <label for="document-template" class="mb-1.5 block text-xs font-extrabold text-slate-700">Pilih jenis formulir</label>
+          <select id="document-template" onchange="window.app.changeDocumentTemplate()" class="mb-4 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-800 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+            <option value="po">Form Purchase Order (PO)</option>
+            <option value="do">Form Delivery Order (DO)</option>
+            <option value="surat-jalan">Surat Jalan</option>
+            <option value="invoice">Invoice / Tagihan</option>
+            <option value="bast">Berita Acara Serah Terima (BAST)</option>
+            <option value="tanda-terima">Tanda Terima Barang</option>
+          </select>
+
+          <label for="document-number" class="mb-1.5 block text-xs font-extrabold text-slate-700">Nomor dokumen</label>
+          <input id="document-number" type="text" class="mb-5 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-mono text-sm font-bold text-slate-800 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100" oninput="window.app.updateGeneratedDocument()">
+
+          <div id="document-fields" class="grid grid-cols-1 gap-3 sm:grid-cols-2"></div>
+
+          <div class="mt-5 border-t border-slate-200 pt-4">
+            <div class="mb-2 flex items-center justify-between gap-2">
+              <h3 class="text-xs font-extrabold uppercase tracking-wide text-slate-600">Kolom custom</h3>
+              <button id="document-custom-add" type="button" onclick="window.app.addDocumentCustomField()" class="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] font-bold text-sky-800 transition hover:bg-sky-100">
+                <i class="fa-solid fa-plus"></i> Tambah kolom
+              </button>
+            </div>
+            <p class="mb-3 text-[11px] leading-relaxed text-slate-500">Tambahkan label dan isi sesuai kebutuhan dokumen (maksimal 8 kolom).</p>
+            <div id="document-custom-fields" class="space-y-2"></div>
+          </div>
+
+          <div class="mt-5 rounded-xl border border-sky-100 bg-sky-50 p-3 text-[11px] leading-relaxed text-sky-900">
+            Pada dialog cetak browser, pilih printer atau <strong>Save as PDF / Simpan sebagai PDF</strong> untuk mengunduh.
+          </div>
+          <button type="button" onclick="window.app.printGeneratedDocument()" class="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 py-3 text-sm font-extrabold text-white shadow-lg shadow-sky-600/20 transition hover:bg-sky-700">
+            <i class="fa-solid fa-print"></i>
+            Cetak / Simpan PDF
+          </button>
+        </section>
+
+        <section class="flex min-h-0 flex-col bg-slate-100">
+          <div class="no-print flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3">
+            <div>
+              <h3 class="text-xs font-extrabold text-slate-800">Pratinjau A4</h3>
+              <p class="text-[10px] text-slate-500">Pratinjau mengikuti data yang diisi.</p>
+            </div>
+            <span class="rounded-full bg-sky-50 px-2.5 py-1 text-[10px] font-bold text-sky-800">210 × 297 mm</span>
+          </div>
+          <div class="document-preview-viewport min-h-0 flex-1">
+            <article id="generated-document-page" class="document-a4-page">
+              <div class="document-a4-header">
+                <div class="document-a4-brand">
+                  <img src="./artalog-logo.png" alt="">
+                  <div>
+                    <strong>ARTALOG</strong>
+                    <span>PT Artha Tama Logistik</span>
+                  </div>
+                </div>
+                <div class="document-a4-contact">
+                  Jl. Raya Kedep No. 02, Gunung Putri, Bogor<br>
+                  +62 821-2235-8349<br>
+                  CS@arthatamalogistik.com
+                </div>
+              </div>
+              <h1 id="document-preview-title" class="document-a4-title"></h1>
+              <p id="document-preview-number" class="document-a4-number"></p>
+              <dl id="document-preview-fields" class="document-a4-fields"></dl>
+              <div class="document-a4-notes">
+                <strong>Catatan / Syarat</strong>
+                <p id="document-preview-notes"></p>
+              </div>
+              <div class="document-a4-signatures">
+                <div>Disiapkan oleh</div>
+                <div>Disetujui oleh</div>
+                <div>Diterima oleh</div>
+              </div>
+              <footer class="mt-8 border-t border-slate-200 pt-3 text-center text-[7pt] text-slate-500">
+                Dokumen dibuat melalui ARTALOG Fleet Command.
+              </footer>
+            </article>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- APPLICATION LOGIC & FIREBASE REAL-TIME SYNC MODULE                      -->
+  <!-- ======================================================================= -->
+  <script type="module">
+    import { requireRole, signOutToLogin } from "./auth.js";
+    import { doc, setDoc, updateDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. INITIAL REALISTIC FLEET, SHIPMENT & ROUTE DATA (PT ARTHA TAMA LOGISTIK)
+    // =========================================================================
+    const HUB_COORDS = [-6.4475, 106.9068]; // Gudang Utama ARTALOG Gunung Putri
+
+    const INITIAL_SHIPMENTS = [
+      {
+        id: "DO-ATL-202611-001",
+        doNumber: "DO-ATL-202611-001",
+        tripCode: "TRIP-9550",
+        vehicleType: "Wingbox",
+        nopol: "B 9550 WXB",
+        driverName: "Hendra Wijaya",
+        driverPhone: "6281288412201",
+        driverPhoneDisplay: "+62 812-8841-2201",
+        origin: "Gudang ARTALOG Gunung Putri",
+        destination: "PT East Global Vitaraya (Surabaya)",
+        clientName: "PT East Global Vitaraya",
+        clientPic: "Ibu Herdiana",
+        clientPhone: "+62 811-3092-881",
+        cargoDesc: "Palet Industri & Bahan Kemasan Ekspor",
+        weightKg: 18500,
+        status: "Dalam Perjalanan",
+        speed: 68,
+        heading: 92,
+        engineStatus: "ON • Normal (78°C)",
+        eta: "Besok, 06:15 WIB",
+        lat: -6.7124,
+        lng: 108.5521,
+        routeIndex: 2,
+        waypoints: [
+          [-6.4475, 106.9068], // Gunung Putri
+          [-6.3510, 107.3020], // Tol Cikampek
+          [-6.7124, 108.5521], // Tol Palikanci Cirebon (Current)
+          [-6.9825, 110.4091], // Tol Semarang
+          [-7.2575, 112.7521]  // Surabaya
+        ],
+        timeline: [
+          { time: "06:30 WIB", title: "Order & Surat Jalan DO Dibuat", desc: "Diterbitkan oleh Dispatch Ops Gunung Putri", done: true },
+          { time: "07:45 WIB", title: "Check-In Muat & Segel Armada", desc: "18.5 Ton Palet Industri dimuat di Bay-01", done: true },
+          { time: "08:20 WIB", title: "Berangkat Menuju Surabaya", desc: "Masuk Gerbang Tol Cimanggis - Cipali", done: true },
+          { time: "14:40 WIB", title: "Melintasi Koridor Tol Cirebon", desc: "Kecepatan stabil 68 km/jam, kondisi aman", done: true },
+          { time: "Estimasi 06:15", title: "Tiba & Bongkar di PT East Global Vitaraya", desc: "Menunggu konfirmasi e-POD tujuan", done: false }
+        ],
+        epod: null
+      },
+      {
+        id: "DO-ATL-202611-002",
+        doNumber: "DO-ATL-202611-002",
+        tripCode: "TRIP-9412",
+        vehicleType: "CDD",
+        nopol: "B 9412 TQA",
+        driverName: "Ahmad Supriyadi",
+        driverPhone: "6281319204412",
+        driverPhoneDisplay: "+62 813-1920-4412",
+        origin: "Gudang ARTALOG Gunung Putri",
+        destination: "PT. Imton Supply Chain (Pantai Indah Kapuk, Jakarta Utara)",
+        clientName: "PT. Imton Supply Chain",
+        clientPic: "Mr. Keiki Luo",
+        clientPhone: "+62 815-8821-904",
+        cargoDesc: "Elektronik & Kemasan Karton Premium",
+        weightKg: 4200,
+        status: "Dalam Perjalanan",
+        speed: 54,
+        heading: 325,
+        engineStatus: "ON • Normal (74°C)",
+        eta: "Hari Ini, 15:40 WIB",
+        lat: -6.2458,
+        lng: 106.8712,
+        routeIndex: 1,
+        waypoints: [
+          [-6.4475, 106.9068], // Gunung Putri
+          [-6.2458, 106.8712], // Tol Dalam Kota Cawang (Current)
+          [-6.1520, 106.7910], // Tol Pluit
+          [-6.1095, 106.7408]  // Pantai Indah Kapuk
+        ],
+        timeline: [
+          { time: "12:15 WIB", title: "Order & Surat Jalan DO Dibuat", desc: "Prioritas pengiriman kargo elektronik", done: true },
+          { time: "13:05 WIB", title: "Selesai Muat di Gudang Gunung Putri", desc: "4.2 Ton Elektronik tersegel rapi", done: true },
+          { time: "13:25 WIB", title: "Berangkat via Tol Jagorawi", desc: "Menuju Tol Dalam Kota - Pluit - PIK", done: true },
+          { time: "Estimasi 15:40", title: "Serah Terima ke Mr. Keiki Luo", desc: "Menunggu tiba di gudang PIK", done: false }
+        ],
+        epod: null
+      },
+      {
+        id: "DO-ATL-202611-003",
+        doNumber: "DO-ATL-202611-003",
+        tripCode: "TRIP-8821",
+        vehicleType: "Fuso",
+        nopol: "F 8821 GPN",
+        driverName: "Dedi Kurniawan",
+        driverPhone: "6285777316098",
+        driverPhoneDisplay: "+62 857-7731-6098",
+        origin: "Pelabuhan Tanjung Priok",
+        destination: "Kawasan Industri KIIC Karawang",
+        clientName: "PT Surya Manufaktur Karawang",
+        clientPic: "Bpk. Wahyu Hidayat",
+        clientPhone: "+62 812-9901-334",
+        cargoDesc: "Bahan Baku Industri & Polymer",
+        weightKg: 9800,
+        status: "Dalam Perjalanan",
+        speed: 61,
+        heading: 108,
+        engineStatus: "ON • Normal (76°C)",
+        eta: "Hari Ini, 16:05 WIB",
+        lat: -6.2845,
+        lng: 107.0782,
+        routeIndex: 1,
+        waypoints: [
+          [-6.1045, 106.8805], // Tanjung Priok
+          [-6.2845, 107.0782], // Tol Jakarta-Cikampek Tambun (Current)
+          [-6.3642, 107.2764]  // KIIC Karawang
+        ],
+        timeline: [
+          { time: "11:30 WIB", title: "Gate-Out Pelabuhan Tanjung Priok", desc: "Dokumen SPPB & DO ARTALOG terverifikasi", done: true },
+          { time: "12:15 WIB", title: "Masuk Tol Wiyoto Wiyono - Cikampek", desc: "Muatan 9.8 Ton Bahan Baku aman", done: true },
+          { time: "Estimasi 16:05", title: "Tiba di Gate Kawasan Industri KIIC", desc: "Dalam perjalanan menuju Karawang Barat", done: false }
+        ],
+        epod: null
+      },
+      {
+        id: "DO-ATL-202611-004",
+        doNumber: "DO-ATL-202611-004",
+        tripCode: "TRIP-9104",
+        vehicleType: "CDE",
+        nopol: "B 9104 UXV",
+        driverName: "Rizky Pratama",
+        driverPhone: "6282144501189",
+        driverPhoneDisplay: "+62 821-4450-1189",
+        origin: "Gudang ARTALOG Gunung Putri",
+        destination: "Kawasan Industri MM2100 Cibitung",
+        clientName: "PT Astra Komponen Nusantara",
+        clientPic: "Ibu Sari Wulandari",
+        clientPhone: "+62 813-8410-552",
+        cargoDesc: "Sparepart Otomotif Presisi (48 Box)",
+        weightKg: 2400,
+        status: "Proses Bongkar",
+        speed: 0,
+        heading: 45,
+        engineStatus: "IDLE • Bongkar di Dock",
+        eta: "Sudah Tiba (14:15 WIB)",
+        lat: -6.2995,
+        lng: 107.0982,
+        routeIndex: 2,
+        waypoints: [
+          [-6.4475, 106.9068], // Gunung Putri
+          [-6.3320, 107.0150], // Tol Cimanggis-Cibitung
+          [-6.2995, 107.0982]  // MM2100 Cibitung (Arrived)
+        ],
+        timeline: [
+          { time: "12:00 WIB", title: "Order & Surat Jalan DO Dibuat", desc: "Pengiriman sparepart JIT ke MM2100", done: true },
+          { time: "13:10 WIB", title: "Berangkat dari Hub Gunung Putri", desc: "Via Tol Cimanggis - Cibitung", done: true },
+          { time: "14:15 WIB", title: "Tiba di Dock Penerimaan MM2100", desc: "Supir melakukan proses bongkar muatan", done: true },
+          { time: "Proses", title: "Verifikasi Tanda Tangan & e-POD", desc: "Sedang diperiksa oleh PIC Ibu Sari", done: false }
+        ],
+        epod: {
+          photoNote: "Foto Bongkar di Dock-4 MM2100 Cibitung (48 Box Lengkap)",
+          receiverName: "Ibu Sari Wulandari (Warehouse QC)",
+          signedAt: "14:32 WIB",
+          verified: false
+        }
+      },
+      {
+        id: "DO-ATL-202611-005",
+        doNumber: "DO-ATL-202611-005",
+        tripCode: "TRIP-9730",
+        vehicleType: "L300",
+        nopol: "B 9730 KLA",
+        driverName: "Bagus Santoso",
+        driverPhone: "6287822197743",
+        driverPhoneDisplay: "+62 878-2219-7743",
+        origin: "Pool Gunung Putri",
+        destination: "Cileungsi Hub",
+        clientName: "PT Logam Jaya Cileungsi",
+        clientPic: "Bpk. Deni Saputra",
+        clientPhone: "+62 812-1182-903",
+        cargoDesc: "Kargo Ekspres & Paket Konsolidasi LTL",
+        weightKg: 1100,
+        status: "Standby Pool",
+        speed: 0,
+        heading: 0,
+        engineStatus: "OFF • Standby Bay-03",
+        eta: "Jadwal Berangkat 15:30 WIB",
+        lat: -6.4488,
+        lng: 106.9082,
+        routeIndex: 0,
+        waypoints: [
+          [-6.4475, 106.9068], // Pool Gunung Putri
+          [-6.3948, 106.9602]  // Cileungsi Hub
+        ],
+        timeline: [
+          { time: "13:50 WIB", title: "Order Kargo Ekspres Terjadwal", desc: "Unit L300 B 9730 KLA siap di Pool Gunung Putri", done: true },
+          { time: "14:20 WIB", title: "Pengecekan Muatan LTL", desc: "1.1 Ton kargo ekspres selesai dimuat", done: true },
+          { time: "Jadwal 15:30", title: "Keberangkatan ke Cileungsi Hub", desc: "Menunggu jadwal dispatch kloter sore", done: false }
+        ],
+        epod: null
+      }
+    ];
+
+    const INITIAL_FLEET = [
+      { id: "FLT-01", nopol: "B 9550 WXB", type: "Wingbox", capacityTon: 20, driver: "Hendra Wijaya", phone: "+62 812-8841-2201", status: "Beroperasi", kirExpiry: "14 Mei 2027", stnkExpiry: "22 Agu 2027", odometer: "142.850 km" },
+      { id: "FLT-02", nopol: "B 9412 TQA", type: "CDD", capacityTon: 5, driver: "Ahmad Supriyadi", phone: "+62 813-1920-4412", status: "Beroperasi", kirExpiry: "09 Mar 2027", stnkExpiry: "18 Okt 2027", odometer: "89.410 km" },
+      { id: "FLT-03", nopol: "F 8821 GPN", type: "Fuso", capacityTon: 10, driver: "Dedi Kurniawan", phone: "+62 857-7731-6098", status: "Beroperasi", kirExpiry: "28 Jun 2027", stnkExpiry: "11 Sep 2027", odometer: "118.200 km" },
+      { id: "FLT-04", nopol: "B 9104 UXV", type: "CDE", capacityTon: 2.5, driver: "Rizky Pratama", phone: "+62 821-4450-1189", status: "Beroperasi", kirExpiry: "19 Apr 2027", stnkExpiry: "05 Jul 2027", odometer: "64.920 km" },
+      { id: "FLT-05", nopol: "B 9730 KLA", type: "L300", capacityTon: 1.2, driver: "Bagus Santoso", phone: "+62 878-2219-7743", status: "Standby Pool", kirExpiry: "30 Jul 2027", stnkExpiry: "12 Des 2027", odometer: "51.340 km" }
+    ];
+
+    const INITIAL_ALERTS = [
+      {
+        id: "ALT-001",
+        severity: "warning",
+        nopol: "F 8821 GPN",
+        doNumber: "DO-ATL-202611-003",
+        driver: "Dedi Kurniawan",
+        title: "Kepadatan Lalu Lintas Tol Jakarta-Cikampek KM 24",
+        detail: "Kecepatan sempat melambat ke 28 km/jam akibat penyempitan lajur; sistem telah menyesuaikan rute & ETA ke KIIC Karawang.",
+        time: "14:28 WIB",
+        resolved: false
+      }
+    ];
+
+    const DESTINATION_PRESETS = {
+      cikarang: { label: "Kawasan Industri Jababeka / Cikarang, Bekasi", coords: [-6.2912, 107.1528] },
+      karawang: { label: "Kawasan Industri KIIC / Suryacipta, Karawang", coords: [-6.3642, 107.2764] },
+      priok: { label: "Pelabuhan Tanjung Priok, Jakarta Utara", coords: [-6.1045, 106.8805] },
+      bandung: { label: "Kawasan Industri Rancaekek / Gedebage, Bandung", coords: [-6.9585, 107.7612] },
+      semarang: { label: "Kawasan Industri Terboyo / Tanjung Emas, Semarang", coords: [-6.9522, 110.4485] },
+      surabaya: { label: "Kawasan Industri Rungkut SIER, Surabaya", coords: [-7.3268, 112.7618] }
+    };
+
+    const DOCUMENT_TEMPLATES = {
+      po: {
+        label: "PURCHASE ORDER (PO)",
+        prefix: "PO",
+        fields: [
+          { key: "issuedDate", label: "Tanggal PO", type: "date", today: true },
+          { key: "supplier", label: "Nama pemasok / vendor" },
+          { key: "buyer", label: "Pemesan / divisi" },
+          { key: "itemDescription", label: "Barang / jasa", type: "textarea" },
+          { key: "quantity", label: "Jumlah" },
+          { key: "unit", label: "Satuan" },
+          { key: "unitPrice", label: "Harga satuan / nilai" },
+          { key: "deliveryDate", label: "Tanggal dibutuhkan", type: "date" },
+          { key: "deliveryAddress", label: "Alamat pengiriman", type: "textarea" },
+          { key: "paymentTerms", label: "Syarat pembayaran", type: "textarea" },
+          { key: "notes", label: "Catatan / instruksi", type: "textarea", notes: true }
+        ]
+      },
+      do: {
+        label: "DELIVERY ORDER (DO)",
+        prefix: "DO",
+        fields: [
+          { key: "issuedDate", label: "Tanggal terbit", type: "date", today: true },
+          { key: "client", label: "Perusahaan klien" },
+          { key: "clientPic", label: "PIC penerima" },
+          { key: "clientPhone", label: "Telepon klien" },
+          { key: "origin", label: "Alamat muat", type: "textarea" },
+          { key: "destination", label: "Alamat tujuan", type: "textarea" },
+          { key: "cargo", label: "Deskripsi barang", type: "textarea" },
+          { key: "quantity", label: "Jumlah / kemasan" },
+          { key: "weight", label: "Berat total (kg)" },
+          { key: "vehicle", label: "Jenis armada" },
+          { key: "nopol", label: "Nomor polisi" },
+          { key: "driver", label: "Nama supir" },
+          { key: "driverPhone", label: "Telepon supir" },
+          { key: "eta", label: "Estimasi tiba" },
+          { key: "notes", label: "Catatan / instruksi", type: "textarea", notes: true }
+        ]
+      },
+      "surat-jalan": {
+        label: "SURAT JALAN",
+        prefix: "SJ",
+        fields: [
+          { key: "issuedDate", label: "Tanggal berangkat", type: "date", today: true },
+          { key: "sender", label: "Pengirim" },
+          { key: "recipient", label: "Penerima" },
+          { key: "origin", label: "Alamat asal", type: "textarea" },
+          { key: "destination", label: "Alamat tujuan", type: "textarea" },
+          { key: "cargo", label: "Nama / jenis barang", type: "textarea" },
+          { key: "quantity", label: "Jumlah koli" },
+          { key: "weight", label: "Berat total (kg)" },
+          { key: "vehicle", label: "Jenis armada" },
+          { key: "nopol", label: "Nomor polisi" },
+          { key: "driver", label: "Nama supir" },
+          { key: "notes", label: "Catatan / kondisi barang", type: "textarea", notes: true }
+        ]
+      },
+      invoice: {
+        label: "INVOICE / TAGIHAN",
+        prefix: "INV",
+        fields: [
+          { key: "issuedDate", label: "Tanggal invoice", type: "date", today: true },
+          { key: "dueDate", label: "Jatuh tempo", type: "date" },
+          { key: "billTo", label: "Ditagihkan kepada" },
+          { key: "clientAddress", label: "Alamat penagihan", type: "textarea" },
+          { key: "poNumber", label: "Nomor PO" },
+          { key: "doNumber", label: "Nomor DO / trip" },
+          { key: "service", label: "Rincian barang / jasa", type: "textarea" },
+          { key: "quantity", label: "Jumlah / satuan" },
+          { key: "amount", label: "Jumlah tagihan" },
+          { key: "tax", label: "Pajak / biaya tambahan" },
+          { key: "payment", label: "Informasi pembayaran", type: "textarea" },
+          { key: "notes", label: "Catatan", type: "textarea", notes: true }
+        ]
+      },
+      bast: {
+        label: "BERITA ACARA SERAH TERIMA (BAST)",
+        prefix: "BAST",
+        fields: [
+          { key: "issuedDate", label: "Tanggal serah terima", type: "date", today: true },
+          { key: "client", label: "Perusahaan / pihak penerima" },
+          { key: "location", label: "Lokasi serah terima", type: "textarea" },
+          { key: "cargo", label: "Barang / pekerjaan", type: "textarea" },
+          { key: "quantity", label: "Jumlah / satuan" },
+          { key: "condition", label: "Kondisi saat diterima", type: "textarea" },
+          { key: "handoverBy", label: "Diserahkan oleh" },
+          { key: "receivedBy", label: "Diterima oleh" },
+          { key: "notes", label: "Catatan", type: "textarea", notes: true }
+        ]
+      },
+      "tanda-terima": {
+        label: "TANDA TERIMA BARANG",
+        prefix: "TT",
+        fields: [
+          { key: "issuedDate", label: "Tanggal penerimaan", type: "date", today: true },
+          { key: "sender", label: "Dikirim oleh" },
+          { key: "recipient", label: "Diterima oleh" },
+          { key: "location", label: "Lokasi penerimaan", type: "textarea" },
+          { key: "cargo", label: "Nama / jenis barang", type: "textarea" },
+          { key: "quantity", label: "Jumlah koli" },
+          { key: "condition", label: "Kondisi barang", type: "textarea" },
+          { key: "recipientPhone", label: "Telepon penerima" },
+          { key: "notes", label: "Catatan", type: "textarea", notes: true }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE & FIREBASE INITIALIZATION
+    // =========================================================================
+    class ArtalogCommandApp {
+      constructor() {
+        this.shipments = structuredClone(INITIAL_SHIPMENTS);
+        this.fleet = structuredClone(INITIAL_FLEET);
+        this.alerts = structuredClone(INITIAL_ALERTS);
+        this.activityLogs = [
+          { time: "14:40 WIB", badge: "GPS", text: "Wingbox B 9550 WXB (Hendra Wijaya) melintasi Tol Palikanci Cirebon — 68 km/jam" },
+          { time: "14:32 WIB", badge: "e-POD", text: "CDE B 9104 UXV mengunggah bukti foto bongkar di MM2100 Cibitung" },
+          { time: "14:28 WIB", badge: "ALERT", text: "Info lalu lintas KM 24 Tol Cikampek terdeteksi untuk Fuso F 8821 GPN" },
+          { time: "14:15 WIB", badge: "ARRIVED", text: "CDE B 9104 UXV (Rizky Pratama) tiba di Kawasan Industri MM2100 Cibitung" }
+        ];
+
+        this.selectedShipmentId = "DO-ATL-202611-001";
+        this.simulationActive = false;
+        this.simTickCounter = 0;
+        this.currentDocumentType = "po";
+        this.documentCustomFields = [];
+
+        // Leaflet instances
+        this.map = null;
+        this.markers = {};
+        this.routeCompletedLine = null;
+        this.routeRemainingLine = null;
+        this.destPinMarker = null;
+
+        // Chart.js instances
+        this.tonnageChart = null;
+        this.fleetMixChart = null;
+
+        // Firebase references
+        this.db = null;
+        this.auth = null;
+        this.user = null;
+        this.appId = "artalog-ops-v1";
+      }
+
+      async init() {
+        await this.initFirebase();
+        if (!this.user) return;
+        document.getElementById("display-app-id").textContent = this.appId;
+        this.startClock();
+        this.initMap();
+        this.renderAll();
+        this.startSimulationLoop();
+      }
+
+      // -----------------------------------------------------------------------
+      // FIREBASE FIRESTORE REAL-TIME SYNC (STRICT RULES COMPLIANT)
+      // -----------------------------------------------------------------------
+      async initFirebase() {
+        try {
+          const context = await requireRole("admin");
+          if (!context) return;
+          this.auth = context.auth;
+          this.db = context.db;
+          this.user = context.user;
+
+          this.updateCloudBadge("TERHUBUNG", "emerald");
+          this.subscribeToFirestore();
+        } catch (err) {
+          console.error("Fleet Command gagal mengautentikasi admin:", err);
+          this.updateCloudBadge("AKSES GAGAL", "amber");
+        }
+      }
+
+      async signOut() {
+        await signOutToLogin();
+      }
+
+      updateCloudBadge(label, color) {
+        const badge = document.getElementById("cloud-sync-badge");
+        if (!badge) return;
+        badge.textContent = label;
+        if (color === "emerald") {
+          badge.className = "px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
+        } else {
+          badge.className = "px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30";
+        }
+      }
+
+      subscribeToFirestore() {
+        if (!this.db || !this.user) return;
+
+        // RULE 1: Strict public path /artifacts/{appId}/public/data/{collectionName}
+        // RULE 2: Simple collection() query without orderBy/where/limit
+        const shipmentsCol = collection(this.db, "artifacts", this.appId, "public", "data", "artalog_shipments");
+        const fleetCol = collection(this.db, "artifacts", this.appId, "public", "data", "artalog_fleet");
+        const alertsCol = collection(this.db, "artifacts", this.appId, "public", "data", "artalog_alerts");
+
+        // 1. Real-time Shipments Listener
+        onSnapshot(
+          shipmentsCol,
+          (snapshot) => {
+            if (snapshot.empty) {
+              this.shipments = [];
+              this.selectedShipmentId = null;
+              this.renderAll();
+              return;
+            }
+
+            const remoteShipments = [];
+            snapshot.forEach((docSnap) => {
+              const d = docSnap.data();
+              remoteShipments.push({
+                ...d,
+                id: docSnap.id,
+                waypoints: d.waypointsJson ? JSON.parse(d.waypointsJson) : (d.waypoints || [HUB_COORDS]),
+                timeline: d.timelineJson ? JSON.parse(d.timelineJson) : (d.timeline || []),
+                epod: d.epodJson ? JSON.parse(d.epodJson) : (d.epod || null)
+              });
+            });
+
+            // Sort in JS memory by doNumber
+            remoteShipments.sort((a, b) => (a.doNumber || "").localeCompare(b.doNumber || ""));
+            this.shipments = remoteShipments;
+
+            if (!this.shipments.find((s) => s.id === this.selectedShipmentId) && this.shipments.length > 0) {
+              this.selectedShipmentId = this.shipments[0].id;
+            }
+
+            this.renderAll();
+          },
+          (error) => {
+            console.error("Firestore shipments listener error:", error);
+          }
+        );
+
+        // 2. Real-time Fleet Listener
+        onSnapshot(
+          fleetCol,
+          (snapshot) => {
+            if (snapshot.empty) {
+              this.fleet = [];
+              this.updateKPIs();
+              this.renderFleetDirectory();
+              return;
+            }
+            const remoteFleet = [];
+            snapshot.forEach((docSnap) => remoteFleet.push({ ...docSnap.data(), id: docSnap.id }));
+            remoteFleet.sort((a, b) => (a.id || "").localeCompare(b.id || ""));
+            this.fleet = remoteFleet;
+            this.renderFleetDirectory();
+          },
+          (error) => {
+            console.error("Firestore fleet listener error:", error);
+          }
+        );
+
+        // 3. Real-time Alerts Listener
+        onSnapshot(
+          alertsCol,
+          (snapshot) => {
+            if (snapshot.empty) {
+              this.alerts = [];
+              this.updateKPIs();
+              this.renderAlertsModal();
+              return;
+            }
+            const remoteAlerts = [];
+            snapshot.forEach((docSnap) => remoteAlerts.push({ ...docSnap.data(), id: docSnap.id }));
+            this.alerts = remoteAlerts;
+            this.updateKPIs();
+            this.renderAlertsModal();
+          },
+          (error) => {
+            console.error("Firestore alerts listener error:", error);
+          }
+        );
+      }
+
+      async saveShipmentToFirestore(shipment) {
+        if (!this.db || !this.user) return;
+        try {
+          const payload = {
+            ...shipment,
+            waypointsJson: JSON.stringify(shipment.waypoints || [HUB_COORDS]),
+            timelineJson: JSON.stringify(shipment.timeline || []),
+            epodJson: shipment.epod ? JSON.stringify(shipment.epod) : ""
+          };
+          delete payload.waypoints;
+          delete payload.timeline;
+          delete payload.epod;
+          await setDoc(doc(this.db, "artifacts", this.appId, "public", "data", "artalog_shipments", shipment.id), payload, { merge: true });
+        } catch (err) {
+          console.error("Gagal menyinkronkan shipment ke Firestore:", err);
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // REAL-TIME WIB CLOCK
+      // -----------------------------------------------------------------------
+      startClock() {
+        const update = () => {
+          const now = new Date();
+          const timeStr = now.toLocaleTimeString("id-ID", {
+            timeZone: "Asia/Jakarta",
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            hour12: false
+          }).replace(/\./g, ":");
+          const dateStr = now.toLocaleDateString("id-ID", {
+            timeZone: "Asia/Jakarta",
+            weekday: "long",
+            day: "numeric",
+            month: "short",
+            year: "numeric"
+          });
+          const elTime = document.getElementById("live-clock-time");
+          const elDate = document.getElementById("live-clock-date");
+          if (elTime) elTime.textContent = `${timeStr} WIB`;
+          if (elDate) elDate.textContent = dateStr;
+        };
+        update();
+        setInterval(update, 1000);
+      }
+
+      // -----------------------------------------------------------------------
+      // LEAFLET INTERACTIVE GPS MAP & MARKERS
+      // -----------------------------------------------------------------------
+      initMap() {
+        this.map = L.map("fleet-map", {
+          zoomControl: true,
+          scrollWheelZoom: true
+        }).setView([-6.48, 108.45], 8);
+
+        L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+          attribution: '&copy; OpenStreetMap &copy; CARTO | ARTALOG GPS Telemetry',
+          maxZoom: 18
+        }).addTo(this.map);
+
+        // Primary Hub Marker: Gudang PT Artha Tama Logistik Gunung Putri
+        const hubIcon = L.divIcon({
+          className: "custom-truck-marker",
+          html: `
+            <div class="truck-pin-wrapper" style="transform: translate(-50%, -50%);">
+              <div class="hub-marker-badge">
+                <i class="fa-solid fa-warehouse text-sky-400"></i>
+                <span>HUB ARTALOG GUNUNG PUTRI</span>
+              </div>
+            </div>
+          `,
+          iconSize: [0, 0]
+        });
+
+        L.marker(HUB_COORDS, { icon: hubIcon, zIndexOffset: 500 })
+          .addTo(this.map)
+          .bindPopup(`
+            <div class="text-xs font-sans">
+              <p class="font-extrabold text-navy-900">PT Artha Tama Logistik (ARTALOG)</p>
+              <p class="text-slate-600 mt-0.5">Jl. Raya Kedep No. 02, Tlajung Udik, Gunung Putri, Kab. Bogor</p>
+              <p class="text-sky-700 font-bold mt-1">Hub & Gudang Utama Operasional</p>
+            </div>
+          `);
+
+        window.addEventListener("resize", () => {
+          if (this.map) this.map.invalidateSize();
+        });
+      }
+
+      getStatusTheme(status) {
+        switch (status) {
+          case "Dalam Perjalanan":
+            return {
+              hex: "#10B981",
+              bgClass: "bg-emerald-600",
+              pillClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
+              darkPillClass: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40",
+              pulse: true
+            };
+          case "Proses Bongkar":
+            return {
+              hex: "#F97316",
+              bgClass: "bg-orange-500",
+              pillClass: "bg-orange-50 text-orange-700 border-orange-200",
+              darkPillClass: "bg-orange-500/20 text-orange-300 border-orange-500/40",
+              pulse: true
+            };
+          case "Kendala":
+            return {
+              hex: "#EF4444",
+              bgClass: "bg-red-600",
+              pillClass: "bg-red-50 text-red-700 border-red-200",
+              darkPillClass: "bg-red-500/20 text-red-300 border-red-500/40",
+              pulse: true
+            };
+          case "Selesai":
+            return {
+              hex: "#64748B",
+              bgClass: "bg-slate-600",
+              pillClass: "bg-slate-100 text-slate-700 border-slate-300",
+              darkPillClass: "bg-slate-500/20 text-slate-300 border-slate-500/40",
+              pulse: false
+            };
+          default: // Standby Pool
+            return {
+              hex: "#2563EB",
+              bgClass: "bg-blue-600",
+              pillClass: "bg-blue-50 text-blue-700 border-blue-200",
+              darkPillClass: "bg-blue-500/20 text-blue-300 border-blue-500/40",
+              pulse: false
+            };
+        }
+      }
+
+      renderMapMarkers() {
+        if (!this.map) return;
+
+        const activeIds = new Set(this.shipments.map((s) => s.id));
+        Object.keys(this.markers).forEach((id) => {
+          if (!activeIds.has(id)) {
+            this.map.removeLayer(this.markers[id]);
+            delete this.markers[id];
+          }
+        });
+
+        this.shipments.forEach((s) => {
+          const theme = this.getStatusTheme(s.status);
+          const isSelected = s.id === this.selectedShipmentId;
+
+          const iconHtml = `
+            <div class="truck-pin-wrapper" style="z-index:${isSelected ? 900 : 600};">
+              <div class="truck-plate-tag" style="background:${isSelected ? '#0B192C' : theme.hex}; color:#FFFFFF;">
+                ${s.nopol} • ${s.vehicleType}
+              </div>
+              <div class="truck-icon-circle" style="background:${theme.hex}; ${isSelected ? 'box-shadow: 0 0 0 4px rgba(37,99,235,0.45);' : ''}">
+                ${theme.pulse ? `<span class="truck-pulse" style="border: 2px solid ${theme.hex};"></span>` : ""}
+                <i class="fa-solid fa-truck text-xs"></i>
+              </div>
+            </div>
+          `;
+
+          const customIcon = L.divIcon({
+            className: "custom-truck-marker",
+            html: iconHtml,
+            iconSize: [0, 0]
+          });
+
+          if (this.markers[s.id]) {
+            this.markers[s.id].setLatLng([s.lat, s.lng]);
+            this.markers[s.id].setIcon(customIcon);
+          } else {
+            const marker = L.marker([s.lat, s.lng], { icon: customIcon }).addTo(this.map);
+            marker.on("click", () => {
+              this.selectShipment(s.id, true);
+            });
+            this.markers[s.id] = marker;
+          }
+        });
+
+        this.drawSelectedRoutePolyline();
+      }
+
+      drawSelectedRoutePolyline() {
+        if (!this.map) return;
+
+        if (this.routeCompletedLine) this.map.removeLayer(this.routeCompletedLine);
+        if (this.routeRemainingLine) this.map.removeLayer(this.routeRemainingLine);
+        if (this.destPinMarker) this.map.removeLayer(this.destPinMarker);
+
+        const s = this.shipments.find((item) => item.id === this.selectedShipmentId);
+        if (!s || !s.waypoints || s.waypoints.length < 2) return;
+
+        const idx = Math.min(Math.max(s.routeIndex || 0, 0), s.waypoints.length - 1);
+        const completedPts = [...s.waypoints.slice(0, idx + 1), [s.lat, s.lng]];
+        const remainingPts = [[s.lat, s.lng], ...s.waypoints.slice(idx + 1)];
+
+        // Completed segment: Solid Electric Blue
+        this.routeCompletedLine = L.polyline(completedPts, {
+          color: "#2563EB",
+          weight: 5,
+          opacity: 0.9
+        }).addTo(this.map);
+
+        // Remaining segment: Dashed Logistics Orange
+        this.routeRemainingLine = L.polyline(remainingPts, {
+          color: "#F97316",
+          weight: 4,
+          dashArray: "8, 8",
+          opacity: 0.9
+        }).addTo(this.map);
+
+        // Destination Target Marker
+        const destCoords = s.waypoints[s.waypoints.length - 1];
+        const destIcon = L.divIcon({
+          className: "custom-truck-marker",
+          html: `
+            <div class="truck-pin-wrapper">
+              <div class="px-2 py-0.5 rounded bg-orange-600 text-white text-[10px] font-bold shadow border border-white whitespace-nowrap mb-1">
+                TUJUAN: ${s.clientName}
+              </div>
+              <div class="w-6 h-6 rounded-full bg-orange-500 text-white flex items-center justify-center border-2 border-white shadow">
+                <i class="fa-solid fa-flag-checkered text-[10px]"></i>
+              </div>
+            </div>
+          `,
+          iconSize: [0, 0]
+        });
+
+        this.destPinMarker = L.marker(destCoords, { icon: destIcon }).addTo(this.map);
+      }
+
+      selectShipment(id, panMap = false) {
+        this.selectedShipmentId = id;
+        const s = this.shipments.find((item) => item.id === id);
+        if (!s) return;
+
+        this.renderTelemetryInspector();
+        this.renderSidebarFleetCards();
+        this.renderMapMarkers();
+
+        if (panMap && this.map) {
+          this.map.flyTo([s.lat, s.lng], Math.max(this.map.getZoom(), 9), { duration: 0.8 });
+        }
+      }
+
+      focusMapPreset(preset) {
+        if (!this.map) return;
+        if (preset === "hub") {
+          this.map.flyTo(HUB_COORDS, 13, { duration: 0.8 });
+        } else if (preset === "jabodetabek") {
+          this.map.flyTo([-6.28, 106.98], 10, { duration: 0.8 });
+        } else {
+          this.map.flyTo([-6.55, 108.8], 7, { duration: 0.8 });
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // LIVE TELEMETRY SIMULATION ENGINE
+      // -----------------------------------------------------------------------
+      toggleSimulation() {
+        this.simulationActive = !this.simulationActive;
+        const icon = document.getElementById("sim-icon");
+        const label = document.getElementById("sim-label");
+        if (this.simulationActive) {
+          icon.className = "fa-solid fa-pause text-amber-400";
+          label.textContent = "Simulasi GPS: ON";
+          this.showToast("Simulasi Live GPS Telemetry diaktifkan", "info");
+        } else {
+          icon.className = "fa-solid fa-play text-emerald-400";
+          label.textContent = "Simulasi GPS: PAUSE";
+          this.showToast("Simulasi GPS dijeda sementara", "warning");
+        }
+      }
+
+      startSimulationLoop() {
+        setInterval(() => {
+          if (!this.simulationActive) return;
+          this.simTickCounter++;
+
+          let changed = false;
+          this.shipments.forEach((s) => {
+            if (s.status !== "Dalam Perjalanan") return;
+            if (!s.waypoints || s.waypoints.length < 2) return;
+
+            const nextIdx = Math.min((s.routeIndex || 0) + 1, s.waypoints.length - 1);
+            const target = s.waypoints[nextIdx];
+            const dLat = target[0] - s.lat;
+            const dLng = target[1] - s.lng;
+            const dist = Math.sqrt(dLat * dLat + dLng * dLng);
+
+            // Step smoothly toward next highway waypoint
+            const step = 0.012;
+            if (dist <= step) {
+              s.lat = target[0];
+              s.lng = target[1];
+              if (nextIdx < s.waypoints.length - 1) {
+                s.routeIndex = nextIdx;
+              } else {
+                // Loop gently back near start for continuous demo visibility
+                s.routeIndex = 0;
+                s.lat = s.waypoints[0][0];
+                s.lng = s.waypoints[0][1];
+              }
+            } else {
+              s.lat = Number((s.lat + (dLat / dist) * step).toFixed(4));
+              s.lng = Number((s.lng + (dLng / dist) * step).toFixed(4));
+            }
+
+            // Realistic speed & heading fluctuation
+            const baseSpeed = s.vehicleType === "Wingbox" ? 66 : s.vehicleType === "Fuso" ? 60 : 55;
+            s.speed = Math.max(42, Math.min(78, baseSpeed + Math.floor(Math.random() * 9) - 4));
+            const angleDeg = Math.round(((Math.atan2(dLng, dLat) * 180) / Math.PI + 360) % 360);
+            s.heading = angleDeg;
+            changed = true;
+          });
+
+          if (changed) {
+            this.renderMapMarkers();
+            this.renderTelemetryInspector();
+            this.renderSidebarFleetCards();
+
+            // Periodically sync simulated movement to Firestore (every ~9 seconds)
+            if (this.simTickCounter % 5 === 0 && this.db && this.user) {
+              const selected = this.shipments.find((item) => item.id === this.selectedShipmentId);
+              if (selected) this.saveShipmentToFirestore(selected);
+            }
+          }
+        }, 1800);
+      }
+
+      getCardinalDirection(deg) {
+        const dirs = ["Utara", "Timur Laut", "Timur", "Tenggara", "Selatan", "Barat Daya", "Barat", "Barat Laut"];
+        const idx = Math.round(deg / 45) % 8;
+        return `${dirs[idx]} (${deg}°)`;
+      }
+
+      // -----------------------------------------------------------------------
+      // UI RENDERING METHODS
+      // -----------------------------------------------------------------------
+      renderAll() {
+        this.updateKPIs();
+        this.renderMapMarkers();
+        this.renderTelemetryInspector();
+        this.renderSidebarFleetCards();
+        this.renderActivityLogs();
+        this.renderShipmentsTable();
+        this.renderFleetDirectory();
+        this.renderAlertsModal();
+      }
+
+      updateKPIs() {
+        const totalUnits = this.fleet.length;
+        const activeOnRoad = this.shipments.filter((s) => s.status === "Dalam Perjalanan" || s.status === "Proses Bongkar").length;
+        const inTransitCount = this.shipments.filter((s) => s.status === "Dalam Perjalanan").length;
+        const totalKg = this.shipments.reduce((acc, s) => acc + (Number(s.weightKg) || 0), 0);
+        const totalTon = (totalKg / 1000).toFixed(1);
+        const unresolvedAlerts = this.alerts.filter((a) => !a.resolved).length;
+
+        const loadingCount = this.shipments.filter((s) => s.status === "Proses Bongkar").length;
+        const standbyCount = this.shipments.filter((s) => s.status === "Standby Pool").length;
+        const alertShipmentCount = this.shipments.filter((s) => s.status === "Kendala").length + unresolvedAlerts;
+
+        document.getElementById("kpi-active-fleet").textContent = `${activeOnRoad} / ${totalUnits}`;
+        document.getElementById("kpi-intransit").textContent = `${inTransitCount} DO`;
+        document.getElementById("kpi-tonnage").textContent = `${totalTon} Ton`;
+        document.getElementById("kpi-alerts").textContent = `${unresolvedAlerts} Alert`;
+
+        const alertBadge = document.getElementById("kpi-alert-badge");
+        if (unresolvedAlerts > 0) {
+          alertBadge.textContent = "Perlu Aksi";
+          alertBadge.className = "text-[10px] font-bold text-red-700 bg-red-100 px-1.5 py-0.5 rounded";
+        } else {
+          alertBadge.textContent = "Aman";
+          alertBadge.className = "text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded";
+        }
+
+        // Sidebar badges & legends
+        document.getElementById("nav-badge-active").textContent = this.shipments.length;
+        document.getElementById("nav-badge-do").textContent = this.shipments.length;
+        document.getElementById("legend-transit").textContent = inTransitCount;
+        document.getElementById("legend-loading").textContent = loadingCount;
+        document.getElementById("legend-standby").textContent = standbyCount;
+        document.getElementById("legend-alert").textContent = alertShipmentCount;
+      }
+
+      renderTelemetryInspector() {
+        const s = this.shipments.find((item) => item.id === this.selectedShipmentId) || this.shipments[0];
+        if (!s) return;
+
+        const theme = this.getStatusTheme(s.status);
+        document.getElementById("insp-nopol").textContent = s.nopol;
+        const pill = document.getElementById("insp-status-badge");
+        pill.textContent = s.status;
+        pill.className = `px-2 py-0.5 rounded-full text-[10px] font-bold border ${theme.darkPillClass}`;
+
+        document.getElementById("insp-do-vehicle").textContent = `${s.doNumber} • ${s.vehicleType}`;
+        document.getElementById("insp-driver").textContent = s.driverName;
+        document.getElementById("insp-driver-phone").textContent = s.driverPhoneDisplay || s.driverPhone;
+        document.getElementById("insp-trip-code").textContent = s.tripCode;
+        document.getElementById("insp-speed").textContent = `${s.speed} km/jam`;
+        document.getElementById("insp-eta").textContent = s.eta;
+        document.getElementById("insp-heading").textContent = this.getCardinalDirection(s.heading || 0);
+        document.getElementById("insp-engine").textContent = s.engineStatus || "ON • Normal";
+        document.getElementById("insp-coords").textContent = `${Number(s.lat).toFixed(4)}, ${Number(s.lng).toFixed(4)}`;
+        document.getElementById("insp-origin").textContent = s.origin;
+        document.getElementById("insp-destination").textContent = s.destination;
+        document.getElementById("insp-client-pic").textContent = `PIC: ${s.clientPic} • Muatan: ${(s.weightKg / 1000).toFixed(1)} Ton (${s.cargoDesc})`;
+
+        const waMsg = encodeURIComponent(`Halo Pak ${s.driverName}, ini Dispatch Ops PT Artha Tama Logistik (ARTALOG). Mohon update posisi untuk ${s.doNumber} (${s.nopol}) tujuan ${s.destination}.`);
+        const cleanPhone = (s.driverPhone || "6282122358349").replace(/[^0-9]/g, "");
+        document.getElementById("insp-wa-link").href = `https://wa.me/${cleanPhone}?text=${waMsg}`;
+
+        document.getElementById("map-selected-banner").innerHTML = `
+          <span class="font-mono font-bold text-white">${s.nopol}</span> (${s.driverName}) &rarr; <span class="text-sky-300 font-semibold">${s.destination}</span>
+        `;
+      }
+
+      renderSidebarFleetCards() {
+        const container = document.getElementById("sidebar-fleet-cards");
+        if (!container) return;
+        document.getElementById("fleet-list-count").textContent = `${this.shipments.length} Unit`;
+
+        container.innerHTML = this.shipments
+          .map((s) => {
+            const theme = this.getStatusTheme(s.status);
+            const isSelected = s.id === this.selectedShipmentId;
+            return `
+              <div onclick="window.app.selectShipment('${s.id}', true)" class="cursor-pointer p-3 rounded-xl border transition ${
+                isSelected
+                  ? "bg-blue-50/70 border-blue-500 shadow-sm"
+                  : "bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50"
+              }">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${theme.hex};"></span>
+                    <span class="font-mono text-xs font-extrabold text-navy-900">${s.nopol}</span>
+                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${s.vehicleType}</span>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${theme.pillClass}">
+                    ${s.status}
+                  </span>
+                </div>
+                <p class="text-xs font-bold text-slate-800 mt-1.5 truncate">${s.destination}</p>
+                <div class="flex items-center justify-between text-[11px] text-slate-500 mt-1">
+                  <span><i class="fa-solid fa-user-tie text-slate-400 mr-1"></i>${s.driverName}</span>
+                  <span class="font-mono font-semibold text-navy-900">${s.speed} km/j</span>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      renderActivityLogs() {
+        const container = document.getElementById("activity-log-list");
+        if (!container) return;
+        container.innerHTML = this.activityLogs
+          .map((log) => {
+            const badgeColor =
+              log.badge === "ALERT"
+                ? "bg-red-100 text-red-700"
+                : log.badge === "e-POD"
+                ? "bg-orange-100 text-orange-700"
+                : log.badge === "ARRIVED"
+                ? "bg-emerald-100 text-emerald-700"
+                : "bg-blue-100 text-blue-700";
+            return `
+              <div class="flex items-start gap-2.5 p-2 rounded-lg bg-slate-50 border border-slate-100">
+                <span class="font-mono text-[10px] font-bold text-slate-400 shrink-0 mt-0.5">${log.time}</span>
+                <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase shrink-0 ${badgeColor}">${log.badge}</span>
+                <p class="text-slate-700 leading-snug">${log.text}</p>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      renderShipmentsTable() {
+        const tbody = document.getElementById("shipments-table-body");
+        if (!tbody) return;
+
+        const q = (document.getElementById("filter-search")?.value || "").toLowerCase();
+        const vFilter = document.getElementById("filter-vehicle")?.value || "ALL";
+        const sFilter = document.getElementById("filter-status")?.value || "ALL";
+
+        const filtered = this.shipments.filter((s) => {
+          const matchText =
+            s.doNumber.toLowerCase().includes(q) ||
+            s.nopol.toLowerCase().includes(q) ||
+            s.driverName.toLowerCase().includes(q) ||
+            s.destination.toLowerCase().includes(q) ||
+            (s.clientName || "").toLowerCase().includes(q);
+          const matchVehicle = vFilter === "ALL" || s.vehicleType === vFilter;
+          const matchStatus = sFilter === "ALL" || s.status === sFilter;
+          return matchText && matchVehicle && matchStatus;
+        });
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="6" class="py-8 text-center text-slate-400">
+                Tidak ada data pengiriman yang sesuai dengan filter pencarian.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        tbody.innerHTML = filtered
+          .map((s) => {
+            const theme = this.getStatusTheme(s.status);
+            return `
+              <tr class="hover:bg-slate-50/90 transition">
+                <td class="py-3.5 px-3">
+                  <p class="font-mono font-extrabold text-navy-900">${s.doNumber}</p>
+                  <span class="inline-block mt-1 px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 font-mono text-[10px] font-bold">
+                    ${s.tripCode}
+                  </span>
+                </td>
+                <td class="py-3.5 px-3">
+                  <p class="font-mono font-bold text-slate-800">${s.nopol} <span class="text-slate-400 font-sans font-normal">(${s.vehicleType})</span></p>
+                  <p class="text-[11px] text-slate-500 mt-0.5">${s.driverName} • ${s.driverPhoneDisplay || s.driverPhone}</p>
+                </td>
+                <td class="py-3.5 px-3 max-w-xs">
+                  <p class="font-bold text-navy-900 truncate">${s.destination}</p>
+                  <p class="text-[11px] text-slate-500 mt-0.5">PIC: ${s.clientPic}</p>
+                </td>
+                <td class="py-3.5 px-3">
+                  <p class="font-mono font-bold text-slate-800">${(s.weightKg / 1000).toFixed(1)} Ton <span class="text-slate-400 font-normal">(${s.weightKg.toLocaleString("id-ID")} kg)</span></p>
+                  <p class="text-[11px] text-slate-500 mt-0.5 truncate max-w-[180px]">${s.cargoDesc}</p>
+                </td>
+                <td class="py-3.5 px-3">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border ${theme.pillClass}">
+                    <span class="w-1.5 h-1.5 rounded-full" style="background:${theme.hex};"></span>
+                    ${s.status}
+                  </span>
+                  <p class="text-[11px] font-mono text-slate-500 mt-1">${s.eta}</p>
+                </td>
+                <td class="py-3.5 px-3 text-right">
+                  <div class="inline-flex items-center gap-1.5">
+                    <button onclick="window.app.trackShipmentFromTable('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold transition" title="Lacak di Peta">
+                      <i class="fa-solid fa-location-crosshairs"></i> Lacak
+                    </button>
+                    <button onclick="window.app.openSuratJalanModal('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-navy-900 font-bold transition" title="Cetak Surat Jalan DO">
+                      <i class="fa-solid fa-print"></i> DO
+                    </button>
+                    <button onclick="window.app.openDetailDrawer('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold transition" title="Timeline & e-POD">
+                      e-POD
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          })
+          .join("");
+      }
+
+      renderFleetDirectory() {
+        const grid = document.getElementById("fleet-directory-grid");
+        if (!grid) return;
+
+        grid.innerHTML = this.fleet
+          .map((f) => {
+            const isActive = f.status === "Beroperasi";
+            return `
+              <div class="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 flex flex-col justify-between gap-3 hover:shadow-md transition">
+                <div>
+                  <div class="flex items-center justify-between">
+                    <span class="px-2.5 py-1 rounded-lg bg-navy-900 text-white font-mono text-xs font-extrabold">${f.nopol}</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                      isActive ? "bg-emerald-100 text-emerald-700" : "bg-blue-100 text-blue-700"
+                    }">
+                      ${f.status}
+                    </span>
+                  </div>
+                  <h4 class="text-base font-extrabold text-navy-900 mt-2.5">${f.type} <span class="text-xs font-semibold text-slate-500">(Kapasitas ${f.capacityTon} Ton)</span></h4>
+                  <p class="text-xs text-slate-600 mt-1"><i class="fa-solid fa-id-card text-blue-600 mr-1.5"></i>Supir: <strong>${f.driver}</strong> (${f.phone})</p>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 pt-3 border-t border-slate-200 text-[11px]">
+                  <div>
+                    <span class="text-slate-400 block">Masa KIR</span>
+                    <span class="font-mono font-bold text-emerald-700">${f.kirExpiry}</span>
+                  </div>
+                  <div>
+                    <span class="text-slate-400 block">Masa STNK</span>
+                    <span class="font-mono font-bold text-slate-700">${f.stnkExpiry}</span>
+                  </div>
+                  <div>
+                    <span class="text-slate-400 block">Odometer</span>
+                    <span class="font-mono font-bold text-slate-700">${f.odometer}</span>
+                  </div>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      renderCharts() {
+        const ctxTonnage = document.getElementById("chart-weekly-tonnage");
+        const ctxMix = document.getElementById("chart-fleet-mix");
+        if (!ctxTonnage || !ctxMix) return;
+
+        if (this.tonnageChart) this.tonnageChart.destroy();
+        if (this.fleetMixChart) this.fleetMixChart.destroy();
+
+        this.tonnageChart = new Chart(ctxTonnage, {
+          type: "bar",
+          data: {
+            labels: ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Hari Ini"],
+            datasets: [
+              {
+                label: "Total Tonase (Ton)",
+                data: [42.5, 48.0, 39.2, 54.6, 61.0, 44.8, 36.0],
+                backgroundColor: "#2563EB",
+                borderRadius: 8
+              },
+              {
+                label: "Jumlah DO Selesai",
+                data: [11, 13, 10, 14, 16, 12, 9],
+                backgroundColor: "#F97316",
+                borderRadius: 8
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: "top", labels: { font: { family: "Inter", weight: "bold", size: 11 } } }
+            },
+            scales: {
+              y: { beginAtZero: true, grid: { color: "#E2E8F0" } },
+              x: { grid: { display: false } }
+            }
+          }
+        });
+
+        this.fleetMixChart = new Chart(ctxMix, {
+          type: "doughnut",
+          data: {
+            labels: ["Wingbox / Tronton", "Fuso", "CDD Box", "CDE Engkel", "L300 / Blind Van"],
+            datasets: [
+              {
+                data: [38, 24, 18, 12, 8],
+                backgroundColor: ["#0B192C", "#2563EB", "#F97316", "#10B981", "#64748B"],
+                borderWidth: 2,
+                borderColor: "#FFFFFF"
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: "bottom", labels: { font: { family: "Inter", size: 11 } } }
+            }
+          }
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // NAVIGATION & MODALS
+      // -----------------------------------------------------------------------
+      switchTab(tabName) {
+        document.querySelectorAll(".tab-view").forEach((el) => el.classList.add("hidden"));
+        const target = document.getElementById(`tab-${tabName}`);
+        if (target) target.classList.remove("hidden");
+
+        document.querySelectorAll(".nav-tab-btn").forEach((btn) => {
+          const isMatch = btn.getAttribute("data-tab") === tabName;
+          if (isMatch) {
+            btn.className = "nav-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 text-white shadow-md shadow-blue-600/20 transition";
+          } else {
+            btn.className = "nav-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-navy-800 hover:text-white transition";
+          }
+        });
+
+        if (tabName === "monitoring" && this.map) {
+          setTimeout(() => this.map.invalidateSize(), 120);
+        }
+        if (tabName === "analytics") {
+          setTimeout(() => this.renderCharts(), 80);
+        }
+
+        // Auto-close mobile sidebar if open
+        const sidebar = document.getElementById("app-sidebar");
+        if (sidebar && !sidebar.classList.contains("-translate-x-full") && window.innerWidth < 1024) {
+          this.toggleSidebar();
+        }
+      }
+
+      toggleSidebar() {
+        const sidebar = document.getElementById("app-sidebar");
+        const backdrop = document.getElementById("sidebar-backdrop");
+        sidebar.classList.toggle("-translate-x-full");
+        backdrop.classList.toggle("hidden");
+      }
+
+      trackShipmentFromTable(id) {
+        this.switchTab("monitoring");
+        setTimeout(() => {
+          this.selectShipment(id, true);
+        }, 160);
+      }
+
+      openModal(modalId) {
+        const modal = document.getElementById(modalId);
+        if (!modal) return;
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+
+      closeModal(modalId) {
+        const modal = document.getElementById(modalId);
+        if (!modal) return;
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+
+      openCompanyModal() {
+        this.openModal("modal-company");
+      }
+
+      openDocumentGenerator() {
+        const templateSelect = document.getElementById("document-template");
+        if (!templateSelect) throw new Error("Form generator dokumen tidak ditemukan.");
+        this.currentDocumentType = templateSelect.value || "po";
+        this.documentCustomFields = [];
+        this.renderDocumentForm();
+        this.openModal("modal-document-generator");
+      }
+
+      changeDocumentTemplate() {
+        const templateSelect = document.getElementById("document-template");
+        if (!templateSelect) throw new Error("Pilihan template dokumen tidak ditemukan.");
+        this.currentDocumentType = templateSelect.value;
+        this.documentCustomFields = [];
+        this.renderDocumentForm();
+      }
+
+      renderDocumentForm() {
+        const template = DOCUMENT_TEMPLATES[this.currentDocumentType];
+        const fieldsContainer = document.getElementById("document-fields");
+        const templateSelect = document.getElementById("document-template");
+        const numberInput = document.getElementById("document-number");
+        if (!template || !fieldsContainer || !templateSelect || !numberInput) {
+          throw new Error("Template atau elemen form dokumen tidak tersedia.");
+        }
+
+        const now = new Date();
+        const pad = (value) => String(value).padStart(2, "0");
+        const dateValue = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+        const dateKey = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+        templateSelect.value = this.currentDocumentType;
+        numberInput.value = `${template.prefix}-ATL-${dateKey}-${String(Date.now()).slice(-6)}`;
+        fieldsContainer.replaceChildren();
+
+        template.fields.forEach((field) => {
+          const label = document.createElement("label");
+          label.className = field.type === "textarea" ? "block sm:col-span-2" : "block";
+
+          const labelText = document.createElement("span");
+          labelText.className = "mb-1 block text-[11px] font-bold text-slate-600";
+          labelText.textContent = field.label;
+
+          const control = document.createElement(field.type === "textarea" ? "textarea" : "input");
+          control.className = "w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100";
+          control.dataset.documentField = field.key;
+          control.setAttribute("aria-label", field.label);
+          if (field.type === "textarea") {
+            control.rows = 2;
+          } else {
+            control.type = field.type || "text";
+            if (field.today) control.value = dateValue;
+          }
+          control.addEventListener("input", () => this.updateGeneratedDocument());
+
+          label.append(labelText, control);
+          fieldsContainer.appendChild(label);
+        });
+
+        this.renderDocumentCustomFields();
+        this.updateGeneratedDocument();
+      }
+
+      renderDocumentCustomFields() {
+        const container = document.getElementById("document-custom-fields");
+        const addButton = document.getElementById("document-custom-add");
+        if (!container || !addButton) throw new Error("Kontrol kolom custom dokumen tidak tersedia.");
+        container.replaceChildren();
+
+        this.documentCustomFields.forEach((field, index) => {
+          const row = document.createElement("div");
+          row.className = "document-custom-row";
+
+          const labelInput = document.createElement("input");
+          labelInput.type = "text";
+          labelInput.value = field.label;
+          labelInput.placeholder = "Nama kolom";
+          labelInput.setAttribute("aria-label", `Nama kolom custom ${index + 1}`);
+          labelInput.className = "min-w-0 rounded-lg border border-slate-300 px-2.5 py-2 text-[11px] focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100";
+          labelInput.addEventListener("input", () => {
+            field.label = labelInput.value;
+            this.updateGeneratedDocument();
+          });
+
+          const valueInput = document.createElement("input");
+          valueInput.type = "text";
+          valueInput.value = field.value;
+          valueInput.placeholder = "Isi";
+          valueInput.setAttribute("aria-label", `Isi kolom custom ${index + 1}`);
+          valueInput.className = "min-w-0 rounded-lg border border-slate-300 px-2.5 py-2 text-[11px] focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100";
+          valueInput.addEventListener("input", () => {
+            field.value = valueInput.value;
+            this.updateGeneratedDocument();
+          });
+
+          const removeButton = document.createElement("button");
+          removeButton.type = "button";
+          removeButton.className = "rounded-lg p-2 text-slate-400 transition hover:bg-red-50 hover:text-red-600";
+          removeButton.setAttribute("aria-label", `Hapus kolom custom ${index + 1}`);
+          removeButton.innerHTML = '<i class="fa-solid fa-trash-can"></i>';
+          removeButton.addEventListener("click", () => {
+            this.documentCustomFields.splice(index, 1);
+            this.renderDocumentCustomFields();
+            this.updateGeneratedDocument();
+          });
+
+          row.append(labelInput, valueInput, removeButton);
+          container.appendChild(row);
+        });
+
+        addButton.disabled = this.documentCustomFields.length >= 8;
+        addButton.classList.toggle("opacity-50", addButton.disabled);
+        addButton.classList.toggle("cursor-not-allowed", addButton.disabled);
+      }
+
+      addDocumentCustomField() {
+        if (this.documentCustomFields.length >= 8) {
+          this.showToast("Maksimal 8 kolom custom untuk satu dokumen.", "warning");
+          return;
+        }
+        this.documentCustomFields.push({ label: "", value: "" });
+        this.renderDocumentCustomFields();
+        this.updateGeneratedDocument();
+      }
+
+      updateGeneratedDocument() {
+        const template = DOCUMENT_TEMPLATES[this.currentDocumentType];
+        const title = document.getElementById("document-preview-title");
+        const number = document.getElementById("document-preview-number");
+        const rows = document.getElementById("document-preview-fields");
+        const notes = document.getElementById("document-preview-notes");
+        const numberInput = document.getElementById("document-number");
+        if (!template || !title || !number || !rows || !notes || !numberInput) return;
+
+        const formatValue = (value, type) => {
+          if (!value) return "________________________________";
+          if (type !== "date") return value;
+          const [year, month, day] = value.split("-");
+          return year && month && day ? `${day}/${month}/${year}` : value;
+        };
+        const appendField = (labelText, valueText, type) => {
+          const wrapper = document.createElement("div");
+          wrapper.className = "document-a4-field";
+          const label = document.createElement("dt");
+          label.textContent = labelText;
+          const value = document.createElement("dd");
+          value.textContent = formatValue(valueText, type);
+          wrapper.append(label, value);
+          rows.appendChild(wrapper);
+        };
+
+        title.textContent = template.label;
+        number.textContent = `Nomor: ${numberInput.value || "—"}`;
+        rows.replaceChildren();
+
+        const inputs = Array.from(document.querySelectorAll("#document-fields [data-document-field]"));
+        let notesValue = "";
+        template.fields.forEach((field) => {
+          const input = inputs.find((item) => item.dataset.documentField === field.key);
+          if (!input) return;
+          if (field.notes) {
+            notesValue = input.value.trim();
+            return;
+          }
+          appendField(field.label, input.value.trim(), field.type);
+        });
+
+        this.documentCustomFields.forEach((field) => {
+          const label = field.label.trim();
+          if (label) appendField(label, field.value.trim());
+        });
+        notes.textContent = notesValue || "—";
+      }
+
+      printGeneratedDocument() {
+        this.updateGeneratedDocument();
+        document.body.classList.add("printing-document-generator");
+        window.addEventListener("afterprint", () => {
+          document.body.classList.remove("printing-document-generator");
+        }, { once: true });
+        window.print();
+      }
+
+      // -----------------------------------------------------------------------
+      // CREATE NEW DELIVERY ORDER (DO) & TRIP CODE
+      // -----------------------------------------------------------------------
+      openCreateOrderModal() {
+        const nextNum = String(this.shipments.length + 1).padStart(3, "0");
+        const doCode = `DO-ATL-202611-${nextNum}`;
+        const tripCode = `TRIP-${Math.floor(1000 + Math.random() * 9000)}`;
+        document.getElementById("form-preview-do").textContent = doCode;
+        document.getElementById("form-preview-trip").textContent = tripCode;
+        this.openModal("modal-create-order");
+      }
+
+      applyDestinationPreset(key) {
+        if (key === "custom" || !DESTINATION_PRESETS[key]) return;
+        document.getElementById("input-destination").value = DESTINATION_PRESETS[key].label;
+      }
+
+      async handleCreateOrder(e) {
+        e.preventDefault();
+        const form = e.target;
+        const fd = new FormData(form);
+
+        const doNumber = document.getElementById("form-preview-do").textContent;
+        const tripCode = document.getElementById("form-preview-trip").textContent;
+        const presetKey = document.getElementById("dest-preset-select").value;
+        const destCoords = DESTINATION_PRESETS[presetKey]?.coords || [-6.2912, 107.1528];
+
+        const midLat = Number(((HUB_COORDS[0] + destCoords[0]) / 2).toFixed(4));
+        const midLng = Number(((HUB_COORDS[1] + destCoords[1]) / 2).toFixed(4));
+
+        const nowTime = new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" }).replace(".", ":") + " WIB";
+
+        const rawPhone = fd.get("driverPhone").toString().trim();
+        const waPhone = rawPhone.startsWith("0") ? "62" + rawPhone.slice(1).replace(/[^0-9]/g, "") : rawPhone.replace(/[^0-9]/g, "");
+
+        const newShipment = {
+          id: doNumber,
+          doNumber,
+          tripCode,
+          vehicleType: fd.get("vehicleType"),
+          nopol: fd.get("nopol").toString().toUpperCase().trim(),
+          driverName: fd.get("driverName").toString().trim(),
+          driverPhone: waPhone,
+          driverPhoneDisplay: rawPhone,
+          origin: fd.get("origin").toString().trim(),
+          destination: `${fd.get("clientName")} (${fd.get("destination")})`,
+          clientName: fd.get("clientName").toString().trim(),
+          clientPic: fd.get("clientPic").toString().trim(),
+          clientPhone: fd.get("clientPhone").toString().trim(),
+          cargoDesc: fd.get("cargoDesc").toString().trim(),
+          weightKg: Number(fd.get("weightKg")) || 2000,
+          status: "Dalam Perjalanan",
+          speed: 52,
+          heading: 85,
+          engineStatus: "ON • Normal (73°C)",
+          eta: "Hari Ini, +2.5 Jam",
+          lat: HUB_COORDS[0],
+          lng: HUB_COORDS[1],
+          routeIndex: 0,
+          waypoints: [HUB_COORDS, [midLat, midLng], destCoords],
+          timeline: [
+            { time: nowTime, title: "Order & Surat Jalan DO Diterbitkan", desc: `Kode Trip ${tripCode} dikirim ke HP ${fd.get("driverName")}`, done: true },
+            { time: nowTime, title: "Armada Siap & Berangkat dari Hub Gunung Putri", desc: `Muatan ${(Number(fd.get("weightKg")) / 1000).toFixed(1)} Ton (${fd.get("cargoDesc")})`, done: true },
+            { time: "Estimasi", title: `Tiba di ${fd.get("clientName")}`, desc: "Menunggu konfirmasi e-POD tujuan", done: false }
+          ],
+          epod: null
+        };
+
+        this.shipments.unshift(newShipment);
+        this.selectedShipmentId = newShipment.id;
+        this.activityLogs.unshift({
+          time: nowTime,
+          badge: "NEW DO",
+          text: `${doNumber} diterbitkan untuk ${newShipment.nopol} (${newShipment.driverName}) — Kode Trip: ${tripCode}`
+        });
+
+        await this.saveShipmentToFirestore(newShipment);
+
+        form.reset();
+        this.closeModal("modal-create-order");
+        this.renderAll();
+        this.selectShipment(newShipment.id, true);
+        this.showToast(`DO ${doNumber} berhasil dibuat! Kode Trip Supir: ${tripCode}`, "success");
+      }
+
+      // -----------------------------------------------------------------------
+      // SURAT JALAN (DO) PREVIEW & PRINT
+      // -----------------------------------------------------------------------
+      openSuratJalanModal(id) {
+        const s = this.shipments.find((item) => item.id === id) || this.shipments[0];
+        if (!s) return;
+
+        document.getElementById("sj-do-number").textContent = s.doNumber;
+        document.getElementById("sj-trip-code").textContent = s.tripCode;
+        document.getElementById("sj-barcode-text").textContent = `*${s.doNumber}*`;
+        document.getElementById("sj-date").textContent = "Tanggal: " + new Date().toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+        document.getElementById("sj-origin").textContent = s.origin;
+        document.getElementById("sj-destination").textContent = s.destination;
+        document.getElementById("sj-client-pic").textContent = `PIC Penerima: ${s.clientPic} (${s.clientPhone || "-"})`;
+        document.getElementById("sj-vehicle-type").textContent = s.vehicleType;
+        document.getElementById("sj-nopol").textContent = s.nopol;
+        document.getElementById("sj-driver").textContent = `${s.driverName} (${s.driverPhoneDisplay || s.driverPhone})`;
+        document.getElementById("sj-cargo-desc").textContent = s.cargoDesc;
+        document.getElementById("sj-weight-kg").textContent = `${Number(s.weightKg).toLocaleString("id-ID")} kg`;
+        document.getElementById("sj-weight-ton").textContent = `${(Number(s.weightKg) / 1000).toFixed(2)} Ton`;
+        document.getElementById("sj-sign-driver").textContent = s.driverName;
+        document.getElementById("sj-sign-client").textContent = s.clientPic;
+
+        this.openModal("modal-surat-jalan");
+      }
+
+      // -----------------------------------------------------------------------
+      // TIMELINE & ELECTRONIC PROOF OF DELIVERY (e-POD) DRAWER
+      // -----------------------------------------------------------------------
+      openDetailDrawer(id) {
+        const s = this.shipments.find((item) => item.id === id) || this.shipments[0];
+        if (!s) return;
+        this.selectedShipmentId = s.id;
+
+        const theme = this.getStatusTheme(s.status);
+        document.getElementById("epod-do-num").textContent = s.doNumber;
+        const pill = document.getElementById("epod-status-pill");
+        pill.textContent = s.status;
+        pill.className = `px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${theme.darkPillClass}`;
+        document.getElementById("epod-route-title").textContent = `${s.origin} → ${s.destination}`;
+
+        // Render Timeline
+        const tlContainer = document.getElementById("epod-timeline-container");
+        tlContainer.innerHTML = (s.timeline || [])
+          .map(
+            (step) => `
+            <div class="relative">
+              <span class="w-3.5 h-3.5 rounded-full absolute -left-[31px] top-0.5 border-2 border-white shadow ${
+                step.done ? "bg-blue-600" : "bg-slate-300"
+              }"></span>
+              <span class="font-mono text-[10px] font-bold ${step.done ? "text-blue-600" : "text-slate-400"}">${step.time}</span>
+              <p class="font-bold text-navy-900 mt-0.5">${step.title}</p>
+              <p class="text-slate-500 mt-0.5">${step.desc}</p>
+            </div>
+          `
+          )
+          .join("");
+
+        // Render e-POD Evidence
+        const photoBox = document.getElementById("epod-photo-preview");
+        const sigBox = document.getElementById("epod-signature-preview");
+        const syncNote = document.getElementById("epod-sync-note");
+
+        if (s.epod) {
+          syncNote.textContent = `Tersinkronisasi • ${s.epod.signedAt || "Baru saja"}`;
+          syncNote.className = "text-[11px] font-bold text-emerald-600";
+
+          photoBox.innerHTML = `
+            <div class="w-full h-full bg-gradient-to-br from-navy-900 to-slate-800 text-white p-3 flex flex-col justify-between">
+              <div class="flex items-center justify-between text-[10px] text-emerald-400 font-mono">
+                <span><i class="fa-solid fa-circle-check"></i> FOTO TERVERIFIKASI</span>
+                <span>GPS STAMP OK</span>
+              </div>
+              <div class="my-auto text-center">
+                <i class="fa-solid fa-boxes-packing text-3xl text-sky-400 mb-1"></i>
+                <p class="text-[11px] font-semibold text-slate-200 leading-tight">${s.epod.photoNote || "Bukti Foto Bongkar Muatan"}</p>
+              </div>
+              <p class="text-[9px] font-mono text-slate-400 text-right">${Number(s.lat).toFixed(4)}, ${Number(s.lng).toFixed(4)}</p>
+            </div>
+          `;
+
+          sigBox.innerHTML = `
+            <div class="w-full h-full flex flex-col items-center justify-between py-1">
+              <svg class="w-36 h-16 text-navy-900" viewBox="0 0 180 70" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                <path d="M15 48 C28 15, 42 15, 45 45 C48 60, 62 25, 78 35 C92 44, 102 22, 118 38 C132 50, 148 28, 165 34" />
+                <path d="M22 56 L152 52" stroke="#0284c7" stroke-width="1.5"/>
+              </svg>
+              <div class="text-center">
+                <p class="text-[11px] font-extrabold text-navy-900">${s.epod.receiverName || s.clientPic}</p>
+                <p class="text-[10px] text-emerald-600 font-semibold">Ditandatangani Digital • ${s.epod.signedAt || "Hari Ini"}</p>
+              </div>
+            </div>
+          `;
+        } else {
+          syncNote.textContent = "Menunggu unggahan dari aplikasi HP supir";
+          syncNote.className = "text-[11px] font-semibold text-slate-400";
+          photoBox.innerHTML = `<i class="fa-solid fa-camera text-2xl mb-1"></i><span class="text-[11px]">Belum ada foto bongkar</span>`;
+          sigBox.innerHTML = `<i class="fa-solid fa-signature text-2xl mb-1"></i><span class="text-[11px]">Menunggu tanda tangan penerima</span>`;
+        }
+
+        this.openModal("modal-detail-epod");
+      }
+
+      async updateShipmentStatus(newStatus) {
+        const s = this.shipments.find((item) => item.id === this.selectedShipmentId);
+        if (!s) return;
+
+        const nowTime = new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" }).replace(".", ":") + " WIB";
+        s.status = newStatus;
+
+        if (newStatus === "Dalam Perjalanan") {
+          s.speed = 60;
+          s.engineStatus = "ON • Normal";
+        } else if (newStatus === "Proses Bongkar") {
+          s.speed = 0;
+          s.engineStatus = "IDLE • Proses Bongkar";
+          s.eta = `Tiba (${nowTime})`;
+        } else if (newStatus === "Selesai") {
+          s.speed = 0;
+          s.engineStatus = "OFF • Selesai Tugas";
+          s.eta = `Selesai (${nowTime})`;
+          if (!s.epod) {
+            s.epod = {
+              photoNote: `Bukti Serah Terima di ${s.destination}`,
+              receiverName: s.clientPic,
+              signedAt: nowTime,
+              verified: true
+            };
+          } else {
+            s.epod.verified = true;
+          }
+        } else if (newStatus === "Kendala") {
+          s.speed = 0;
+          s.engineStatus = "ALERT • Perlu Bantuan Ops";
+        }
+
+        s.timeline.push({
+          time: nowTime,
+          title: `Status Diperbarui: ${newStatus}`,
+          desc: "Diperbarui melalui ARTALOG Desktop Command Center",
+          done: true
+        });
+
+        this.activityLogs.unshift({
+          time: nowTime,
+          badge: newStatus === "Kendala" ? "ALERT" : "STATUS",
+          text: `${s.doNumber} (${s.nopol}) diperbarui menjadi "${newStatus}"`
+        });
+
+        await this.saveShipmentToFirestore(s);
+        this.renderAll();
+        this.openDetailDrawer(s.id);
+        this.showToast(`Status ${s.doNumber} diperbarui ke "${newStatus}"`, "success");
+      }
+
+      // -----------------------------------------------------------------------
+      // ALERTS MANAGEMENT
+      // -----------------------------------------------------------------------
+      openAlertsModal() {
+        this.renderAlertsModal();
+        this.openModal("modal-alerts");
+      }
+
+      renderAlertsModal() {
+        const container = document.getElementById("alerts-modal-list");
+        if (!container) return;
+
+        if (this.alerts.length === 0) {
+          container.innerHTML = `<p class="text-center text-slate-400 py-6">Tidak ada peringatan aktif. Seluruh armada beroperasi normal.</p>`;
+          return;
+        }
+
+        container.innerHTML = this.alerts
+          .map(
+            (a) => `
+            <div class="p-4 rounded-xl border ${a.resolved ? "bg-slate-50 border-slate-200 opacity-70" : "bg-red-50/70 border-red-200"}">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded font-mono text-[10px] font-extrabold bg-navy-900 text-white">${a.nopol}</span>
+                    <span class="font-mono text-[11px] font-bold text-slate-500">${a.doNumber} • ${a.time}</span>
+                  </div>
+                  <h4 class="font-extrabold text-navy-900 mt-1">${a.title}</h4>
+                  <p class="text-slate-600 mt-1 leading-relaxed">${a.detail}</p>
+                </div>
+                ${
+                  a.resolved
+                    ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700 font-bold text-[10px] shrink-0">Terselesaikan</span>`
+                    : `<button onclick="window.app.resolveAlert('${a.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] shrink-0 transition">Tandai Selesai</button>`
+                }
+              </div>
+            </div>
+          `
+          )
+          .join("");
+      }
+
+      async resolveAlert(alertId) {
+        const target = this.alerts.find((a) => a.id === alertId);
+        if (!target) return;
+        target.resolved = true;
+
+        if (this.db && this.user) {
+          try {
+            await updateDoc(doc(this.db, "artifacts", this.appId, "public", "data", "artalog_alerts", alertId), { resolved: true });
+          } catch (err) {
+            console.error(err);
+          }
+        }
+
+        this.updateKPIs();
+        this.renderAlertsModal();
+        this.showToast("Peringatan armada ditandai selesai", "success");
+      }
+
+      // -----------------------------------------------------------------------
+      // CLIPBOARD & CUSTOM TOAST NOTIFICATIONS (NO ALERT() USED)
+      // -----------------------------------------------------------------------
+      copyTripCode() {
+        const code = document.getElementById("insp-trip-code")?.textContent || "";
+        const tempInput = document.createElement("input");
+        tempInput.value = code;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand("copy");
+        document.body.removeChild(tempInput);
+        this.showToast(`Kode Trip "${code}" disalin! Siap ditempel di Aplikasi HP Supir.`, "success");
+      }
+
+      showToast(message, type = "info") {
+        const container = document.getElementById("toast-container");
+        if (!container) return;
+
+        const colors = {
+          success: "bg-navy-900 border-emerald-500 text-white",
+          warning: "bg-navy-900 border-amber-500 text-white",
+          info: "bg-navy-900 border-blue-500 text-white"
+        };
+        const icons = {
+          success: "fa-circle-check text-emerald-400",
+          warning: "fa-triangle-exclamation text-amber-400",
+          info: "fa-circle-info text-blue-400"
+        };
+
+        const toast = document.createElement("div");
+        toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border-l-4 shadow-xl text-xs font-medium transition-all duration-300 ${colors[type] || colors.info}`;
+        toast.innerHTML = `
+          <i class="fa-solid ${icons[type] || icons.info} text-base shrink-0"></i>
+          <span class="leading-snug">${message}</span>
+        `;
+
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = "0";
+          toast.style.transform = "translateY(8px)";
+          setTimeout(() => toast.remove(), 300);
+        }, 3600);
+      }
+    }
+
+    // Boot Application on Window Load
+    window.addEventListener("DOMContentLoaded", () => {
+      window.app = new ArtalogCommandApp();
+      window.app.init();
+      if ("serviceWorker" in navigator && location.protocol !== "file:") {
+        navigator.serviceWorker.register("./sw.js").catch((error) => console.error("Service worker gagal dipasang:", error));
+      }
+    });
+  </script>
+</body>
+</html>
