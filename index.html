@@ -10,6 +10,7 @@
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
     <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
     <link rel="canonical" id="canonical-link" href="https://arthatamalogistik.com/">
+    <link rel="stylesheet" href="./monitoring/login-modal.css?v=1">
 
     <!-- Open Graph / Search & Link Preview Meta Tags -->
     <meta property="og:type" content="website">
@@ -51,7 +52,7 @@
     }
     </script>
     
-    <link rel="icon" type="image/png" href="favicon-4096x4096.png">
+    <link rel="icon" type="image/png" href="artalog-logo-outline.png">
 
     <!-- Google Fonts: Inter + Noto Sans JP & SC for clean multilingual typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -243,14 +244,15 @@
                     <button onclick="navigateTo('view-about')" data-i18n="nav.about" class="nav-link text-white font-medium hover:text-brand-accent transition-colors">About Us</button>
                     <button onclick="navigateTo('view-services')" data-i18n="nav.services" class="nav-link text-white font-medium hover:text-brand-accent transition-colors">Services</button>
                     <button onclick="navigateTo('view-partners')" data-i18n="nav.partners" class="nav-link text-white font-medium hover:text-brand-accent transition-colors">Clients &amp; Partners</button>
+                    <a href="./monitoring/login.html" data-fleet-login-open data-i18n="nav.fleetMonitoring" class="nav-link text-white font-medium hover:text-brand-accent transition-colors">Fleet Monitoring</a>
                     <button onclick="navigateTo('view-contact')" data-i18n="nav.contact" class="px-5 py-2.5 bg-brand-accent text-white font-semibold rounded-full hover:bg-sky-600 transition-all shadow-lg hover:shadow-sky-500/30 transform hover:-translate-y-0.5">Contact Us</button>
                     
                     <!-- Top-Right Language Dropdown Button with Label -->
                     <div class="relative" id="nav-lang-dropdown-wrapper">
-                        <button type="button" id="nav-lang-trigger" onclick="toggleLangDropdown('desktop')" aria-expanded="false" aria-haspopup="true"
+                        <button type="button" id="nav-lang-trigger" onclick="toggleLangDropdown('desktop')" aria-label="Select Language" data-i18n-aria-label="nav.langLabel" aria-expanded="false" aria-haspopup="true"
                                 class="inline-flex items-center gap-2 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-sm transition-all duration-300 cursor-pointer">
                             <i id="nav-lang-icon" class="fa-solid fa-globe text-sky-200 text-sm transition-colors duration-300"></i>
-                            <span data-i18n="nav.langLabel">Select Language</span>
+                            <span class="sr-only" data-i18n="nav.langLabel">Select Language</span>
                             <i id="nav-lang-chevron" class="fa-solid fa-chevron-down text-[10px] opacity-80 transition-transform duration-200"></i>
                         </button>
 
@@ -279,10 +281,10 @@
                 <!-- Mobile Top-Right Language Dropdown & Menu Button -->
                 <div class="md:hidden flex items-center gap-2.5">
                     <div class="relative" id="mobile-lang-dropdown-wrapper">
-                        <button type="button" id="mobile-lang-trigger" onclick="toggleLangDropdown('mobile')" aria-expanded="false" aria-haspopup="true"
+                        <button type="button" id="mobile-lang-trigger" onclick="toggleLangDropdown('mobile')" aria-label="Select Language" data-i18n-aria-label="nav.langLabel" aria-expanded="false" aria-haspopup="true"
                                 class="inline-flex items-center gap-1.5 rounded-full bg-white/15 border border-white/25 px-2.5 py-1.5 text-[11px] font-semibold text-white backdrop-blur-sm transition-all duration-300">
                             <i id="mobile-lang-icon" class="fa-solid fa-globe text-sky-200 text-xs transition-colors duration-300"></i>
-                            <span data-i18n="nav.langLabel">Select Language</span>
+                            <span class="sr-only" data-i18n="nav.langLabel">Select Language</span>
                             <i id="mobile-lang-chevron" class="fa-solid fa-chevron-down text-[9px] opacity-80 transition-transform duration-200"></i>
                         </button>
 
@@ -320,6 +322,7 @@
                 <button onclick="navigateTo('view-about')" data-i18n="nav.about" class="w-full text-left block px-3 py-3 text-slate-700 font-medium hover:bg-brand-gray rounded-md mobile-link">About Us</button>
                 <button onclick="navigateTo('view-services')" data-i18n="nav.services" class="w-full text-left block px-3 py-3 text-slate-700 font-medium hover:bg-brand-gray rounded-md mobile-link">Services</button>
                 <button onclick="navigateTo('view-partners')" data-i18n="nav.partners" class="w-full text-left block px-3 py-3 text-slate-700 font-medium hover:bg-brand-gray rounded-md mobile-link">Clients &amp; Partners</button>
+                <a href="./monitoring/login.html" data-fleet-login-open data-i18n="nav.fleetMonitoring" class="w-full text-left block px-3 py-3 text-brand-blue font-bold hover:bg-blue-50 rounded-md mobile-link">Fleet Monitoring</a>
                 <button onclick="navigateTo('view-contact')" data-i18n="nav.contact" class="w-full text-left block px-3 py-3 text-brand-accent font-bold hover:bg-sky-50 rounded-md mobile-link">Contact Us</button>
                 <div class="pt-3 mt-2 border-t border-slate-100 px-3 flex flex-wrap items-center justify-between gap-2">
                     <span class="text-xs font-semibold text-slate-500 flex items-center gap-1.5"><i class="fa-solid fa-globe text-brand-accent"></i> <span data-i18n="hero.langPrompt">Language:</span></span>
@@ -504,6 +507,25 @@
                             <h4 data-i18n="infra.facilityTitle" class="text-white text-xl font-bold">Smart Warehouses</h4>
                         </div>
                     </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="py-20 bg-brand-dark">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="grid grid-cols-1 md:grid-cols-[1fr_auto] items-center gap-8 rounded-3xl border border-white/10 bg-white/5 p-8 md:p-12">
+                    <div>
+                        <span data-i18n="fleetMonitor.eyebrow" class="inline-flex items-center gap-2 text-sky-300 text-xs font-bold tracking-widest uppercase mb-3">
+                            <i class="fa-solid fa-satellite-dish"></i> Operational Visibility
+                        </span>
+                        <h2 data-i18n="fleetMonitor.title" class="text-3xl md:text-4xl font-extrabold text-white mb-4">Fleet Monitoring</h2>
+                        <p data-i18n="fleetMonitor.description" class="max-w-2xl text-slate-300 text-base leading-relaxed">
+                            Secure access for authorized administrators, drivers, and clients to monitor shipments and fleet updates.
+                        </p>
+                    </div>
+                    <a href="./monitoring/login.html" data-fleet-login-open data-i18n="fleetMonitor.cta" class="inline-flex items-center justify-center gap-2 min-h-12 px-6 py-3 rounded-full bg-brand-accent text-white font-bold hover:bg-sky-600 transition-colors">
+                        Open Fleet Monitoring <i class="fa-solid fa-arrow-right"></i>
+                    </a>
                 </div>
             </div>
         </section>
@@ -898,6 +920,13 @@
                         <figure class="mb-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
                             <img src="WhatsApp Image 2026-11-30 at 11.57.39.jpeg" alt="Vehicle tracking and target-versus-actual monitoring dashboard" class="block h-auto w-full" loading="lazy" decoding="async">
                         </figure>
+                        <div class="mb-8 flex flex-wrap items-center gap-3">
+                            <a href="./monitoring/login.html" data-fleet-login-open class="inline-flex items-center gap-2 rounded-xl bg-brand-blue px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-blue-800">
+                                <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                                Open Fleet Monitoring Portal (Prototype)
+                            </a>
+                            <span class="text-xs text-slate-500">Demo only — not for operational tracking.</span>
+                        </div>
                         <div class="space-y-6">
                             <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex gap-4 items-start">
                                 <div class="mt-1 text-brand-blue text-2xl w-8 text-center flex-shrink-0"><i class="fa-solid fa-map-location-dot"></i></div>
@@ -1425,6 +1454,82 @@
         <span data-i18n="floating.wa" class="hidden sm:inline-block text-sm pr-1">Chat on WhatsApp</span>
     </a>
 
+    <div id="fleet-login-modal" class="fleet-login-modal" role="dialog" aria-modal="true" aria-labelledby="fleet-login-title" aria-hidden="true" hidden>
+        <div class="fleet-login-shell">
+            <section class="fleet-demo-panel" aria-label="Fleet Monitoring demo preview" data-i18n-aria-label="fleetLogin.demoTitle">
+                <div class="fleet-demo-heading">
+                    <div class="fleet-demo-brand"><span class="fleet-demo-brand-mark"><img src="./monitoring/artalog-logo.png" alt="ARTALOG"></span><span>ARTALOG<small>FLEET COMMAND</small></span></div>
+                    <span class="fleet-demo-badge" data-i18n="fleetLogin.demoBadge">DEMO • READ ONLY</span>
+                </div>
+                <div class="fleet-demo-intro">
+                    <p class="fleet-demo-eyebrow" data-i18n="fleetLogin.demoEyebrow">FLEET OPERATIONS</p>
+                    <h2 data-i18n="fleetLogin.demoTitle">Every delivery, in view.</h2>
+                    <p data-i18n="fleetLogin.demoDescription">A live-style preview of shipment progress and fleet activity.</p>
+                </div>
+                <div class="fleet-demo-stats">
+                    <div><span data-i18n="fleetLogin.activeUnits">Active units</span><strong>05</strong></div>
+                    <div><span data-i18n="fleetLogin.inTransit">In transit</span><strong>03</strong></div>
+                    <div><span data-i18n="fleetLogin.onTime">On-time</span><strong>98%</strong></div>
+                </div>
+                <div class="fleet-demo-map" role="img" aria-label="Illustrative fleet route map" data-i18n-aria-label="fleetLogin.mapCaption">
+                    <div class="fleet-map-label fleet-map-origin"><i></i><span>GUNUNG PUTRI HUB</span></div>
+                    <div class="fleet-map-label fleet-map-destination"><i></i><span>JAKARTA</span></div>
+                    <svg viewBox="0 0 640 250" preserveAspectRatio="none" aria-hidden="true">
+                        <path d="M92 186 C170 175 168 86 274 116 S390 205 472 119 S542 91 570 67" />
+                    </svg>
+                    <span class="fleet-map-pin fleet-map-pin-one"><i class="fa-solid fa-truck"></i></span>
+                    <span class="fleet-map-pin fleet-map-pin-two"><i class="fa-solid fa-truck"></i></span>
+                    <div class="fleet-map-caption"><span class="fleet-live-dot"></span><span data-i18n="fleetLogin.mapCaption">DEMO ROUTE • GUNUNG PUTRI → JAKARTA</span></div>
+                </div>
+                <div class="fleet-demo-shipment">
+                    <div><span class="fleet-demo-shipment-icon"><i class="fa-solid fa-truck-fast"></i></span><span><strong>B 9550 WXB</strong><small data-i18n="fleetLogin.sampleRoute">Bogor to Jakarta</small></span></div>
+                    <span class="fleet-demo-shipment-status"><i></i><span data-i18n="fleetLogin.statusTransit">In transit</span></span>
+                </div>
+                <p class="fleet-demo-disclaimer" data-i18n="fleetLogin.disclaimer">Sample interface only. No live vehicle data is shown.</p>
+            </section>
+
+            <section class="fleet-login-panel">
+                <select id="fleet-login-language" class="fleet-login-language" aria-label="Select language" data-i18n-aria-label="nav.langLabel">
+                    <option value="en">English</option>
+                    <option value="id">Indonesia</option>
+                    <option value="ja">日本語</option>
+                    <option value="zh">中文</option>
+                </select>
+                <button id="fleet-login-close" class="fleet-login-close" type="button" aria-label="Close login" data-i18n-title="fleetLogin.close" data-i18n-aria-label="fleetLogin.close">×</button>
+                <div class="fleet-login-card-head">
+                    <span class="fleet-login-lock"><i class="fa-solid fa-shield-halved"></i></span>
+                    <p class="fleet-login-eyebrow" data-i18n="fleetLogin.secureAccess">SECURE ACCESS</p>
+                    <h2 id="fleet-login-title" data-i18n="fleetLogin.title">Sign in to Fleet Monitoring</h2>
+                    <p data-i18n="fleetLogin.subtitle">Choose your access type, then enter your account details.</p>
+                </div>
+                <form id="fleet-login-form">
+                    <fieldset class="fleet-role-fieldset">
+                        <legend data-i18n="fleetLogin.chooseRole">I am signing in as</legend>
+                        <div class="fleet-role-options">
+                            <button type="button" class="fleet-role-option is-selected" data-role="admin" aria-pressed="true">
+                                <i class="fa-solid fa-user-shield"></i><span data-i18n="fleetLogin.roleAdmin">Admin</span>
+                            </button>
+                            <button type="button" class="fleet-role-option" data-role="driver" aria-pressed="false">
+                                <i class="fa-solid fa-truck"></i><span data-i18n="fleetLogin.roleDriver">Driver</span>
+                            </button>
+                            <button type="button" class="fleet-role-option" data-role="client" aria-pressed="false">
+                                <i class="fa-solid fa-building"></i><span data-i18n="fleetLogin.roleClient">Client</span>
+                            </button>
+                        </div>
+                    </fieldset>
+                    <label class="fleet-login-label" for="fleet-login-email" data-i18n="fleetLogin.email">Email</label>
+                    <input id="fleet-login-email" type="email" autocomplete="username" required data-i18n-placeholder="fleetLogin.emailPlaceholder" placeholder="name@company.com">
+                    <label class="fleet-login-label" for="fleet-login-password" data-i18n="fleetLogin.password">Password</label>
+                    <input id="fleet-login-password" type="password" autocomplete="current-password" required data-i18n-placeholder="fleetLogin.passwordPlaceholder" placeholder="Enter your password">
+                    <button id="fleet-login-submit" class="fleet-login-submit" type="submit"><i class="fa-solid fa-arrow-right-to-bracket"></i><span data-i18n="fleetLogin.submit">Sign in</span></button>
+                </form>
+                <button id="fleet-login-reset" class="fleet-login-reset" type="button" data-i18n="fleetLogin.reset">Forgot password?</button>
+                <p id="fleet-login-status" class="fleet-login-status" role="status" aria-live="polite"></p>
+                <div class="fleet-login-footer"><i class="fa-solid fa-lock"></i><span data-i18n="fleetLogin.footer">Your access is protected by your account role.</span></div>
+            </section>
+        </div>
+    </div>
+
     <!-- Interactive Scripts -->
     <script>
         // Full Multilingual Dictionary (English, Bahasa Indonesia, Japanese & Chinese)
@@ -1436,6 +1541,7 @@
                 'nav.about': 'About Us',
                 'nav.services': 'Services',
                 'nav.partners': 'Clients &amp; Partners',
+                'nav.fleetMonitoring': 'Fleet Monitoring',
                 'nav.contact': 'Contact Us',
                 'nav.langLabel': 'Select Language',
                 'nav.topLocations': 'Nationwide Service Coverage',
@@ -1444,6 +1550,36 @@
                 'hero.subtitle': 'Your strategic partner in national supply chains. Providing secure, efficient, and timely Freight Forwarding, Warehousing, and Multimodal Transport solutions across Indonesia.',
                 'hero.ctaServices': 'Explore Our Services',
                 'hero.ctaContact': 'Contact Us',
+                'fleetMonitor.eyebrow': '<i class="fa-solid fa-satellite-dish"></i> Operational Visibility',
+                'fleetMonitor.title': 'Fleet Monitoring',
+                'fleetMonitor.description': 'Secure access for authorized administrators, drivers, and clients to monitor shipments and fleet updates.',
+                'fleetMonitor.cta': 'Open Fleet Monitoring <i class="fa-solid fa-arrow-right"></i>',
+                'fleetLogin.demoBadge': 'DEMO • READ ONLY',
+                'fleetLogin.demoEyebrow': 'FLEET OPERATIONS',
+                'fleetLogin.demoTitle': 'Every delivery, in view.',
+                'fleetLogin.demoDescription': 'A live-style preview of shipment progress and fleet activity.',
+                'fleetLogin.activeUnits': 'Active units',
+                'fleetLogin.inTransit': 'In transit',
+                'fleetLogin.onTime': 'On-time',
+                'fleetLogin.mapCaption': 'DEMO ROUTE • GUNUNG PUTRI → JAKARTA',
+                'fleetLogin.sampleRoute': 'Bogor to Jakarta',
+                'fleetLogin.statusTransit': 'In transit',
+                'fleetLogin.disclaimer': 'Sample interface only. No live vehicle data is shown.',
+                'fleetLogin.secureAccess': 'SECURE ACCESS',
+                'fleetLogin.title': 'Sign in to Fleet Monitoring',
+                'fleetLogin.subtitle': 'Choose your access type, then enter your account details.',
+                'fleetLogin.chooseRole': 'I am signing in as',
+                'fleetLogin.roleAdmin': 'Admin',
+                'fleetLogin.roleDriver': 'Driver',
+                'fleetLogin.roleClient': 'Client',
+                'fleetLogin.email': 'Email',
+                'fleetLogin.emailPlaceholder': 'name@company.com',
+                'fleetLogin.password': 'Password',
+                'fleetLogin.passwordPlaceholder': 'Enter your password',
+                'fleetLogin.submit': 'Sign in',
+                'fleetLogin.reset': 'Forgot password?',
+                'fleetLogin.close': 'Close login',
+                'fleetLogin.footer': 'Your access is protected by your account role.',
                 'marquee.s1': 'Freight Forwarding Services (JPT)',
                 'marquee.s2': 'Multimodal Transport (Land &amp; Sea)',
                 'marquee.s3': 'Dedicated &amp; Charter Transport',
@@ -1651,6 +1787,7 @@
                 'nav.about': 'Tentang Kami',
                 'nav.services': 'Layanan',
                 'nav.partners': 'Klien &amp; Mitra',
+                'nav.fleetMonitoring': 'Monitoring Armada',
                 'nav.contact': 'Hubungi Kami',
                 'nav.langLabel': 'Pilihan Bahasa',
                 'nav.topLocations': 'Seluruh Indonesia',
@@ -1659,6 +1796,36 @@
                 'hero.subtitle': 'Mitra strategis Anda dalam rantai pasok nasional. Menyediakan solusi Jasa Pengurusan Transportasi, Pergudangan, dan Angkutan Multimoda yang aman, efisien, serta tepat waktu di seluruh Indonesia.',
                 'hero.ctaServices': 'Jelajahi Layanan Kami',
                 'hero.ctaContact': 'Hubungi Kami',
+                'fleetMonitor.eyebrow': '<i class="fa-solid fa-satellite-dish"></i> Visibilitas Operasional',
+                'fleetMonitor.title': 'Monitoring Armada',
+                'fleetMonitor.description': 'Akses aman bagi admin, supir, dan klien terdaftar untuk memantau pengiriman serta pembaruan armada.',
+                'fleetMonitor.cta': 'Masuk Fleet Monitoring <i class="fa-solid fa-arrow-right"></i>',
+                'fleetLogin.demoBadge': 'DEMO • HANYA PRATINJAU',
+                'fleetLogin.demoEyebrow': 'OPERASIONAL ARMADA',
+                'fleetLogin.demoTitle': 'Setiap pengiriman, terpantau.',
+                'fleetLogin.demoDescription': 'Pratinjau status pengiriman dan aktivitas armada.',
+                'fleetLogin.activeUnits': 'Unit aktif',
+                'fleetLogin.inTransit': 'Dalam perjalanan',
+                'fleetLogin.onTime': 'Tepat waktu',
+                'fleetLogin.mapCaption': 'RUTE DEMO • GUNUNG PUTRI → JAKARTA',
+                'fleetLogin.sampleRoute': 'Bogor ke Jakarta',
+                'fleetLogin.statusTransit': 'Dalam perjalanan',
+                'fleetLogin.disclaimer': 'Tampilan contoh saja. Tidak menampilkan data kendaraan langsung.',
+                'fleetLogin.secureAccess': 'AKSES AMAN',
+                'fleetLogin.title': 'Masuk Fleet Monitoring',
+                'fleetLogin.subtitle': 'Pilih jenis akses, lalu masukkan detail akun Anda.',
+                'fleetLogin.chooseRole': 'Masuk sebagai',
+                'fleetLogin.roleAdmin': 'Admin',
+                'fleetLogin.roleDriver': 'Supir',
+                'fleetLogin.roleClient': 'Klien',
+                'fleetLogin.email': 'Email',
+                'fleetLogin.emailPlaceholder': 'nama@perusahaan.com',
+                'fleetLogin.password': 'Kata sandi',
+                'fleetLogin.passwordPlaceholder': 'Masukkan kata sandi',
+                'fleetLogin.submit': 'Masuk',
+                'fleetLogin.reset': 'Lupa kata sandi?',
+                'fleetLogin.close': 'Tutup login',
+                'fleetLogin.footer': 'Akses Anda dilindungi oleh role akun.',
                 'marquee.s1': 'Jasa Pengurusan Transportasi (JPT)',
                 'marquee.s2': 'Angkutan Multimoda (Darat &amp; Laut)',
                 'marquee.s3': 'Angkutan Sewa &amp; Charter Khusus',
@@ -1866,6 +2033,7 @@
                 'nav.about': '会社概要',
                 'nav.services': '事業内容',
                 'nav.partners': '主要顧客・パートナー',
+                'nav.fleetMonitoring': '車両モニタリング',
                 'nav.contact': 'お問い合わせ',
                 'nav.langLabel': '言語選択',
                 'nav.topLocations': 'インドネシア全土対応',
@@ -1874,6 +2042,36 @@
                 'hero.subtitle': 'インドネシア国内サプライチェーンにおける戦略的パートナー。安全・効率的かつ定時性の高いフォワーディング、倉庫保管、複合一貫輸送ソリューションを提供します。',
                 'hero.ctaServices': 'サービス一覧を見る',
                 'hero.ctaContact': 'お問い合わせ',
+                'fleetMonitor.eyebrow': '<i class="fa-solid fa-satellite-dish"></i> 運行状況の可視化',
+                'fleetMonitor.title': 'フリートモニタリング',
+                'fleetMonitor.description': '認証済みの管理者、ドライバー、顧客が配送状況と車両情報を確認できる安全なポータルです。',
+                'fleetMonitor.cta': 'モニタリングにログイン <i class="fa-solid fa-arrow-right"></i>',
+                'fleetLogin.demoBadge': 'デモ • 閲覧専用',
+                'fleetLogin.demoEyebrow': '車両運行管理',
+                'fleetLogin.demoTitle': 'すべての配送状況を一目で。',
+                'fleetLogin.demoDescription': '配送の進捗と車両稼働状況のプレビューです。',
+                'fleetLogin.activeUnits': '稼働中の車両',
+                'fleetLogin.inTransit': '輸送中',
+                'fleetLogin.onTime': '定時配送',
+                'fleetLogin.mapCaption': 'デモルート • グヌン・プトリ → ジャカルタ',
+                'fleetLogin.sampleRoute': 'ボゴールからジャカルタ',
+                'fleetLogin.statusTransit': '輸送中',
+                'fleetLogin.disclaimer': 'サンプル画面です。実際の車両データは表示されません。',
+                'fleetLogin.secureAccess': '安全なアクセス',
+                'fleetLogin.title': 'Fleet Monitoring にログイン',
+                'fleetLogin.subtitle': 'アクセス種別を選択し、アカウント情報を入力してください。',
+                'fleetLogin.chooseRole': 'ログインする役割',
+                'fleetLogin.roleAdmin': '管理者',
+                'fleetLogin.roleDriver': '運転手',
+                'fleetLogin.roleClient': '顧客',
+                'fleetLogin.email': 'メールアドレス',
+                'fleetLogin.emailPlaceholder': 'name@company.com',
+                'fleetLogin.password': 'パスワード',
+                'fleetLogin.passwordPlaceholder': 'パスワードを入力',
+                'fleetLogin.submit': 'ログイン',
+                'fleetLogin.reset': 'パスワードをお忘れですか？',
+                'fleetLogin.close': 'ログインを閉じる',
+                'fleetLogin.footer': 'アクセス権はアカウントの役割で保護されています。',
                 'marquee.s1': '貨物利用運送事業（JPT / フォワーディング）',
                 'marquee.s2': '複合一貫輸送（陸上・海上）',
                 'marquee.s3': '専属・チャーター便輸送',
@@ -2081,6 +2279,7 @@
                 'nav.about': '关于我们',
                 'nav.services': '核心服务',
                 'nav.partners': '客户与合作伙伴',
+                'nav.fleetMonitoring': '车队监控',
                 'nav.contact': '联系我们',
                 'nav.langLabel': '选择语言',
                 'nav.topLocations': '覆盖印度尼西亚全国',
@@ -2089,6 +2288,36 @@
                 'hero.subtitle': '您在印度尼西亚国家供应链中的战略合作伙伴。提供安全、高效、准时的国际国内货运代理、现代化仓储及多式联运解决方案。',
                 'hero.ctaServices': '探索我们的服务',
                 'hero.ctaContact': '联系我们',
+                'fleetMonitor.eyebrow': '<i class="fa-solid fa-satellite-dish"></i> 运营可视化',
+                'fleetMonitor.title': '车队监控',
+                'fleetMonitor.description': '为已授权的管理员、司机和客户提供安全入口，查看货运状态与车队更新。',
+                'fleetMonitor.cta': '进入车队监控 <i class="fa-solid fa-arrow-right"></i>',
+                'fleetLogin.demoBadge': '演示 • 只读预览',
+                'fleetLogin.demoEyebrow': '车队运营',
+                'fleetLogin.demoTitle': '每一票货运，尽在掌握。',
+                'fleetLogin.demoDescription': '货运进度与车队活动的预览。',
+                'fleetLogin.activeUnits': '活跃车辆',
+                'fleetLogin.inTransit': '运输中',
+                'fleetLogin.onTime': '准时率',
+                'fleetLogin.mapCaption': '演示路线 • 古农普特里 → 雅加达',
+                'fleetLogin.sampleRoute': '茂物至雅加达',
+                'fleetLogin.statusTransit': '运输中',
+                'fleetLogin.disclaimer': '仅为示例界面，不显示实时车辆数据。',
+                'fleetLogin.secureAccess': '安全访问',
+                'fleetLogin.title': '登录车队监控',
+                'fleetLogin.subtitle': '选择访问身份，然后输入账号信息。',
+                'fleetLogin.chooseRole': '选择登录身份',
+                'fleetLogin.roleAdmin': '管理员',
+                'fleetLogin.roleDriver': '司机',
+                'fleetLogin.roleClient': '客户',
+                'fleetLogin.email': '邮箱',
+                'fleetLogin.emailPlaceholder': 'name@company.com',
+                'fleetLogin.password': '密码',
+                'fleetLogin.passwordPlaceholder': '请输入密码',
+                'fleetLogin.submit': '登录',
+                'fleetLogin.reset': '忘记密码？',
+                'fleetLogin.close': '关闭登录',
+                'fleetLogin.footer': '访问权限由账号角色保护。',
                 'marquee.s1': '货运代理服务（JPT）',
                 'marquee.s2': '多式联运（陆运与海运）',
                 'marquee.s3': '专车与包车运输服务',
@@ -2373,6 +2602,16 @@
                 }
             });
 
+            document.querySelectorAll('[data-i18n-title]').forEach(el => {
+                const key = el.getAttribute('data-i18n-title');
+                if (dict[key] !== undefined) el.setAttribute('title', dict[key]);
+            });
+
+            document.querySelectorAll('[data-i18n-aria-label]').forEach(el => {
+                const key = el.getAttribute('data-i18n-aria-label');
+                if (dict[key] !== undefined) el.setAttribute('aria-label', dict[key]);
+            });
+
             // Update Top-Right Dropdown Menu Active States
             document.querySelectorAll('[data-dropdown-lang]').forEach(btn => {
                 const btnLang = btn.getAttribute('data-dropdown-lang');
@@ -2405,6 +2644,7 @@
             const isHome = document.getElementById('view-home').classList.contains('active');
             const threshold = isHome ? 50 : 10;
             applyNavbarLangStyles(window.scrollY > threshold);
+            window.dispatchEvent(new CustomEvent('artalog-language-change', { detail: { language: lang } }));
         }
 
         // SPA Navigation Logic
@@ -2762,5 +3002,6 @@
             }
         });
     </script>
+    <script type="module" src="./monitoring/login-modal.js?v=1"></script>
 </body>
 </html>
