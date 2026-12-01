@@ -128,17 +128,6 @@
 </head>
 <body class="bg-slate-950 text-slate-900 font-sans antialiased flex items-center justify-center min-h-screen sm:py-4">
 
-  <!-- Desktop Context Hint (Only visible on large desktop monitors outside the phone frame) -->
-  <div class="hidden xl:flex fixed left-8 bottom-8 max-w-xs flex-col gap-2 bg-slate-900/90 border border-slate-800 text-slate-300 p-4 rounded-2xl shadow-2xl backdrop-blur">
-    <div class="flex items-center gap-2 text-orange-400 font-bold text-xs">
-      <i class="fa-solid fa-mobile-screen-button"></i>
-      <span>APLIKASI DRIVER ARTALOG</span>
-    </div>
-    <p class="text-[11px] leading-relaxed text-slate-400">
-      Data bawaan adalah demo, bukan kendaraan aktif. GPS perangkat baru dibagikan setelah supir memilih tugas dan mengaktifkan izin lokasi.
-    </p>
-  </div>
-
   <!-- ======================================================================= -->
   <!-- SMARTPHONE FRAME CONTAINER (Max-Width 430px on Desktop, 100% on Mobile) -->
   <!-- ======================================================================= -->
@@ -187,7 +176,7 @@
         <form onsubmit="window.driverApp.handleTripCodeLogin(event)" class="mt-4 space-y-2.5">
           <div class="relative">
             <i class="fa-solid fa-key text-orange-400 text-sm absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-            <input id="input-trip-code" type="text" placeholder="Contoh: TRIP-9550 atau DO-ATL-..." class="w-full pl-10 pr-4 py-3.5 rounded-2xl bg-slate-800/90 border border-slate-700 text-white placeholder-slate-400 font-mono text-sm font-bold uppercase focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500" />
+            <input id="input-trip-code" type="text" placeholder="Masukkan kode dari Surat Jalan" class="w-full pl-10 pr-4 py-3.5 rounded-2xl bg-slate-800/90 border border-slate-700 text-white placeholder-slate-400 font-mono text-sm font-bold uppercase focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500" />
           </div>
           <button type="submit" class="w-full py-3.5 rounded-2xl bg-orange-500 hover:bg-orange-600 active:scale-[0.99] text-white font-extrabold text-sm shadow-lg shadow-orange-500/25 transition flex items-center justify-center gap-2">
             <i class="fa-solid fa-right-to-bracket"></i>
@@ -202,7 +191,7 @@
           <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">
             <i class="fa-solid fa-truck-fast text-orange-400 mr-1.5"></i>Daftar Trip / Armada Aktif
           </h2>
-          <span id="login-trip-count" class="text-[11px] font-mono text-slate-400">5 Trip</span>
+          <span id="login-trip-count" class="text-[11px] font-mono text-slate-400">0 Trip</span>
         </div>
 
         <div id="login-trips-list" class="space-y-2.5">
@@ -236,7 +225,7 @@
                 <span id="hdr-nopol" class="font-mono text-xs font-extrabold bg-slate-800 px-2 py-0.5 rounded text-orange-400 border border-slate-700">B 9550 WXB</span>
                 <span id="hdr-vehicle-type" class="text-[10px] font-bold text-slate-300 truncate">Wingbox</span>
               </div>
-              <p id="hdr-driver-name" class="text-xs font-bold text-white truncate mt-0.5">Hendra Wijaya • DO-ATL-202611-001</p>
+              <p id="hdr-driver-name" class="text-xs font-bold text-white truncate mt-0.5">—</p>
             </div>
           </div>
 
@@ -268,7 +257,7 @@
         <!-- ================================================================= -->
         <div id="dtab-home" class="dtab-panel p-3.5 space-y-3.5">
 
-          <!-- GPS Mode & Simulation Control Card -->
+          <!-- Device GPS Control Card -->
           <div class="bg-slate-900 text-white rounded-2xl p-3 shadow-md border border-slate-800 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2">
@@ -281,32 +270,9 @@
                 </div>
               </div>
 
-              <!-- Real Device GPS vs Simulation Switcher -->
-              <div class="flex items-center gap-1 bg-slate-800 p-1 rounded-xl border border-slate-700">
-                <button id="btn-mode-sim" onclick="window.driverApp.setGpsMode('sim')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold text-slate-300 hover:text-white transition">
-                  Simulasi
-                </button>
-                <button id="btn-mode-device" onclick="window.driverApp.setGpsMode('device')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-emerald-600 text-white transition">
-                  GPS HP
-                </button>
-              </div>
             </div>
-            <p class="text-[10px] text-slate-400 leading-relaxed">Ketuk <strong class="text-slate-200">GPS HP</strong> untuk meminta izin lokasi dan mulai berbagi koordinat. Lokasi hanya dikirim saat halaman terbuka dan perangkat memberi pembaruan.</p>
-
-            <!-- Simulation Controls Row (Play/Pause + 1x / 5x / 15x Speed) -->
-            <div id="sim-control-bar" class="hidden flex items-center justify-between gap-2 pt-2 border-t border-slate-800">
-              <button id="btn-sim-playpause" onclick="window.driverApp.toggleSimRunning()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white transition">
-                <i id="sim-play-icon" class="fa-solid fa-play"></i>
-                <span id="sim-play-label">Jalan</span>
-              </button>
-
-              <div class="flex items-center gap-1">
-                <span class="text-[10px] text-slate-400 mr-1">Kecepatan:</span>
-                <button onclick="window.driverApp.setSimMultiplier(1)" data-mult="1" class="sim-mult-btn px-2.5 py-1 rounded-lg font-mono text-[11px] font-bold bg-slate-800 text-slate-300 border border-slate-700">1x</button>
-                <button onclick="window.driverApp.setSimMultiplier(5)" data-mult="5" class="sim-mult-btn px-2.5 py-1 rounded-lg font-mono text-[11px] font-extrabold bg-orange-500 text-white border border-orange-400">5x</button>
-                <button onclick="window.driverApp.setSimMultiplier(15)" data-mult="15" class="sim-mult-btn px-2.5 py-1 rounded-lg font-mono text-[11px] font-bold bg-slate-800 text-slate-300 border border-slate-700">15x</button>
-              </div>
-            </div>
+            <p class="text-[10px] text-slate-400 leading-relaxed">Izinkan GPS HP agar posisi aktual tersinkron otomatis ke peta Admin dan Klien. Pembaruan berjalan saat halaman terbuka dan perangkat memberi lokasi.</p>
+            <button id="gps-toggle-button" type="button" aria-pressed="false" onclick="window.driverApp.toggleDeviceGps()" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold">Aktifkan GPS HP</button>
           </div>
 
           <!-- Interactive Mini Leaflet Map Card -->
@@ -353,8 +319,8 @@
                 </div>
                 <div>
                   <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Tujuan Bongkar Muat</span>
-                  <h3 id="home-destination" class="text-sm font-extrabold text-slate-900 leading-snug">PT East Global Vitaraya (Surabaya)</h3>
-                  <p id="home-client-pic" class="text-xs text-slate-500 mt-0.5">PIC: Ibu Herdiana • 18.5 Ton Palet Industri</p>
+                  <h3 id="home-destination" class="text-sm font-extrabold text-slate-900 leading-snug">—</h3>
+                  <p id="home-client-pic" class="text-xs text-slate-500 mt-0.5">—</p>
                 </div>
               </div>
             </div>
@@ -380,7 +346,7 @@
               <h4 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
                 <i class="fa-solid fa-clock-rotate-left text-blue-600 mr-1.5"></i>Riwayat Checkpoint Trip
               </h4>
-              <span id="home-trip-code-pill" class="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded bg-slate-100 text-slate-700">TRIP-9550</span>
+              <span id="home-trip-code-pill" class="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded bg-slate-100 text-slate-700">—</span>
             </div>
             <div id="home-timeline-list" class="relative pl-5 border-l-2 border-blue-200 space-y-3 ml-1.5 text-xs">
               <!-- Populated via JS -->
@@ -398,9 +364,9 @@
             <div class="bg-slate-900 text-white p-4">
               <div class="flex items-center justify-between">
                 <span class="px-2.5 py-0.5 rounded bg-orange-500 text-white text-[10px] font-extrabold uppercase tracking-wider">Surat Jalan Resmi</span>
-                <span id="do-trip-code" class="font-mono text-xs font-extrabold text-orange-400">TRIP-9550</span>
+                <span id="do-trip-code" class="font-mono text-xs font-extrabold text-orange-400">—</span>
               </div>
-              <h2 id="do-number-title" class="font-mono text-lg font-extrabold text-white mt-1.5">DO-ATL-202611-001</h2>
+              <h2 id="do-number-title" class="font-mono text-lg font-extrabold text-white mt-1.5">—</h2>
               <p class="text-[11px] text-slate-300 mt-0.5">PT Artha Tama Logistik (ARTALOG) • Gunung Putri, Bogor</p>
             </div>
 
@@ -409,8 +375,8 @@
               <!-- Customer & PIC -->
               <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
                 <span class="text-[10px] font-bold uppercase text-slate-400 block">Klien / Penerima Barang</span>
-                <p id="do-client-name" class="text-sm font-extrabold text-slate-900 mt-0.5">PT East Global Vitaraya</p>
-                <p id="do-client-pic" class="text-slate-600 mt-0.5">PIC: Ibu Herdiana (+62 811-3092-881)</p>
+                <p id="do-client-name" class="text-sm font-extrabold text-slate-900 mt-0.5">—</p>
+                <p id="do-client-pic" class="text-slate-600 mt-0.5">—</p>
               </div>
 
               <!-- Origin & Destination -->
@@ -419,14 +385,14 @@
                   <i class="fa-solid fa-circle-dot text-blue-600 mt-0.5"></i>
                   <div>
                     <span class="text-[10px] font-bold uppercase text-slate-400 block">Alamat Muat (Origin)</span>
-                    <p id="do-origin" class="font-semibold text-slate-800">Gudang ARTALOG Gunung Putri</p>
+                    <p id="do-origin" class="font-semibold text-slate-800">—</p>
                   </div>
                 </div>
                 <div class="flex items-start gap-2.5">
                   <i class="fa-solid fa-location-dot text-orange-500 mt-0.5"></i>
                   <div>
                     <span class="text-[10px] font-bold uppercase text-slate-400 block">Alamat Bongkar (Destination)</span>
-                    <p id="do-destination" class="font-bold text-slate-900">PT East Global Vitaraya (Surabaya)</p>
+                    <p id="do-destination" class="font-bold text-slate-900">—</p>
                   </div>
                 </div>
               </div>
@@ -435,18 +401,18 @@
               <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-100">
                 <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
                   <span class="text-[10px] font-bold uppercase text-slate-400 block">Armada & Nopol</span>
-                  <span id="do-fleet-info" class="font-mono font-extrabold text-slate-900 mt-0.5 block">Wingbox • B 9550 WXB</span>
+                  <span id="do-fleet-info" class="font-mono font-extrabold text-slate-900 mt-0.5 block">—</span>
                 </div>
                 <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
                   <span class="text-[10px] font-bold uppercase text-slate-400 block">Total Tonase Muatan</span>
-                  <span id="do-weight-info" class="font-mono font-extrabold text-orange-600 mt-0.5 block">18.50 Ton (18,500 kg)</span>
+                  <span id="do-weight-info" class="font-mono font-extrabold text-orange-600 mt-0.5 block">—</span>
                 </div>
               </div>
 
               <!-- Cargo Description & Instructions -->
               <div class="p-3 rounded-xl bg-blue-50/70 border border-blue-200">
                 <span class="text-[10px] font-bold uppercase text-blue-700 block">Deskripsi Muatan & Instruksi Khusus</span>
-                <p id="do-cargo-desc" class="font-bold text-slate-900 mt-0.5">Palet Industri & Bahan Kemasan Ekspor</p>
+                <p id="do-cargo-desc" class="font-bold text-slate-900 mt-0.5">—</p>
                 <p class="text-[11px] text-slate-600 mt-1">
                   <i class="fa-solid fa-shield-halved text-blue-600 mr-1"></i>
                   Pastikan segel bak/box tetap utuh hingga tiba di gudang penerima. Wajib ambil foto bongkar & tanda tangan PIC pada menu e-POD.
@@ -469,7 +435,7 @@
                   <rect x="168" y="2" width="1" height="32"/><rect x="172" y="2" width="4" height="32"/><rect x="179" y="2" width="2" height="32"/>
                   <rect x="184" y="2" width="3" height="32"/><rect x="190" y="2" width="2" height="32"/><rect x="195" y="2" width="3" height="32"/>
                 </svg>
-                <span id="do-barcode-caption" class="font-mono text-[10px] text-slate-500 mt-1">*DO-ATL-202611-001* • SEGEL TERVERIFIKASI</span>
+                <span id="do-barcode-caption" class="font-mono text-[10px] text-slate-500 mt-1">—</span>
               </div>
             </div>
           </div>
@@ -522,9 +488,6 @@
                       <span>Ambil Foto Kamera / Galeri</span>
                       <input type="file" accept="image/*" capture="environment" onchange="window.driverApp.handlePhotoFile(event)" class="hidden" />
                     </label>
-                    <button type="button" onclick="window.driverApp.useSampleProofPhoto()" class="w-full py-2 px-3 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 font-bold text-[11px] transition">
-                      <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Gunakan Foto Contoh Bukti Serah Terima
-                    </button>
                   </div>
                 </div>
               </div>
@@ -748,220 +711,21 @@
     import { requireRole, signOutToLogin } from "./auth.js";
     import { doc, setDoc, updateDoc, onSnapshot, collection, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    // =========================================================================
-    // 1. DEFAULT PRESET TRIPS & FLEET (SYNCED WITH ARTALOG FLEET COMMAND)
-    // =========================================================================
     const HUB_COORDS = [-6.4475, 106.9068]; // Hub PT Artha Tama Logistik Gunung Putri
-
-    const PRESET_SHIPMENTS = [
-      {
-        id: "DO-ATL-202611-001",
-        doNumber: "DO-ATL-202611-001",
-        tripCode: "TRIP-9550",
-        vehicleType: "Wingbox",
-        nopol: "B 9550 WXB",
-        driverName: "Hendra Wijaya",
-        driverPhone: "6281288412201",
-        driverPhoneDisplay: "+62 812-8841-2201",
-        origin: "Gudang ARTALOG Gunung Putri",
-        destination: "PT East Global Vitaraya (Surabaya)",
-        clientName: "PT East Global Vitaraya",
-        clientPic: "Ibu Herdiana",
-        clientPhone: "+62 811-3092-881",
-        cargoDesc: "Palet Industri & Bahan Kemasan Ekspor",
-        weightKg: 18500,
-        status: "Dalam Perjalanan",
-        speed: 68,
-        heading: 92,
-        engineStatus: "ON • Normal (78°C)",
-        eta: "Besok, 06:15 WIB",
-        lat: -6.7124,
-        lng: 108.5521,
-        routeIndex: 2,
-        waypoints: [
-          [-6.4475, 106.9068], // Gunung Putri
-          [-6.3510, 107.3020], // Tol Cikampek
-          [-6.7124, 108.5521], // Tol Palikanci Cirebon
-          [-6.9825, 110.4091], // Tol Semarang
-          [-7.2575, 112.7521]  // Surabaya
-        ],
-        timeline: [
-          { time: "06:30 WIB", title: "Order & Surat Jalan DO Dibuat", desc: "Diterbitkan oleh Dispatch Ops Gunung Putri", done: true },
-          { time: "07:45 WIB", title: "Check-In Muat & Segel Armada", desc: "18.5 Ton Palet Industri dimuat di Bay-01", done: true },
-          { time: "08:20 WIB", title: "Berangkat Menuju Surabaya", desc: "Masuk Gerbang Tol Cimanggis - Cipali", done: true },
-          { time: "14:40 WIB", title: "Melintasi Koridor Tol Cirebon", desc: "Kecepatan stabil 68 km/jam, kondisi aman", done: true }
-        ],
-        epod: null
-      },
-      {
-        id: "DO-ATL-202611-002",
-        doNumber: "DO-ATL-202611-002",
-        tripCode: "TRIP-9412",
-        vehicleType: "CDD",
-        nopol: "B 9412 TQA",
-        driverName: "Ahmad Supriyadi",
-        driverPhone: "6281319204412",
-        driverPhoneDisplay: "+62 813-1920-4412",
-        origin: "Gudang ARTALOG Gunung Putri",
-        destination: "PT. Imton Supply Chain (Cikarang Jababeka)",
-        clientName: "PT. Imton Supply Chain",
-        clientPic: "Mr. Keiki Luo",
-        clientPhone: "+62 815-8821-904",
-        cargoDesc: "Elektronik & Kemasan Karton Premium",
-        weightKg: 4200,
-        status: "Dalam Perjalanan",
-        speed: 58,
-        heading: 75,
-        engineStatus: "ON • Normal (74°C)",
-        eta: "Hari Ini, 16:10 WIB",
-        lat: -6.3412,
-        lng: 107.0315,
-        routeIndex: 1,
-        waypoints: [
-          [-6.4475, 106.9068], // Gunung Putri
-          [-6.3412, 107.0315], // Tol Cimanggis - Cibitung
-          [-6.2912, 107.1528]  // Jababeka Cikarang
-        ],
-        timeline: [
-          { time: "13:15 WIB", title: "Order & Surat Jalan DO Dibuat", desc: "Prioritas pengiriman kargo elektronik", done: true },
-          { time: "14:05 WIB", title: "Selesai Muat di Hub Gunung Putri", desc: "4.2 Ton Elektronik tersegel rapi", done: true },
-          { time: "14:25 WIB", title: "Berangkat via Tol Cimanggis - Cibitung", desc: "Menuju Kawasan Industri Jababeka Cikarang", done: true }
-        ],
-        epod: null
-      },
-      {
-        id: "DO-ATL-202611-003",
-        doNumber: "DO-ATL-202611-003",
-        tripCode: "TRIP-8821",
-        vehicleType: "Fuso",
-        nopol: "F 8821 GPN",
-        driverName: "Dedi Kurniawan",
-        driverPhone: "6285777316098",
-        driverPhoneDisplay: "+62 857-7731-6098",
-        origin: "Gudang ARTALOG Gunung Putri",
-        destination: "PT Surya Manufaktur (KIIC Karawang)",
-        clientName: "PT Surya Manufaktur Karawang",
-        clientPic: "Bpk. Wahyu Hidayat",
-        clientPhone: "+62 812-9901-334",
-        cargoDesc: "Bahan Baku Industri & Polymer",
-        weightKg: 9800,
-        status: "Dalam Perjalanan",
-        speed: 62,
-        heading: 95,
-        engineStatus: "ON • Normal (76°C)",
-        eta: "Hari Ini, 16:35 WIB",
-        lat: -6.3350,
-        lng: 107.1120,
-        routeIndex: 1,
-        waypoints: [
-          [-6.4475, 106.9068], // Gunung Putri
-          [-6.3350, 107.1120], // Tol Jakarta-Cikampek
-          [-6.3642, 107.2764]  // KIIC Karawang
-        ],
-        timeline: [
-          { time: "13:30 WIB", title: "Check-In Muat di Gudang Gunung Putri", desc: "Dokumen DO & segel terverifikasi", done: true },
-          { time: "14:15 WIB", title: "Berangkat Menuju Karawang Barat", desc: "Muatan 9.8 Ton Bahan Baku aman", done: true }
-        ],
-        epod: null
-      },
-      {
-        id: "DO-ATL-202611-004",
-        doNumber: "DO-ATL-202611-004",
-        tripCode: "TRIP-9104",
-        vehicleType: "CDD",
-        nopol: "B 9104 UXV",
-        driverName: "Rizky Pratama",
-        driverPhone: "6282144501189",
-        driverPhoneDisplay: "+62 821-4450-1189",
-        origin: "Gudang ARTALOG Gunung Putri",
-        destination: "Kawasan Industri Rancaekek, Bandung",
-        clientName: "PT Tekstil Nusantara Bandung",
-        clientPic: "Ibu Sari Wulandari",
-        clientPhone: "+62 813-8410-552",
-        cargoDesc: "Gulungan Tekstil & Kemasan Industri",
-        weightKg: 4800,
-        status: "Proses Bongkar",
-        speed: 0,
-        heading: 120,
-        engineStatus: "IDLE • Bongkar di Dock",
-        eta: "Sudah Tiba (15:10 WIB)",
-        lat: -6.9585,
-        lng: 107.7612,
-        routeIndex: 2,
-        waypoints: [
-          [-6.4475, 106.9068], // Gunung Putri
-          [-6.6520, 107.4210], // Tol Cipularang
-          [-6.9585, 107.7612]  // Rancaekek Bandung
-        ],
-        timeline: [
-          { time: "11:00 WIB", title: "Order & Surat Jalan DO Dibuat", desc: "Pengiriman koridor Tol Cipularang", done: true },
-          { time: "12:10 WIB", title: "Berangkat dari Hub Gunung Putri", desc: "Via Tol Japek - Cipularang", done: true },
-          { time: "15:10 WIB", title: "Tiba di Lokasi Tujuan Bandung", desc: "Armada bersiap proses bongkar muatan", done: true }
-        ],
-        epod: null
-      },
-      {
-        id: "DO-ATL-202611-005",
-        doNumber: "DO-ATL-202611-005",
-        tripCode: "TRIP-9730",
-        vehicleType: "L300",
-        nopol: "B 9730 KLA",
-        driverName: "Bagus Santoso",
-        driverPhone: "6287822197743",
-        driverPhoneDisplay: "+62 878-2219-7743",
-        origin: "Hub ARTALOG Gunung Putri",
-        destination: "Kawasan Industri Terboyo, Semarang",
-        clientName: "PT Logam Jaya Semarang",
-        clientPic: "Bpk. Deni Saputra",
-        clientPhone: "+62 812-1182-903",
-        cargoDesc: "Suku Cadang Presisi & Kargo Ekspres",
-        weightKg: 1150,
-        status: "Standby Pool",
-        speed: 0,
-        heading: 0,
-        engineStatus: "OFF • Standby Bay-03",
-        eta: "Siap Berangkat",
-        lat: -6.4475,
-        lng: 106.9068,
-        routeIndex: 0,
-        waypoints: [
-          [-6.4475, 106.9068], // Gunung Putri
-          [-6.4120, 107.4820], // Tol Cipali Subang
-          [-6.8850, 109.6750], // Tol Pekalongan
-          [-6.9522, 110.4485]  // Terboyo Semarang
-        ],
-        timeline: [
-          { time: "14:20 WIB", title: "Order Kargo Ekspres Terjadwal", desc: "Unit L300 B 9730 KLA siap di Hub Gunung Putri", done: true }
-        ],
-        epod: null
-      }
-    ];
-
-    const PRESET_FLEET = [
-      { id: "FLT-01", nopol: "B 9550 WXB", type: "Wingbox", capacityTon: 20, driver: "Hendra Wijaya", phone: "+62 812-8841-2201", status: "Beroperasi", kirExpiry: "14 Mei 2027", stnkExpiry: "22 Agu 2027", odometer: "142.850 km" },
-      { id: "FLT-02", nopol: "B 9412 TQA", type: "CDD", capacityTon: 5, driver: "Ahmad Supriyadi", phone: "+62 813-1920-4412", status: "Beroperasi", kirExpiry: "09 Mar 2027", stnkExpiry: "18 Okt 2027", odometer: "89.410 km" },
-      { id: "FLT-03", nopol: "F 8821 GPN", type: "Fuso", capacityTon: 10, driver: "Dedi Kurniawan", phone: "+62 857-7731-6098", status: "Beroperasi", kirExpiry: "28 Jun 2027", stnkExpiry: "11 Sep 2027", odometer: "118.200 km" },
-      { id: "FLT-04", nopol: "B 9104 UXV", type: "CDD", capacityTon: 5, driver: "Rizky Pratama", phone: "+62 821-4450-1189", status: "Beroperasi", kirExpiry: "19 Apr 2027", stnkExpiry: "05 Jul 2027", odometer: "64.920 km" },
-      { id: "FLT-05", nopol: "B 9730 KLA", type: "L300", capacityTon: 1.2, driver: "Bagus Santoso", phone: "+62 878-2219-7743", status: "Standby Pool", kirExpiry: "30 Jul 2027", stnkExpiry: "12 Des 2027", odometer: "51.340 km" }
-    ];
 
     // =========================================================================
     // 2. DRIVER MOBILE APPLICATION CLASS
     // =========================================================================
     class ArtalogDriverApp {
       constructor() {
-        this.shipments = structuredClone(PRESET_SHIPMENTS);
-        this.fleet = structuredClone(PRESET_FLEET);
+        this.shipments = [];
+        this.fleet = [];
         this.alerts = [];
         this.activeShipmentId = null;
 
-        // GPS & Simulation State
-        this.gpsMode = "device"; // 'sim' | 'device'
-        this.simRunning = false;
+        // Device GPS state
         this.hasDeviceFix = false;
-        this.simMultiplier = 5;
         this.watchId = null;
-        this.simTickCount = 0;
 
         // Map Instances
         this.map = null;
@@ -994,7 +758,6 @@
         this.fleet = this.fleet.filter((vehicle) => vehicle.driver === this.driverName);
         this.renderLoginTrips();
         this.setupSignatureCanvas();
-        this.startSimInterval();
       }
 
       // -----------------------------------------------------------------------
@@ -1167,6 +930,11 @@
 
         countEl.textContent = `${this.shipments.length} Trip`;
 
+        if (this.shipments.length === 0) {
+          listEl.innerHTML = '<p class="py-4 text-center text-xs text-slate-400">Belum ada pengiriman yang ditugaskan ke akun ini.</p>';
+          return;
+        }
+
         listEl.innerHTML = this.shipments
           .map((s) => {
             const isDone = s.status === "Selesai";
@@ -1201,7 +969,7 @@
         e.preventDefault();
         const raw = document.getElementById("input-trip-code").value.trim().toUpperCase();
         if (!raw) {
-          this.showToast("Masukkan Kode Trip (contoh: TRIP-9550) atau pilih dari daftar.", "warning");
+          this.showToast("Masukkan kode dari Surat Jalan atau pilih pengiriman aktif Anda.", "warning");
           return;
         }
 
@@ -1230,6 +998,7 @@
         this.initDriverMap();
         this.renderActiveWorkspace();
         this.switchDriverTab("home");
+        void this.resumeGpsIfPreviouslyGranted();
 
         const s = this.getActiveShipment();
         if (s) {
@@ -1240,7 +1009,6 @@
       logoutTrip() {
         this.stopDeviceGps();
         this.hasDeviceFix = false;
-        this.gpsMode = "device";
         this.activeShipmentId = null;
         document.getElementById("screen-main").classList.add("hidden");
         document.getElementById("screen-main").classList.remove("flex");
@@ -1251,8 +1019,46 @@
         return this.shipments.find((s) => s.id === this.activeShipmentId) || this.shipments[0];
       }
 
+      async resumeGpsIfPreviouslyGranted() {
+        if (!navigator.permissions || typeof navigator.permissions.query !== "function") return;
+        try {
+          const permission = await navigator.permissions.query({ name: "geolocation" });
+          if (permission.state === "granted" && this.activeShipmentId) this.startDeviceGps();
+        } catch (error) {
+          console.warn("Could not check the existing location permission:", error);
+        }
+      }
+
+      setGpsButtonState(active) {
+        const button = document.getElementById("gps-toggle-button");
+        if (!button) return;
+        button.textContent = active ? "Hentikan GPS HP" : "Aktifkan GPS HP";
+        button.setAttribute("aria-pressed", String(active));
+      }
+
+      toggleDeviceGps() {
+        if (this.watchId === null) {
+          this.startDeviceGps();
+          return;
+        }
+        this.stopDeviceGps();
+        this.setGpsBadge("GPS DIHENTIKAN", false);
+        document.getElementById("gps-mode-title").textContent = "GPS HP dihentikan";
+        this.showToast("Pelacakan GPS dihentikan.", "info");
+      }
+
+      hasLivePosition(shipment) {
+        return shipment
+          && shipment.lat !== null
+          && shipment.lat !== undefined
+          && shipment.lng !== null
+          && shipment.lng !== undefined
+          && Number.isFinite(Number(shipment.lat))
+          && Number.isFinite(Number(shipment.lng));
+      }
+
       // -----------------------------------------------------------------------
-      // DRIVER LEAFLET MAP & GPS ENGINE (SIMULATION + REAL DEVICE GPS)
+      // DRIVER LEAFLET MAP & DEVICE GPS ENGINE
       // -----------------------------------------------------------------------
       initDriverMap() {
         if (this.map) {
@@ -1264,14 +1070,15 @@
         }
 
         const s = this.getActiveShipment();
-        const startCoords = s ? [s.lat, s.lng] : HUB_COORDS;
+        const startCoords = this.hasLivePosition(s) ? [Number(s.lat), Number(s.lng)] : HUB_COORDS;
 
         this.map = L.map("driver-leaflet-map", {
           zoomControl: false,
-          attributionControl: false
+          attributionControl: true
         }).setView(startCoords, 9);
 
-        L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
           maxZoom: 18
         }).addTo(this.map);
 
@@ -1282,8 +1089,19 @@
         if (!this.map) return;
         const s = this.getActiveShipment();
         if (!s) return;
+        if (!this.hasLivePosition(s)) {
+          if (this.truckMarker) this.map.removeLayer(this.truckMarker);
+          if (this.completedLine) this.map.removeLayer(this.completedLine);
+          if (this.remainingLine) this.map.removeLayer(this.remainingLine);
+          if (this.destMarker) this.map.removeLayer(this.destMarker);
+          this.truckMarker = null;
+          this.completedLine = null;
+          this.remainingLine = null;
+          this.destMarker = null;
+          return;
+        }
 
-        const pos = [s.lat, s.lng];
+        const pos = [Number(s.lat), Number(s.lng)];
 
         const truckHtml = `
           <div class="driver-truck-pin">
@@ -1334,34 +1152,8 @@
 
       recenterMap() {
         const s = this.getActiveShipment();
-        if (this.map && s) {
+        if (this.map && this.hasLivePosition(s)) {
           this.map.flyTo([s.lat, s.lng], 11, { duration: 0.7 });
-        }
-      }
-
-      setGpsMode(mode) {
-        this.gpsMode = mode;
-        const btnSim = document.getElementById("btn-mode-sim");
-        const btnDev = document.getElementById("btn-mode-device");
-        const simBar = document.getElementById("sim-control-bar");
-        const modeTitle = document.getElementById("gps-mode-title");
-
-        if (mode === "sim") {
-          this.stopDeviceGps();
-          this.hasDeviceFix = false;
-          btnSim.className = "px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-orange-500 text-white transition";
-          btnDev.className = "px-2.5 py-1 rounded-lg text-[10px] font-bold text-slate-300 hover:text-white transition";
-          simBar.classList.remove("hidden");
-          modeTitle.textContent = this.simRunning ? "Simulasi Jalan GPS Aktif" : "Simulasi GPS Dijeda";
-          this.setGpsBadge("SIMULASI", true);
-          this.showToast("Mode Simulasi GPS Rute Tol diaktifkan", "info");
-        } else {
-          btnDev.className = "px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-emerald-600 text-white transition";
-          btnSim.className = "px-2.5 py-1 rounded-lg text-[10px] font-bold text-slate-300 hover:text-white transition";
-          simBar.classList.add("hidden");
-          modeTitle.textContent = this.hasDeviceFix ? "GPS Satelit Perangkat HP" : "Menunggu lokasi GPS HP";
-          this.setGpsBadge(this.hasDeviceFix ? "GPS AKTIF" : "GPS BELUM AKTIF", this.hasDeviceFix);
-          this.startDeviceGps();
         }
       }
 
@@ -1374,10 +1166,14 @@
 
       startDeviceGps() {
         if (this.watchId !== null) return;
+        if (!this.getActiveShipment()) {
+          this.showToast("Pilih pengiriman aktif sebelum mengaktifkan GPS.", "warning");
+          return;
+        }
         if (!("geolocation" in navigator)) {
           document.getElementById("gps-mode-title").textContent = "GPS tidak didukung perangkat";
           this.setGpsBadge("GPS TIDAK TERSEDIA", false);
-          this.showToast("Perangkat ini tidak menyediakan GPS. Simulasi hanya tersedia bila dipilih manual.", "warning");
+          this.showToast("Perangkat ini tidak menyediakan akses GPS.", "warning");
           return;
         }
 
@@ -1409,6 +1205,7 @@
           },
           { enableHighAccuracy: true, maximumAge: 3000, timeout: 10000 }
         );
+        this.setGpsButtonState(true);
       }
 
       stopDeviceGps() {
@@ -1416,95 +1213,11 @@
           navigator.geolocation.clearWatch(this.watchId);
           this.watchId = null;
         }
-      }
-
-      toggleSimRunning() {
-        this.simRunning = !this.simRunning;
-        const icon = document.getElementById("sim-play-icon");
-        const label = document.getElementById("sim-play-label");
-        const btn = document.getElementById("btn-sim-playpause");
-        const title = document.getElementById("gps-mode-title");
-
-        if (this.simRunning) {
-          icon.className = "fa-solid fa-pause";
-          label.textContent = "Jalan";
-          btn.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white transition";
-          title.textContent = "Simulasi Jalan GPS Aktif";
-        } else {
-          icon.className = "fa-solid fa-play";
-          label.textContent = "Lanjut";
-          btn.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-amber-600 hover:bg-amber-700 text-white transition";
-          title.textContent = "Simulasi GPS Dijeda";
-        }
-      }
-
-      setSimMultiplier(mult) {
-        this.simMultiplier = mult;
-        document.querySelectorAll(".sim-mult-btn").forEach((btn) => {
-          const val = Number(btn.getAttribute("data-mult"));
-          if (val === mult) {
-            btn.className = "sim-mult-btn px-2.5 py-1 rounded-lg font-mono text-[11px] font-extrabold bg-orange-500 text-white border border-orange-400";
-          } else {
-            btn.className = "sim-mult-btn px-2.5 py-1 rounded-lg font-mono text-[11px] font-bold bg-slate-800 text-slate-300 border border-slate-700";
-          }
-        });
-        this.showToast(`Kecepatan simulasi GPS disetel ke ${mult}x`, "info");
-      }
-
-      startSimInterval() {
-        setInterval(async () => {
-          if (!this.activeShipmentId || this.gpsMode !== "sim" || !this.simRunning) return;
-          const s = this.getActiveShipment();
-          if (!s || !s.waypoints || s.waypoints.length < 2) return;
-          if (s.status === "Selesai") return;
-
-          // If driver starts simulation while Standby Pool, automatically move to Dalam Perjalanan
-          if (s.status === "Standby Pool") {
-            s.status = "Dalam Perjalanan";
-          }
-
-          const nextIdx = Math.min((s.routeIndex || 0) + 1, s.waypoints.length - 1);
-          const target = s.waypoints[nextIdx];
-          const dLat = target[0] - s.lat;
-          const dLng = target[1] - s.lng;
-          const dist = Math.sqrt(dLat * dLat + dLng * dLng);
-
-          const step = 0.004 * this.simMultiplier;
-          if (dist <= step) {
-            s.lat = target[0];
-            s.lng = target[1];
-            if (nextIdx < s.waypoints.length - 1) {
-              s.routeIndex = nextIdx;
-            } else {
-              // Reached destination in simulation
-              s.speed = 0;
-              s.engineStatus = "IDLE • Tiba di Tujuan";
-              this.renderActiveWorkspace();
-              await this.pushShipmentToFirestore(s);
-              return;
-            }
-          } else {
-            s.lat = Number((s.lat + (dLat / dist) * step).toFixed(4));
-            s.lng = Number((s.lng + (dLng / dist) * step).toFixed(4));
-          }
-
-          const baseSpeed = s.vehicleType === "Wingbox" ? 68 : s.vehicleType === "Fuso" ? 62 : 56;
-          s.speed = baseSpeed + Math.floor(Math.random() * 7) - 3;
-          s.heading = Math.round(((Math.atan2(dLng, dLat) * 180) / Math.PI + 360) % 360);
-
-          this.renderTelemetryMetrics();
-          this.updateMapVisuals(false);
-
-          this.simTickCount++;
-          // Sync live GPS coordinates to Firestore every ~3.5 seconds so Admin Command Center moves smoothly
-          if (this.simTickCount % 2 === 0) {
-            await this.pushShipmentToFirestore(s);
-          }
-        }, 1800);
+        this.setGpsButtonState(false);
       }
 
       calculateRemainingKm(s) {
-        if (!s || !s.waypoints || s.waypoints.length === 0) return 0;
+        if (!s || !this.hasLivePosition(s) || !s.waypoints || s.waypoints.length === 0) return 0;
         const dest = s.waypoints[s.waypoints.length - 1];
         const R = 6371;
         const dLat = ((dest[0] - s.lat) * Math.PI) / 180;
@@ -1585,17 +1298,22 @@
         const s = this.getActiveShipment();
         if (!s) return;
 
-        document.getElementById("gps-coords-text").textContent =
-          this.gpsMode === "device" && !this.hasDeviceFix ? "Belum ada lokasi GPS" : `${Number(s.lat).toFixed(4)}, ${Number(s.lng).toFixed(4)}`;
-        document.getElementById("stat-speed").textContent = `${s.speed} km/j`;
+        document.getElementById("gps-coords-text").textContent = this.hasLivePosition(s)
+          ? `${Number(s.lat).toFixed(4)}, ${Number(s.lng).toFixed(4)}`
+          : "Belum ada lokasi GPS";
+        document.getElementById("stat-speed").textContent = s.speed == null ? "—" : `${s.speed} km/j`;
 
         const remKm = this.calculateRemainingKm(s);
-        document.getElementById("stat-distance").textContent = s.status === "Selesai" ? "0 km" : `${remKm} km`;
+        document.getElementById("stat-distance").textContent = !this.hasLivePosition(s)
+          ? "—"
+          : s.status === "Selesai" ? "0 km" : `${remKm} km`;
 
         if (s.status === "Selesai") {
           document.getElementById("stat-eta").textContent = "Terkirim";
         } else if (s.status === "Proses Bongkar") {
           document.getElementById("stat-eta").textContent = "Di Lokasi";
+        } else if (!this.hasLivePosition(s)) {
+          document.getElementById("stat-eta").textContent = "Belum tersedia";
         } else {
           const hoursLeft = remKm / Math.max(s.speed || 55, 45);
           const etaDate = new Date(Date.now() + hoursLeft * 3600 * 1000);
@@ -1700,24 +1418,19 @@
 
         s.status = stage.nextStatus;
         if (stage.nextStatus === "Dalam Perjalanan") {
-          s.speed = 60;
           s.engineStatus = "ON • Normal";
-          this.simRunning = true;
         } else if (stage.nextStatus === "Proses Bongkar") {
           s.speed = 0;
           s.engineStatus = "IDLE • Bongkar di Lokasi";
-          if (s.waypoints && s.waypoints.length > 0) {
-            const dest = s.waypoints[s.waypoints.length - 1];
-            s.lat = dest[0];
-            s.lng = dest[1];
-            s.routeIndex = s.waypoints.length - 1;
-          }
         }
 
+        const locationNote = this.hasLivePosition(s)
+          ? `GPS: ${Number(s.lat).toFixed(4)}, ${Number(s.lng).toFixed(4)}`
+          : "Lokasi GPS belum tersedia";
         s.timeline.push({
           time: nowTime,
           title: stage.logTitle,
-          desc: `${stage.logDesc} (GPS: ${Number(s.lat).toFixed(4)}, ${Number(s.lng).toFixed(4)})`,
+          desc: `${stage.logDesc} (${locationNote})`,
           done: true
         });
 
@@ -1840,47 +1553,6 @@
         reader.readAsDataURL(file);
       }
 
-      useSampleProofPhoto() {
-        const s = this.getActiveShipment();
-        const canvas = document.createElement("canvas");
-        canvas.width = 440;
-        canvas.height = 240;
-        const ctx = canvas.getContext("2d");
-
-        // Industrial Warehouse Handover Graphic
-        ctx.fillStyle = "#0F172A";
-        ctx.fillRect(0, 0, 440, 240);
-        ctx.fillStyle = "#1E293B";
-        ctx.fillRect(16, 16, 408, 208);
-
-        ctx.fillStyle = "#0284C7";
-        ctx.fillRect(16, 16, 408, 36);
-        ctx.fillStyle = "#FFFFFF";
-        ctx.font = "bold 13px sans-serif";
-        ctx.fillText("BUKTI BONGKAR MUAT — PT ARTHA TAMA LOGISTIK", 28, 39);
-
-        ctx.fillStyle = "#10B981";
-        ctx.font = "bold 12px monospace";
-        ctx.fillText(`DO: ${s?.doNumber || "DO-ATL"} | ARMADA: ${s?.nopol || "ARTALOG"}`, 28, 78);
-
-        ctx.fillStyle = "#E2E8F0";
-        ctx.font = "12px sans-serif";
-        ctx.fillText(`Tujuan: ${(s?.destination || "").slice(0, 44)}`, 28, 105);
-        ctx.fillText(`Muatan: ${(s?.cargoDesc || "").slice(0, 44)}`, 28, 128);
-
-        ctx.fillStyle = "#94A3B8";
-        ctx.font = "11px monospace";
-        const nowStr = new Date().toLocaleString("id-ID", { timeZone: "Asia/Jakarta" });
-        ctx.fillText(`GPS: ${Number(s?.lat || -6.4475).toFixed(4)}, ${Number(s?.lng || 106.9068).toFixed(4)}`, 28, 165);
-        ctx.fillText(`TIMESTAMP: ${nowStr} WIB`, 28, 185);
-        ctx.fillText("STATUS SEGEL: UTUH & TERVERIFIKASI", 28, 205);
-
-        this.epodPhotoDataUrl = canvas.toDataURL("image/jpeg", 0.75);
-        this.epodPhotoNote = `Bukti Bongkar Terverifikasi (${s?.destination || "Lokasi Tujuan"})`;
-        this.renderEpodPhotoPreview();
-        this.showToast("Foto contoh bukti serah terima berhasil dibuat!", "success");
-      }
-
       renderEpodPhotoPreview() {
         const box = document.getElementById("epod-photo-box");
         if (!box || !this.epodPhotoDataUrl) return;
@@ -1898,7 +1570,7 @@
         const notes = document.getElementById("epod-notes").value.trim();
 
         if (!this.epodPhotoDataUrl) {
-          this.showToast("Harap ambil foto bukti bongkar atau gunakan foto contoh terlebih dahulu.", "warning");
+          this.showToast("Harap ambil foto bukti bongkar sebelum mengirim e-POD.", "warning");
           return;
         }
         if (!this.hasSigned) {
@@ -1908,13 +1580,6 @@
 
         const signatureDataUrl = this.sigCanvas.toDataURL("image/png");
         const nowTime = new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" }).replace(".", ":") + " WIB";
-
-        if (s.waypoints && s.waypoints.length > 0) {
-          const dest = s.waypoints[s.waypoints.length - 1];
-          s.lat = dest[0];
-          s.lng = dest[1];
-          s.routeIndex = s.waypoints.length - 1;
-        }
 
         s.status = "Selesai";
         s.deliveryStatus = "Delivered";
@@ -1931,7 +1596,7 @@
           photoDataUrl: this.epodPhotoDataUrl,
           signatureDataUrl,
           signedAt: nowTime,
-          coords: `${Number(s.lat).toFixed(4)}, ${Number(s.lng).toFixed(4)}`,
+          coords: this.hasLivePosition(s) ? `${Number(s.lat).toFixed(4)}, ${Number(s.lng).toFixed(4)}` : null,
           verified: true
         };
 

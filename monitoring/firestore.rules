@@ -53,6 +53,17 @@ service cloud.firestore {
         ));
     }
 
+    match /artifacts/{appId}/public/data/artalog_client_companies/{companyId} {
+      allow read: if appId == "artalog-ops-v1" && isAdmin();
+      allow create: if appId == "artalog-ops-v1"
+        && isAdmin()
+        && request.resource.data.keys().hasOnly(["name", "createdAt"])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 120
+        && request.resource.data.createdAt == request.time;
+    }
+
     match /artifacts/{appId}/public/data/artalog_alerts/{alertId} {
       allow read: if appId == "artalog-ops-v1"
         && (isAdmin() || (isDriver() && resource.data.driver == request.auth.token.driverName));

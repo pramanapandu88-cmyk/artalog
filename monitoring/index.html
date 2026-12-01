@@ -55,28 +55,27 @@
       </div>
     </header>
     <main>
-      <span class="eyebrow"><span class="dot"></span> PROTOTIPE OPERASIONAL • DATA DEMO</span>
+      <span class="eyebrow"><span class="dot"></span> ARTALOG FLEET MONITORING</span>
       <h1>Kendalikan pengiriman.<br>Kenali posisi armada.</h1>
       <p class="intro">Satu ruang kerja untuk tim dispatch dan satu aplikasi praktis untuk supir PT Artha Tama Logistik.</p>
-      <div class="notice"><strong>Mode demo, belum untuk operasional nyata.</strong> Data kendaraan dan pengiriman yang tampil adalah contoh. Sinkronisasi antargawai perlu proyek Firebase dan aturan akses yang benar. Jangan masukkan data pelanggan, supir, atau pengiriman sungguhan sebelum autentikasi dan keamanan database disiapkan.</div>
       <section class="grid" aria-label="Pilih aplikasi">
         <article class="card">
           <div class="icon" aria-hidden="true">⌖</div>
           <h2>Fleet Command</h2>
           <p>Dashboard komputer untuk peta armada, status DO, pengelolaan perjalanan, laporan, dan pemantauan e-POD serta kendala.</p>
-          <div class="launch"><a class="button" href="./admin.html">Buka Dashboard Admin</a></div>
+          <div class="launch"><a class="button" href="./login.html?role=admin">Login Admin</a></div>
         </article>
         <article class="card driver">
           <div class="icon" aria-hidden="true">▣</div>
           <h2>ARTALOG Driver</h2>
           <p>Aplikasi telepon supir untuk memilih tugas, mengaktifkan lokasi GPS, memperbarui checkpoint, melaporkan kendala/SOS, dan mencatat bukti serah-terima.</p>
-          <div class="launch"><a class="button" href="./driver.html">Buka Aplikasi Supir</a><p class="subtle">GPS memerlukan izin lokasi dan situs HTTPS. Pelacakan latar belakang dapat dibatasi oleh sistem operasi ponsel.</p></div>
+          <div class="launch"><a class="button" href="./login.html?role=driver">Login Driver</a><p class="subtle">GPS memerlukan izin lokasi dan situs HTTPS. Pelacakan latar belakang dapat dibatasi oleh sistem operasi ponsel.</p></div>
         </article>
         <article class="card client">
           <div class="icon" aria-hidden="true">◉</div>
           <h2>Client Portal</h2>
           <p>Halaman baca-saja untuk klien memantau status, estimasi tiba, posisi, dan pembaruan pengiriman tanpa menu operasional admin.</p>
-          <div class="launch"><a class="button" href="./client.html">Buka Monitoring Klien</a><p class="subtle">Masuk dengan akun klien yang dibuat admin; daftar pengiriman dibatasi per perusahaan.</p></div>
+          <div class="launch"><a class="button" href="./login.html?role=client">Login Klien</a><p class="subtle">Akun dan data pengiriman dikelola oleh Admin untuk perusahaan terkait.</p></div>
         </article>
       </section>
     </main>

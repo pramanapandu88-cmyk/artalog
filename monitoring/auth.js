@@ -52,20 +52,20 @@ export async function requireRole(expectedRole) {
     const services = getFirebaseServices();
     const user = services.auth.currentUser || await waitForUser(services.auth);
     if (!user) {
-      window.location.replace("./login.html");
+      window.location.replace(`./login.html?role=${encodeURIComponent(expectedRole)}`);
       return null;
     }
 
     const token = await getIdTokenResult(user, true);
     if (token.claims.role !== expectedRole) {
-      window.location.replace("./login.html");
+      window.location.replace(`./login.html?role=${encodeURIComponent(expectedRole)}&reason=auth-required`);
       return null;
     }
     document.documentElement.classList.add("auth-ready");
     return { ...services, user, claims: token.claims };
   } catch (error) {
     console.error("Validasi sesi dan role gagal:", error);
-    window.location.replace("./login.html?reason=auth-required");
+    window.location.replace(`./login.html?role=${encodeURIComponent(expectedRole)}&reason=auth-required`);
     return null;
   }
 }

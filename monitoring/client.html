@@ -169,8 +169,8 @@
     let destinationMarker = null;
 
     const map = L.map("map", { scrollWheelZoom: false }).setView([-6.45, 107.3], 7);
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-      attribution: '&copy; OpenStreetMap &copy; CARTO',
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       maxZoom: 18
     }).addTo(map);
     window.addEventListener("resize", () => map.invalidateSize());
@@ -277,7 +277,8 @@
       routeLine = null;
       destinationMarker = null;
 
-      if (!shipment || !Number.isFinite(Number(shipment.lat)) || !Number.isFinite(Number(shipment.lng))) {
+      if (!shipment || shipment.lat == null || shipment.lng == null
+        || !Number.isFinite(Number(shipment.lat)) || !Number.isFinite(Number(shipment.lng))) {
         mapCaption.textContent = shipment ? "Lokasi pengiriman belum tersedia." : "Belum ada posisi untuk ditampilkan.";
         map.setView(hubCoords, 7);
         return;

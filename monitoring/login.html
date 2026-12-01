@@ -18,6 +18,9 @@
     .language-row{display:flex;justify-content:flex-end;margin:-14px 0 10px}
     h1{margin:0 0 8px;font-size:25px;letter-spacing:-.03em;color:#12243b}
     .intro{margin:0 0 22px;color:#67788d;font-size:13px;line-height:1.6}
+    .role-links{display:flex;gap:8px;margin:0 0 18px}
+    .role-links a{flex:1;padding:9px 6px;border:1px solid #dfe7ef;border-radius:8px;color:#52647a;text-align:center;text-decoration:none;font-size:11px;font-weight:800}
+    .role-links a[aria-current="page"]{border-color:#0f4c81;background:#eff8ff;color:#0f4c81}
     label{display:block;margin:14px 0 6px;color:#40536a;font-size:12px;font-weight:700}
     input{width:100%;height:44px;padding:0 12px;border:1px solid #cbd6e2;border-radius:9px;font:inherit;font-size:14px;color:#14243a}
     input:focus{outline:2px solid #0284c7;outline-offset:1px}
@@ -38,10 +41,15 @@
       <span>ARTALOG<small>FLEET MONITORING</small></span>
     </div>
     <div class="language-row"><div data-language-picker></div></div>
-    <h1>Masuk ke aplikasi</h1>
-    <p class="intro">Gunakan ID email dan password yang diberikan administrator. Sistem akan membuka Fleet Command, Driver, atau Client Portal sesuai role akun.</p>
+    <h1 id="login-title">Masuk ke aplikasi</h1>
+    <p id="login-intro" class="intro">Gunakan email dan password akun Anda. Akses akan dibatasi sesuai role yang dipilih.</p>
+    <nav class="role-links" aria-label="Pilih halaman login">
+      <a href="./login.html?role=admin" data-login-role="admin">Admin</a>
+      <a href="./login.html?role=driver" data-login-role="driver">Driver</a>
+      <a href="./login.html?role=client" data-login-role="client">Klien</a>
+    </nav>
     <form id="login-form">
-      <label for="email">ID / Email</label>
+      <label for="email">Email</label>
       <input id="email" name="email" type="email" autocomplete="username" required>
       <label for="password">Password</label>
       <input id="password" name="password" type="password" autocomplete="current-password" required>
@@ -57,6 +65,19 @@
     const form = document.getElementById("login-form");
     const status = document.getElementById("auth-status");
     const submit = document.getElementById("submit-login");
+    const roles = {
+      admin: { title: "Masuk Admin — Fleet Command", description: "Halaman ini hanya menerima akun Admin." },
+      driver: { title: "Masuk Driver — ARTALOG Driver", description: "Halaman ini hanya menerima akun Driver." },
+      client: { title: "Masuk Klien — Client Portal", description: "Halaman ini hanya menerima akun Klien." }
+    };
+    const requestedRole = new URLSearchParams(location.search).get("role");
+    const expectedRole = Object.prototype.hasOwnProperty.call(roles, requestedRole) ? requestedRole : "";
+    if (expectedRole) {
+      document.getElementById("login-title").textContent = roles[expectedRole].title;
+      document.getElementById("login-intro").textContent = roles[expectedRole].description;
+      document.querySelector(`[data-login-role="${expectedRole}"]`).setAttribute("aria-current", "page");
+    }
+
     function showStatus(message, isError = false) {
       status.textContent = message;
       status.classList.toggle("error", isError);
@@ -74,7 +95,8 @@
       try {
         const destination = await signIn(
           document.getElementById("email").value.trim(),
-          document.getElementById("password").value
+          document.getElementById("password").value,
+          expectedRole || undefined
         );
         window.location.replace(destination);
       } catch (error) {
@@ -82,6 +104,7 @@
         const messages = {
           "auth/invalid-credential": "Email atau password salah.",
           "auth/invalid-email": "Format email tidak valid.",
+          "auth/role-mismatch": "Akun ini tidak memiliki akses untuk halaman login ini.",
           "auth/too-many-requests": "Terlalu banyak percobaan. Coba kembali nanti.",
           "auth/network-request-failed": "Koneksi gagal. Periksa jaringan lalu coba lagi."
         };

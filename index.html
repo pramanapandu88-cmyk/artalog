@@ -10,7 +10,7 @@
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
     <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
     <link rel="canonical" id="canonical-link" href="https://arthatamalogistik.com/">
-    <link rel="stylesheet" href="./monitoring/login-modal.css?v=1">
+    <link rel="stylesheet" href="./monitoring/login-modal.css?v=2">
 
     <!-- Open Graph / Search & Link Preview Meta Tags -->
     <meta property="og:type" content="website">
@@ -1456,45 +1456,17 @@
 
     <div id="fleet-login-modal" class="fleet-login-modal" role="dialog" aria-modal="true" aria-labelledby="fleet-login-title" aria-hidden="true" hidden>
         <div class="fleet-login-shell">
-            <section class="fleet-demo-panel" aria-label="Fleet Monitoring demo preview" data-i18n-aria-label="fleetLogin.demoTitle">
-                <div class="fleet-demo-heading">
-                    <div class="fleet-demo-brand"><span class="fleet-demo-brand-mark"><img src="./monitoring/artalog-logo.png" alt="ARTALOG"></span><span>ARTALOG<small>FLEET COMMAND</small></span></div>
-                    <span class="fleet-demo-badge" data-i18n="fleetLogin.demoBadge">DEMO • READ ONLY</span>
-                </div>
-                <div class="fleet-demo-intro">
-                    <p class="fleet-demo-eyebrow" data-i18n="fleetLogin.demoEyebrow">FLEET OPERATIONS</p>
-                    <h2 data-i18n="fleetLogin.demoTitle">Every delivery, in view.</h2>
-                    <p data-i18n="fleetLogin.demoDescription">A live-style preview of shipment progress and fleet activity.</p>
-                </div>
-                <div class="fleet-demo-stats">
-                    <div><span data-i18n="fleetLogin.activeUnits">Active units</span><strong>05</strong></div>
-                    <div><span data-i18n="fleetLogin.inTransit">In transit</span><strong>03</strong></div>
-                    <div><span data-i18n="fleetLogin.onTime">On-time</span><strong>98%</strong></div>
-                </div>
-                <div class="fleet-demo-map" role="img" aria-label="Illustrative fleet route map" data-i18n-aria-label="fleetLogin.mapCaption">
-                    <div class="fleet-map-label fleet-map-origin"><i></i><span>GUNUNG PUTRI HUB</span></div>
-                    <div class="fleet-map-label fleet-map-destination"><i></i><span>JAKARTA</span></div>
-                    <svg viewBox="0 0 640 250" preserveAspectRatio="none" aria-hidden="true">
-                        <path d="M92 186 C170 175 168 86 274 116 S390 205 472 119 S542 91 570 67" />
-                    </svg>
-                    <span class="fleet-map-pin fleet-map-pin-one"><i class="fa-solid fa-truck"></i></span>
-                    <span class="fleet-map-pin fleet-map-pin-two"><i class="fa-solid fa-truck"></i></span>
-                    <div class="fleet-map-caption"><span class="fleet-live-dot"></span><span data-i18n="fleetLogin.mapCaption">DEMO ROUTE • GUNUNG PUTRI → JAKARTA</span></div>
-                </div>
-                <div class="fleet-demo-shipment">
-                    <div><span class="fleet-demo-shipment-icon"><i class="fa-solid fa-truck-fast"></i></span><span><strong>B 9550 WXB</strong><small data-i18n="fleetLogin.sampleRoute">Bogor to Jakarta</small></span></div>
-                    <span class="fleet-demo-shipment-status"><i></i><span data-i18n="fleetLogin.statusTransit">In transit</span></span>
-                </div>
-                <p class="fleet-demo-disclaimer" data-i18n="fleetLogin.disclaimer">Sample interface only. No live vehicle data is shown.</p>
-            </section>
-
             <section class="fleet-login-panel">
-                <select id="fleet-login-language" class="fleet-login-language" aria-label="Select language" data-i18n-aria-label="nav.langLabel">
-                    <option value="en">English</option>
-                    <option value="id">Indonesia</option>
-                    <option value="ja">日本語</option>
-                    <option value="zh">中文</option>
-                </select>
+                <div class="fleet-login-brand"><img src="./monitoring/artalog-logo.png" alt=""><span>ARTALOG<small>FLEET MONITORING</small></span></div>
+                <label class="fleet-login-language">
+                    <i class="fa-solid fa-globe" aria-hidden="true"></i>
+                    <select id="fleet-login-language" aria-label="Select language" data-i18n-aria-label="nav.langLabel">
+                        <option value="en">English</option>
+                        <option value="id">Indonesia</option>
+                        <option value="ja">日本語</option>
+                        <option value="zh">中文</option>
+                    </select>
+                </label>
                 <button id="fleet-login-close" class="fleet-login-close" type="button" aria-label="Close login" data-i18n-title="fleetLogin.close" data-i18n-aria-label="fleetLogin.close">×</button>
                 <div class="fleet-login-card-head">
                     <span class="fleet-login-lock"><i class="fa-solid fa-shield-halved"></i></span>
@@ -1554,17 +1526,6 @@
                 'fleetMonitor.title': 'Fleet Monitoring',
                 'fleetMonitor.description': 'Secure access for authorized administrators, drivers, and clients to monitor shipments and fleet updates.',
                 'fleetMonitor.cta': 'Open Fleet Monitoring <i class="fa-solid fa-arrow-right"></i>',
-                'fleetLogin.demoBadge': 'DEMO • READ ONLY',
-                'fleetLogin.demoEyebrow': 'FLEET OPERATIONS',
-                'fleetLogin.demoTitle': 'Every delivery, in view.',
-                'fleetLogin.demoDescription': 'A live-style preview of shipment progress and fleet activity.',
-                'fleetLogin.activeUnits': 'Active units',
-                'fleetLogin.inTransit': 'In transit',
-                'fleetLogin.onTime': 'On-time',
-                'fleetLogin.mapCaption': 'DEMO ROUTE • GUNUNG PUTRI → JAKARTA',
-                'fleetLogin.sampleRoute': 'Bogor to Jakarta',
-                'fleetLogin.statusTransit': 'In transit',
-                'fleetLogin.disclaimer': 'Sample interface only. No live vehicle data is shown.',
                 'fleetLogin.secureAccess': 'SECURE ACCESS',
                 'fleetLogin.title': 'Sign in to Fleet Monitoring',
                 'fleetLogin.subtitle': 'Choose your access type, then enter your account details.',
@@ -1800,17 +1761,6 @@
                 'fleetMonitor.title': 'Monitoring Armada',
                 'fleetMonitor.description': 'Akses aman bagi admin, supir, dan klien terdaftar untuk memantau pengiriman serta pembaruan armada.',
                 'fleetMonitor.cta': 'Masuk Fleet Monitoring <i class="fa-solid fa-arrow-right"></i>',
-                'fleetLogin.demoBadge': 'DEMO • HANYA PRATINJAU',
-                'fleetLogin.demoEyebrow': 'OPERASIONAL ARMADA',
-                'fleetLogin.demoTitle': 'Setiap pengiriman, terpantau.',
-                'fleetLogin.demoDescription': 'Pratinjau status pengiriman dan aktivitas armada.',
-                'fleetLogin.activeUnits': 'Unit aktif',
-                'fleetLogin.inTransit': 'Dalam perjalanan',
-                'fleetLogin.onTime': 'Tepat waktu',
-                'fleetLogin.mapCaption': 'RUTE DEMO • GUNUNG PUTRI → JAKARTA',
-                'fleetLogin.sampleRoute': 'Bogor ke Jakarta',
-                'fleetLogin.statusTransit': 'Dalam perjalanan',
-                'fleetLogin.disclaimer': 'Tampilan contoh saja. Tidak menampilkan data kendaraan langsung.',
                 'fleetLogin.secureAccess': 'AKSES AMAN',
                 'fleetLogin.title': 'Masuk Fleet Monitoring',
                 'fleetLogin.subtitle': 'Pilih jenis akses, lalu masukkan detail akun Anda.',
@@ -2046,17 +1996,6 @@
                 'fleetMonitor.title': 'フリートモニタリング',
                 'fleetMonitor.description': '認証済みの管理者、ドライバー、顧客が配送状況と車両情報を確認できる安全なポータルです。',
                 'fleetMonitor.cta': 'モニタリングにログイン <i class="fa-solid fa-arrow-right"></i>',
-                'fleetLogin.demoBadge': 'デモ • 閲覧専用',
-                'fleetLogin.demoEyebrow': '車両運行管理',
-                'fleetLogin.demoTitle': 'すべての配送状況を一目で。',
-                'fleetLogin.demoDescription': '配送の進捗と車両稼働状況のプレビューです。',
-                'fleetLogin.activeUnits': '稼働中の車両',
-                'fleetLogin.inTransit': '輸送中',
-                'fleetLogin.onTime': '定時配送',
-                'fleetLogin.mapCaption': 'デモルート • グヌン・プトリ → ジャカルタ',
-                'fleetLogin.sampleRoute': 'ボゴールからジャカルタ',
-                'fleetLogin.statusTransit': '輸送中',
-                'fleetLogin.disclaimer': 'サンプル画面です。実際の車両データは表示されません。',
                 'fleetLogin.secureAccess': '安全なアクセス',
                 'fleetLogin.title': 'Fleet Monitoring にログイン',
                 'fleetLogin.subtitle': 'アクセス種別を選択し、アカウント情報を入力してください。',
@@ -2292,17 +2231,6 @@
                 'fleetMonitor.title': '车队监控',
                 'fleetMonitor.description': '为已授权的管理员、司机和客户提供安全入口，查看货运状态与车队更新。',
                 'fleetMonitor.cta': '进入车队监控 <i class="fa-solid fa-arrow-right"></i>',
-                'fleetLogin.demoBadge': '演示 • 只读预览',
-                'fleetLogin.demoEyebrow': '车队运营',
-                'fleetLogin.demoTitle': '每一票货运，尽在掌握。',
-                'fleetLogin.demoDescription': '货运进度与车队活动的预览。',
-                'fleetLogin.activeUnits': '活跃车辆',
-                'fleetLogin.inTransit': '运输中',
-                'fleetLogin.onTime': '准时率',
-                'fleetLogin.mapCaption': '演示路线 • 古农普特里 → 雅加达',
-                'fleetLogin.sampleRoute': '茂物至雅加达',
-                'fleetLogin.statusTransit': '运输中',
-                'fleetLogin.disclaimer': '仅为示例界面，不显示实时车辆数据。',
                 'fleetLogin.secureAccess': '安全访问',
                 'fleetLogin.title': '登录车队监控',
                 'fleetLogin.subtitle': '选择访问身份，然后输入账号信息。',
@@ -3002,6 +2930,6 @@
             }
         });
     </script>
-    <script type="module" src="./monitoring/login-modal.js?v=1"></script>
+    <script type="module" src="./monitoring/login-modal.js?v=2"></script>
 </body>
 </html>
