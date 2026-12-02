@@ -66,6 +66,10 @@ Backup memakai kuota pembacaan Firestore dan disimpan ke perangkat melalui unduh
 
 Firestore Spark tidak menghapus data otomatis ketika kuota penuh. Data lama tetap ada, tetapi penulisan baru dapat gagal jika batas penyimpanan atau kuota tercapai. Untuk mengosongkan ruang, buat dan simpan backup terlebih dahulu, lalu hapus data yang memang tidak diperlukan secara permanen dari **Recycle Bin**; tindakan itu tidak dapat dibatalkan. Pantau **Firebase Console → Firestore → Usage**. Backup terkelola/PITR memerlukan billing.
 
+## Menambah armada
+
+Masuk sebagai Admin, buka **Data Armada & Supir → Tambah Armada**, lalu isi nomor polisi, jenis armada, data supir, kapasitas, odometer, serta tanggal berlaku KIR dan STNK. Unit baru disimpan ke Firestore dengan status **Standby Pool**. Nama supir harus sama persis dengan nama pada role akun Driver agar unit dapat terlihat oleh akun tersebut.
+
 ## Tujuan custom dan titik muat/bongkar
 
 Saat membuat DO, pilih tujuan utama dari daftar atau ketik alamat custom. Untuk alamat custom, tekan **Pilih titik tujuan di peta**, klik lokasi tujuan, lalu gunakan titik tersebut. Tambahkan titik tambahan sebanyak yang diperlukan dengan **Tambah Titik Muat** atau **Tambah Titik Bongkar**; isi alamat, pilih titiknya di peta, dan atur urutannya dengan tombol panah. Titik tambahan dilalui sebelum tujuan utama. Alamat custom tidak dikirim ke layanan geocoding; koordinat dipilih langsung oleh Admin pada peta.

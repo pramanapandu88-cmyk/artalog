@@ -572,7 +572,7 @@
                   <i class="fa-solid fa-truck-front w-4 text-center"></i>
                   <span>Data Armada & Supir</span>
                 </span>
-                <span class="px-2 py-0.5 text-[10px] font-mono font-bold rounded-full bg-navy-800 text-slate-300">5</span>
+                <span id="nav-badge-fleet" class="px-2 py-0.5 text-[10px] font-mono font-bold rounded-full bg-navy-800 text-slate-300">0</span>
               </button>
 
               <button onclick="window.app.switchTab('companies')" data-tab="companies" class="nav-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-navy-800 hover:text-white transition">
@@ -1044,10 +1044,13 @@
                 <h2 class="text-lg font-extrabold text-navy-900">Data Armada & Kesiapan Pengemudi ARTALOG</h2>
                 <p class="text-xs text-slate-500 mt-0.5">Monitoring kelayakan jalan (KIR & STNK), kapasitas tonase maksimal, dan penugasan supir.</p>
               </div>
-              <div class="flex items-center gap-2 text-xs">
-                <span class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">
-                  <i class="fa-solid fa-shield-check mr-1"></i> 100% Armada Lulus Uji KIR
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-3 py-1.5 rounded-xl bg-slate-50 text-slate-600 text-xs font-semibold border border-slate-200">
+                  Lengkapi data KIR & STNK setiap armada
                 </span>
+                <button type="button" onclick="window.app.openCreateFleetModal()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm transition">
+                  <i class="fa-solid fa-plus mr-1"></i>Tambah Armada
+                </button>
               </div>
             </div>
 
@@ -1398,6 +1401,81 @@
           <button type="submit" class="px-5 py-2.5 rounded-xl font-bold bg-sky-600 hover:bg-sky-700 text-white shadow-md shadow-sky-500/20 transition flex items-center gap-2">
             <i class="fa-solid fa-paper-plane"></i>
             <span>Terbitkan DO & Kirim ke Armada</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL: TAMBAH ARMADA                                                   -->
+  <!-- ======================================================================= -->
+  <div id="modal-create-fleet" class="fixed inset-0 z-50 hidden items-center justify-center overflow-y-auto bg-slate-900/75 p-4">
+    <div class="my-6 w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+      <div class="flex items-center justify-between bg-navy-900 px-6 py-4 text-white">
+        <div>
+          <h3 class="text-base font-extrabold">Tambah Armada</h3>
+          <p class="mt-0.5 text-xs text-slate-300">Data akan disimpan ke Firebase dan muncul di daftar armada.</p>
+        </div>
+        <button type="button" onclick="window.app.closeModal('modal-create-fleet')" class="rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white" aria-label="Tutup form tambah armada">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <form id="form-create-fleet" onsubmit="window.app.handleCreateFleet(event)" class="space-y-4 p-6 text-xs">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label for="fleet-create-nopol" class="mb-1 block font-bold text-slate-700">Nomor Polisi *</label>
+            <input id="fleet-create-nopol" name="nopol" type="text" required maxlength="20" placeholder="Contoh: B 1234 ART" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono uppercase focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+          <div>
+            <label for="fleet-create-type" class="mb-1 block font-bold text-slate-700">Jenis Armada *</label>
+            <input id="fleet-create-type" name="type" type="text" required maxlength="80" placeholder="Contoh: Wingbox / Tronton" class="w-full rounded-xl border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label for="fleet-create-driver" class="mb-1 block font-bold text-slate-700">Nama Supir *</label>
+            <input id="fleet-create-driver" name="driver" type="text" required maxlength="120" placeholder="Harus sama persis dengan nama role akun Driver" class="w-full rounded-xl border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+          <div>
+            <label for="fleet-create-phone" class="mb-1 block font-bold text-slate-700">No. HP / WhatsApp Supir *</label>
+            <input id="fleet-create-phone" name="phone" type="tel" required maxlength="30" placeholder="Contoh: 0812-3456-7890" class="w-full rounded-xl border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label for="fleet-create-capacity" class="mb-1 block font-bold text-slate-700">Kapasitas (Ton) *</label>
+            <input id="fleet-create-capacity" name="capacityTon" type="number" required min="0.1" max="35" step="0.1" placeholder="Contoh: 10" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+          <div>
+            <label for="fleet-create-odometer" class="mb-1 block font-bold text-slate-700">Odometer (km) *</label>
+            <input id="fleet-create-odometer" name="odometer" type="number" required min="0" step="1" value="0" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label for="fleet-create-kir" class="mb-1 block font-bold text-slate-700">Tanggal Berlaku KIR *</label>
+            <input id="fleet-create-kir" name="kirExpiry" type="date" required class="w-full rounded-xl border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+          <div>
+            <label for="fleet-create-stnk" class="mb-1 block font-bold text-slate-700">Tanggal Berlaku STNK *</label>
+            <input id="fleet-create-stnk" name="stnkExpiry" type="date" required class="w-full rounded-xl border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+        </div>
+
+        <p class="rounded-lg bg-blue-50 px-3 py-2 text-[11px] leading-relaxed text-blue-800">
+          Armada baru dibuat dengan status <strong>Standby Pool</strong>. Nama Supir harus cocok persis agar Driver dapat melihat unitnya.
+        </p>
+
+        <div class="flex justify-end gap-2 border-t border-slate-200 pt-3">
+          <button type="button" onclick="window.app.closeModal('modal-create-fleet')" class="rounded-xl px-4 py-2.5 font-semibold text-slate-600 transition hover:bg-slate-100">Batal</button>
+          <button type="submit" class="flex items-center gap-2 rounded-xl bg-sky-600 px-5 py-2.5 font-bold text-white shadow-md transition hover:bg-sky-700 disabled:cursor-wait disabled:opacity-60">
+            <i class="fa-solid fa-floppy-disk"></i>
+            <span>Simpan Armada</span>
           </button>
         </div>
       </form>
@@ -1857,7 +1935,7 @@
   <!-- ======================================================================= -->
   <script type="module">
     import { requireRole, signOutToLogin } from "./auth.js";
-    import { doc, setDoc, updateDoc, onSnapshot, collection, deleteDoc, deleteField, serverTimestamp, getDocs, Timestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { doc, setDoc, updateDoc, onSnapshot, collection, deleteDoc, deleteField, serverTimestamp, getDocs, Timestamp, runTransaction } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
     import { addClientCompany } from "./companies.js";
 
     const HUB_COORDS = [-6.449, 106.918]; // 6°26'56.4"S 106°55'04.8"E
@@ -2155,6 +2233,7 @@
             snapshot.forEach((docSnap) => remoteFleet.push({ ...docSnap.data(), id: docSnap.id }));
             remoteFleet.sort((a, b) => (a.id || "").localeCompare(b.id || ""));
             this.fleet = remoteFleet;
+            this.updateKPIs();
             this.renderFleetDirectory();
           },
           (error) => {
@@ -3431,6 +3510,8 @@
 
       renderFleetDirectory() {
         const grid = document.getElementById("fleet-directory-grid");
+        const countBadge = document.getElementById("nav-badge-fleet");
+        if (countBadge) countBadge.textContent = String(this.fleet.length);
         if (!grid) return;
         if (this.fleet.length === 0) {
           grid.innerHTML = '<p class="col-span-full py-8 text-center text-sm text-slate-400">Belum ada data armada.</p>';
@@ -3598,6 +3679,95 @@
         if (!modal) return;
         modal.classList.add("hidden");
         modal.classList.remove("flex");
+      }
+
+      openCreateFleetModal() {
+        document.getElementById("form-create-fleet").reset();
+        this.openModal("modal-create-fleet");
+      }
+
+      async handleCreateFleet(event) {
+        event.preventDefault();
+        if (!this.db || !this.user) {
+          this.showToast("Sesi Admin tidak tersedia. Masuk kembali lalu coba lagi.", "warning");
+          return;
+        }
+
+        const form = event.currentTarget;
+        const formData = new FormData(form);
+        const nopol = formData.get("nopol").toString().trim().toUpperCase().replace(/\s+/g, " ");
+        const normalizedNopol = nopol.replace(/[^A-Z0-9]/g, "");
+        const type = formData.get("type").toString().trim();
+        const driver = formData.get("driver").toString().trim();
+        const phone = formData.get("phone").toString().trim();
+        const kirExpiry = formData.get("kirExpiry").toString();
+        const stnkExpiry = formData.get("stnkExpiry").toString();
+        if (!normalizedNopol || !type || !driver || !phone || !kirExpiry || !stnkExpiry) {
+          this.showToast("Lengkapi semua data armada dengan benar.", "warning");
+          return;
+        }
+
+        const isDuplicate = this.fleet.some((vehicle) =>
+          vehicle.nopol?.toString().trim().toUpperCase().replace(/[^A-Z0-9]/g, "") === normalizedNopol
+        );
+        if (isDuplicate) {
+          this.showToast(`Nomor polisi ${nopol} sudah terdaftar.`, "warning");
+          return;
+        }
+
+        const capacityTon = Number(formData.get("capacityTon"));
+        const odometer = Number(formData.get("odometer"));
+        if (!Number.isFinite(capacityTon) || capacityTon <= 0 || !Number.isInteger(odometer) || odometer < 0) {
+          this.showToast("Periksa kembali kapasitas dan angka odometer armada.", "warning");
+          return;
+        }
+
+        const fleetRecord = {
+          nopol,
+          type,
+          driver,
+          phone,
+          capacityTon,
+          kirExpiry,
+          stnkExpiry,
+          odometer,
+          status: "Standby Pool",
+          lat: null,
+          lng: null,
+          speed: 0,
+          heading: null,
+          lastUpdated: null
+        };
+        const fleetRef = doc(
+          this.db,
+          "artifacts",
+          this.appId,
+          "public",
+          "data",
+          "artalog_fleet",
+          normalizedNopol
+        );
+        const submitButton = form.querySelector('button[type="submit"]');
+        submitButton.disabled = true;
+
+        try {
+          await runTransaction(this.db, async (transaction) => {
+            const existing = await transaction.get(fleetRef);
+            if (existing.exists()) throw new Error("FLEET_ALREADY_EXISTS");
+            transaction.set(fleetRef, fleetRecord);
+          });
+          form.reset();
+          this.closeModal("modal-create-fleet");
+          this.showToast(`Armada ${nopol} berhasil ditambahkan ke Firebase.`, "success");
+        } catch (error) {
+          console.error("Gagal menambahkan armada ke Firestore:", error);
+          const message = error.message === "FLEET_ALREADY_EXISTS"
+            ? `Nomor polisi ${nopol} sudah terdaftar.`
+            : `Armada gagal disimpan ke Firebase (${error.code || "periksa koneksi dan Firestore Rules"}).`;
+          this.showToast(message, "warning");
+        } finally {
+          submitButton.disabled = false;
+        }
       }
 
       openCompanyModal() {
