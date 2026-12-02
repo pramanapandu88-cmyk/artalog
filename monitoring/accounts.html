@@ -119,9 +119,9 @@ npm --prefix functions run set-role -- UID_KLIEN client "NAMA PERUSAHAAN"</code>
 
       addCompanyButton.disabled = true;
       try {
-        await addClientCompany(adminDb, name);
+        const company = await addClientCompany(adminDb, name);
         companyNameInput.value = "";
-        showStatus(`Perusahaan ${name} berhasil ditambahkan.`, "success");
+        showStatus(`Perusahaan ${name} tersimpan di Firestore: ${company.collectionPath}/${company.id}.`, "success");
       } catch (error) {
         console.error("Penambahan perusahaan gagal:", error);
         const messages = {

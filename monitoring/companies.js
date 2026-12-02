@@ -32,5 +32,5 @@ export async function addClientCompany(db, name) {
     });
   });
 
-  return { id: companyRef.id, name: trimmedName };
+  return { id: companyRef.id, name: trimmedName, collectionPath: COMPANIES_PATH };
 }
