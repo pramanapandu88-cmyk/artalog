@@ -501,9 +501,14 @@
           </div>
           <div data-language-picker class="fleet-language-dark"></div>
 
-          <button type="button" onclick="window.app.openAccountModal()" class="inline-flex items-center gap-2 px-3 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-200 border border-navy-700 transition text-xs font-bold" title="Buat akun Driver atau Klien">
+          <button type="button" onclick="window.app.openAccountModal()" class="inline-flex items-center gap-2 px-3 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-200 border border-navy-700 transition text-xs font-bold" title="Panduan akun Driver atau Klien">
             <i class="fa-solid fa-users-gear text-blue-400"></i>
             <span class="hidden md:inline">Buat Akun</span>
+          </button>
+
+          <button type="button" onclick="void window.app.downloadBackup()" class="inline-flex items-center gap-2 px-3 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-200 border border-navy-700 transition text-xs font-bold" title="Unduh backup Firestore" aria-label="Unduh backup Firestore">
+            <i class="fa-solid fa-database text-emerald-400"></i>
+            <span class="hidden md:inline">Backup Data</span>
           </button>
 
           <button onclick="window.app.signOut()" class="p-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-200 border border-navy-700 transition" title="Keluar akun">
@@ -1099,8 +1104,8 @@
                   <h2 id="company-monitor-title" class="text-lg font-extrabold text-navy-900">—</h2>
                 </div>
               </div>
-              <button type="button" onclick="window.app.openAccountModal('client')" class="inline-flex items-center gap-2 rounded-xl bg-navy-900 px-4 py-2.5 text-xs font-extrabold text-white hover:bg-navy-800">
-                <i class="fa-solid fa-user-plus text-sky-300"></i> Buat Akun Klien
+              <button type="button" onclick="window.app.openAccountModal()" class="inline-flex items-center gap-2 rounded-xl bg-navy-900 px-4 py-2.5 text-xs font-extrabold text-white hover:bg-navy-800">
+                <i class="fa-solid fa-user-plus text-sky-300"></i> Panduan Akun Klien
               </button>
             </div>
             <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -1204,53 +1209,46 @@
     </div>
   </div>
 
-  <!-- DASHBOARD ACCOUNT CREATION -->
+  <!-- SPARK ACCOUNT PROVISIONING GUIDE -->
   <div id="modal-managed-account" class="fixed inset-0 z-[70] hidden items-center justify-center overflow-y-auto bg-slate-900/70 p-4 backdrop-blur-sm">
     <section class="my-8 w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
       <header class="flex items-center justify-between bg-navy-900 px-5 py-4 text-white">
         <div>
-          <h2 class="text-base font-extrabold">Buat Akun Pengguna</h2>
-          <p class="mt-0.5 text-[11px] text-slate-300">Buat akun Driver atau Klien langsung dari Dashboard Admin.</p>
+          <h2 class="text-base font-extrabold">Pembuatan Akun di Firebase Spark</h2>
+          <p class="mt-0.5 text-[11px] text-slate-300">Akun dan role dibuat melalui langkah tepercaya tanpa Cloud Functions.</p>
         </div>
-        <button type="button" onclick="window.app.closeManagedAccountModal()" class="rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white" aria-label="Tutup form akun"><i class="fa-solid fa-xmark"></i></button>
+        <button type="button" onclick="window.app.closeManagedAccountModal()" class="rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white" aria-label="Tutup panduan akun"><i class="fa-solid fa-xmark"></i></button>
       </header>
-      <form id="managed-account-form" class="space-y-4 p-5">
-        <div class="rounded-xl border border-sky-100 bg-sky-50 p-3 text-xs leading-relaxed text-sky-900">
-          <strong>Langkah mudah:</strong> pilih role, isi email dan password awal (minimal 12 karakter), lalu isi nama Driver atau pilih perusahaan untuk Klien.
-        </div>
-        <div>
-          <label for="managed-account-role" class="mb-1.5 block text-xs font-bold text-slate-700">1. Jenis akun</label>
-          <select id="managed-account-role" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
-            <option value="driver">Driver</option>
-            <option value="client">Klien perusahaan</option>
-          </select>
-        </div>
-        <div>
-          <label for="managed-account-email" class="mb-1.5 block text-xs font-bold text-slate-700">2. Email untuk login</label>
-          <input id="managed-account-email" type="email" required maxlength="254" autocomplete="off" placeholder="nama@email.com" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
-        </div>
-        <div id="managed-driver-field">
-          <label for="managed-driver-name" class="mb-1.5 block text-xs font-bold text-slate-700">3. Nama Driver (harus sama dengan data pengiriman)</label>
-          <input id="managed-driver-name" type="text" maxlength="120" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
-        </div>
-        <div id="managed-client-field" class="hidden">
-          <label for="managed-client-company" class="mb-1.5 block text-xs font-bold text-slate-700">3. Perusahaan Klien</label>
-          <select id="managed-client-company" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
-            <option value="">Pilih perusahaan yang boleh diakses</option>
-          </select>
-          <p class="mt-1 text-[11px] text-slate-500">Jika belum terdaftar, tutup form ini lalu tambahkan di menu Perusahaan.</p>
-        </div>
-        <div>
-          <label for="managed-account-password" class="mb-1.5 block text-xs font-bold text-slate-700">4. Password awal (minimal 12 karakter)</label>
-          <input id="managed-account-password" type="password" required minlength="12" autocomplete="new-password" placeholder="Buat password sementara" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
-          <p class="mt-1 text-[11px] text-slate-500">Sampaikan email dan password awal secara aman kepada pengguna.</p>
-        </div>
-        <p id="managed-account-status" class="min-h-5 text-xs" role="status" aria-live="polite"></p>
-        <div class="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+      <div class="space-y-4 p-5 text-xs leading-relaxed text-slate-700">
+        <p>Firebase Spark tidak menyediakan Cloud Functions untuk membuat akun dengan hak Admin. Buat akun terlebih dahulu di <strong>Firebase Console → Authentication → Users → Add user</strong>, lalu salin UID-nya.</p>
+        <p>Gunakan halaman panduan untuk perintah PowerShell yang menetapkan role melalui Firebase Admin SDK di komputer tepercaya. Jangan pernah menaruh service-account key di halaman web atau repository.</p>
+        <div class="flex justify-end border-t border-slate-100 pt-4">
           <button type="button" onclick="window.app.closeManagedAccountModal()" class="rounded-lg border border-slate-300 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50">Tutup</button>
-          <button id="managed-account-submit" type="submit" class="rounded-lg bg-sky-600 px-5 py-2.5 text-xs font-extrabold text-white hover:bg-sky-700 disabled:cursor-wait disabled:opacity-60">Buat Akun</button>
+          <a id="managed-accounts-guide-link" href="./accounts.html" class="ml-2 rounded-lg bg-sky-600 px-4 py-2.5 text-xs font-extrabold text-white hover:bg-sky-700">Buka panduan lengkap</a>
         </div>
-      </form>
+      </div>
+    </section>
+  </div>
+
+  <div id="modal-monthly-backup" class="fixed inset-0 z-[90] hidden items-center justify-center overflow-y-auto bg-slate-900/70 p-4 backdrop-blur-sm">
+    <section class="my-8 w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+      <header class="flex items-center justify-between bg-navy-900 px-5 py-4 text-white">
+        <div>
+          <h2 class="text-base font-extrabold">Backup data bulanan</h2>
+          <p class="mt-0.5 text-[11px] text-slate-300">Pengingat ini tampil saat Admin membuka dashboard setiap bulan.</p>
+        </div>
+        <button type="button" onclick="window.app.closeModal('modal-monthly-backup')" class="rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white" aria-label="Tutup pengingat backup"><i class="fa-solid fa-xmark"></i></button>
+      </header>
+      <div class="space-y-3 p-5 text-xs leading-relaxed text-slate-700">
+        <p>Unduh salinan JSON seluruh koleksi Firestore ARTALOG: pengiriman (termasuk Recycle Bin dan e-POD), armada, peringatan, dan perusahaan.</p>
+        <p class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-900">Backup berisi data pelanggan, lokasi, foto, dan tanda tangan. Simpan file dengan aman. Akun Firebase Authentication dan password tidak termasuk.</p>
+        <p class="text-slate-500">Backup dibuat hanya saat tombol ditekan, menggunakan kuota pembacaan Firestore, dan diunduh ke perangkat ini. Browser tidak menjalankan backup saat dashboard tertutup.</p>
+        <p id="monthly-backup-status" class="min-h-5 text-xs" role="status" aria-live="polite"></p>
+        <div class="flex justify-end gap-2 border-t border-slate-100 pt-4">
+          <button type="button" onclick="window.app.closeModal('modal-monthly-backup')" class="rounded-lg border border-slate-300 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50">Ingatkan nanti</button>
+          <button type="button" data-backup-download onclick="void window.app.downloadBackup()" class="rounded-lg bg-emerald-700 px-4 py-2.5 text-xs font-extrabold text-white hover:bg-emerald-800 disabled:cursor-wait disabled:opacity-60">Unduh backup JSON</button>
+        </div>
+      </div>
     </section>
   </div>
 
@@ -1881,10 +1879,30 @@
   <!-- ======================================================================= -->
   <script type="module">
     import { requireRole, signOutToLogin } from "./auth.js";
-    import { doc, setDoc, updateDoc, onSnapshot, collection, deleteDoc, deleteField, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-    import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js";
+    import { doc, setDoc, updateDoc, onSnapshot, collection, deleteDoc, deleteField, serverTimestamp, getDocs, Timestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { addClientCompany } from "./companies.js";
 
     const HUB_COORDS = [-6.449, 106.918]; // 6°26'56.4"S 106°55'04.8"E
+    const BACKUP_COLLECTIONS = ["artalog_shipments", "artalog_fleet", "artalog_alerts", "artalog_client_companies"];
+    const BACKUP_REMINDER_KEY = "artalog_firestore_backup_last_month";
+
+    function serializeFirestoreValue(value) {
+      if (value instanceof Timestamp) {
+        return {
+          __firestoreType: "timestamp",
+          seconds: value.seconds,
+          nanoseconds: value.nanoseconds
+        };
+      }
+      if (Array.isArray(value)) return value.map(serializeFirestoreValue);
+      if (value && typeof value === "object") {
+        return Object.fromEntries(Object.entries(value).map(([key, nestedValue]) => [
+          key,
+          serializeFirestoreValue(nestedValue)
+        ]));
+      }
+      return value;
+    }
 
     const DESTINATION_PRESETS = {
       cikarang: { label: "Kawasan Industri Jababeka / Cikarang, Bekasi", coords: [-6.2912, 107.1528] },
@@ -2045,14 +2063,14 @@
         this.db = null;
         this.auth = null;
         this.user = null;
-        this.createManagedAccount = null;
-        this.createClientCompany = null;
+        this.backupInProgress = false;
         this.appId = "artalog-ops-v1";
       }
 
       async init() {
         await this.initFirebase();
         if (!this.user) return;
+        this.maybePromptMonthlyBackup();
         document.getElementById("display-app-id").textContent = this.appId;
         this.startClock();
         this.initMap();
@@ -2070,9 +2088,6 @@
           this.auth = context.auth;
           this.db = context.db;
           this.user = context.user;
-          const functions = getFunctions(context.app, "asia-southeast2");
-          this.createManagedAccount = httpsCallable(functions, "createManagedAccount");
-          this.createClientCompany = httpsCallable(functions, "createClientCompany");
 
           this.updateCloudBadge("TERHUBUNG", "emerald");
           this.subscribeToFirestore();
@@ -2246,27 +2261,11 @@
         });
         select.value = this.clientCompanies.includes(selectedName) ? selectedName : "";
 
-        const accountCompanySelect = document.getElementById("managed-client-company");
-        if (accountCompanySelect) {
-          const selectedCompany = accountCompanySelect.value;
-          accountCompanySelect.replaceChildren(new Option(
-            this.clientCompanies.length ? "Pilih perusahaan yang boleh diakses" : "Tambahkan perusahaan terlebih dahulu",
-            ""
-          ));
-          this.clientCompanies.forEach((name) => accountCompanySelect.add(new Option(name, name)));
-          accountCompanySelect.value = this.clientCompanies.includes(selectedCompany) ? selectedCompany : "";
-        }
       }
 
       bindDashboardForms() {
         document.getElementById("company-create-form").addEventListener("submit", (event) => {
           void this.handleCreateCompany(event);
-        });
-        document.getElementById("managed-account-form").addEventListener("submit", (event) => {
-          void this.handleCreateManagedAccount(event);
-        });
-        document.getElementById("managed-account-role").addEventListener("change", () => {
-          this.updateManagedAccountFields();
         });
       }
 
@@ -2535,33 +2534,24 @@
           status.textContent = "Perusahaan tersebut sudah ada di daftar.";
           return;
         }
-        if (!this.createClientCompany) {
-          status.className = "mt-2 min-h-4 text-xs text-red-700";
-          status.textContent = "Fitur ini belum siap. Pastikan Cloud Functions sudah di-deploy.";
-          return;
-        }
-
         submit.disabled = true;
         status.className = "mt-2 min-h-4 text-xs text-slate-500";
         status.textContent = "Menyimpan perusahaan...";
         try {
-          await this.createClientCompany({ name });
+          await addClientCompany(this.db, name);
           input.value = "";
           status.className = "mt-2 min-h-4 text-xs font-semibold text-emerald-700";
           status.textContent = `Perusahaan ${name} berhasil ditambahkan.`;
         } catch (error) {
           console.error("Penambahan perusahaan gagal:", error);
           const messages = {
-            "functions/already-exists": "Perusahaan tersebut sudah terdaftar.",
-            "functions/invalid-argument": error.message,
-            "functions/permission-denied": "Hanya Admin yang dapat menambahkan perusahaan.",
-            "functions/unauthenticated": "Sesi login berakhir. Silakan masuk kembali sebagai Admin.",
-            "functions/not-found": "Fungsi belum di-deploy. Deploy createClientCompany ke region asia-southeast2.",
-            "functions/unavailable": "Layanan Firebase sedang tidak tersedia. Periksa koneksi lalu coba lagi.",
-            "functions/internal": "Server gagal menyimpan perusahaan. Periksa log Cloud Functions di Firebase Console."
+            "already-exists": "Perusahaan tersebut sudah terdaftar.",
+            "invalid-argument": error.message,
+            "permission-denied": "Hanya Admin yang dapat menambahkan perusahaan.",
+            "unauthenticated": "Sesi login berakhir. Silakan masuk kembali sebagai Admin."
           };
           status.className = "mt-2 min-h-4 text-xs text-red-700";
-          status.textContent = messages[error.code] || "Perusahaan gagal ditambahkan. Periksa deployment dan log Cloud Functions.";
+          status.textContent = messages[error.code] || "Perusahaan gagal ditambahkan. Periksa koneksi Firebase dan Firestore Rules.";
         } finally {
           submit.disabled = false;
         }
@@ -2753,21 +2743,7 @@
         });
       }
 
-      updateManagedAccountFields() {
-        const isClient = document.getElementById("managed-account-role").value === "client";
-        document.getElementById("managed-driver-field").classList.toggle("hidden", isClient);
-        document.getElementById("managed-client-field").classList.toggle("hidden", !isClient);
-        document.getElementById("managed-driver-name").required = !isClient;
-        document.getElementById("managed-client-company").required = isClient;
-      }
-
-      openAccountModal(role = "driver") {
-        const roleInput = document.getElementById("managed-account-role");
-        if (role === "driver" || role === "client") roleInput.value = role;
-        this.updateManagedAccountFields();
-        const status = document.getElementById("managed-account-status");
-        status.textContent = this.createManagedAccount ? "" : "Fitur akun belum tersedia. Pastikan createManagedAccount sudah di-deploy ke asia-southeast2.";
-        status.className = this.createManagedAccount ? "min-h-5 text-xs" : "min-h-5 text-xs text-red-700";
+      openAccountModal() {
         this.openModal("modal-managed-account");
       }
 
@@ -2775,55 +2751,85 @@
         this.closeModal("modal-managed-account");
       }
 
-      async handleCreateManagedAccount(event) {
-        event.preventDefault();
-        const form = document.getElementById("managed-account-form");
-        const submit = document.getElementById("managed-account-submit");
-        const status = document.getElementById("managed-account-status");
-        const role = document.getElementById("managed-account-role").value;
-        const scopeName = role === "client"
-          ? document.getElementById("managed-client-company").value
-          : document.getElementById("managed-driver-name").value.trim();
-        if (!this.createManagedAccount) {
-          status.className = "min-h-5 text-xs text-red-700";
-          status.textContent = "Fitur akun belum tersedia. Pastikan Cloud Functions sudah di-deploy.";
-          return;
-        }
-        if (!scopeName) {
-          status.className = "min-h-5 text-xs text-red-700";
-          status.textContent = role === "client" ? "Pilih perusahaan Klien terlebih dahulu." : "Isi nama Driver sesuai data pengiriman.";
-          return;
-        }
-
-        submit.disabled = true;
-        status.className = "min-h-5 text-xs text-slate-500";
-        status.textContent = "Membuat akun, mohon tunggu...";
+      maybePromptMonthlyBackup() {
+        const now = new Date();
+        const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+        let lastBackupMonth = "";
         try {
-          const result = await this.createManagedAccount({
-            email: document.getElementById("managed-account-email").value.trim(),
-            password: document.getElementById("managed-account-password").value,
-            role,
-            scopeName
-          });
-          form.reset();
-          this.updateManagedAccountFields();
-          status.className = "min-h-5 text-xs font-semibold text-emerald-700";
-          status.textContent = `Akun ${result.data.email} berhasil dibuat sebagai ${role === "driver" ? "Driver" : "Klien"}. Berikan email dan password awal secara aman.`;
+          lastBackupMonth = localStorage.getItem(BACKUP_REMINDER_KEY) || "";
         } catch (error) {
-          console.error("Pembuatan akun dari dashboard gagal:", error);
-          const messages = {
-            "functions/already-exists": "Email ini sudah digunakan. Gunakan email lain.",
-            "functions/invalid-argument": error.message,
-            "functions/permission-denied": "Hanya Admin yang dapat membuat akun.",
-            "functions/unauthenticated": "Sesi login berakhir. Silakan masuk kembali sebagai Admin.",
-            "functions/not-found": "Fungsi pembuatan akun belum di-deploy ke region asia-southeast2.",
-            "functions/unavailable": "Layanan Firebase sedang tidak tersedia. Periksa koneksi lalu coba lagi.",
-            "functions/internal": "Server gagal membuat akun. Pastikan billing Firebase aktif dan periksa log Cloud Functions."
+          console.error("Status pengingat backup tidak dapat dibaca:", error);
+        }
+        if (lastBackupMonth !== monthKey) this.openModal("modal-monthly-backup");
+      }
+
+      async downloadBackup() {
+        if (!this.db || !this.user) {
+          this.showToast("Sesi Admin tidak tersedia untuk membuat backup.", "warning");
+          return;
+        }
+        if (this.backupInProgress) return;
+
+        this.backupInProgress = true;
+        const downloadButtons = document.querySelectorAll("[data-backup-download]");
+        downloadButtons.forEach((button) => { button.disabled = true; });
+        const status = document.getElementById("monthly-backup-status");
+        if (status) status.textContent = "Mengumpulkan data Firestore...";
+
+        try {
+          const collectionEntries = await Promise.all(BACKUP_COLLECTIONS.map(async (collectionName) => {
+            const snapshot = await getDocs(collection(this.db, "artifacts", this.appId, "public", "data", collectionName));
+            const records = snapshot.docs.map((documentSnapshot) => ({
+              id: documentSnapshot.id,
+              data: serializeFirestoreValue(documentSnapshot.data())
+            }));
+            return [collectionName, records];
+          }));
+
+          const exportedAt = new Date();
+          const backup = {
+            format: "artalog-firestore-backup",
+            schemaVersion: 1,
+            projectId: "artalog-33305",
+            appId: this.appId,
+            exportedAt: exportedAt.toISOString(),
+            collections: Object.fromEntries(collectionEntries)
           };
-          status.className = "min-h-5 text-xs text-red-700";
-          status.textContent = messages[error.code] || "Akun gagal dibuat. Periksa Cloud Functions dan koneksi Firebase.";
+          const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json;charset=utf-8" });
+          const downloadUrl = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = downloadUrl;
+          link.download = `artalog-backup-${exportedAt.toISOString().replace(/[:.]/g, "-")}.json`;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 60000);
+
+          const monthKey = `${exportedAt.getFullYear()}-${String(exportedAt.getMonth() + 1).padStart(2, "0")}`;
+          let reminderSaved = true;
+          try {
+            localStorage.setItem(BACKUP_REMINDER_KEY, monthKey);
+          } catch (error) {
+            reminderSaved = false;
+            console.error("Status pengingat backup tidak dapat disimpan:", error);
+          }
+
+          if (status) status.textContent = "Unduhan backup dimulai.";
+          this.closeModal("modal-monthly-backup");
+          this.showToast(
+            reminderSaved
+              ? "Backup JSON dibuat dan unduhan dimulai. Simpan file dengan aman."
+              : "Unduhan backup dimulai, tetapi pengingat bulanan tidak tersimpan di browser ini.",
+            reminderSaved ? "success" : "warning"
+          );
+        } catch (error) {
+          console.error("Pembuatan backup Firestore gagal:", error);
+          const message = "Backup gagal dibuat. Periksa koneksi, akses Admin, dan kuota Firestore.";
+          if (status) status.textContent = message;
+          this.showToast(message, "warning");
         } finally {
-          submit.disabled = false;
+          this.backupInProgress = false;
+          downloadButtons.forEach((button) => { button.disabled = false; });
         }
       }
 

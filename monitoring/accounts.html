@@ -24,21 +24,20 @@
     h1{margin:8px 0;color:#10243e;font-size:30px;letter-spacing:-.04em}
     .intro,.notice{font-size:12px;line-height:1.65;color:#64758a}
     .notice{margin:20px 0;padding:13px 15px;border:1px solid #bfdbfe;border-radius:11px;background:#eff8ff;color:#164e78;font-size:12px;line-height:1.65}
-    .account-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
     .field{display:flex;flex-direction:column;gap:6px}
     .field label{color:#40536a;font-size:12px;font-weight:700}
     .field input,.field select{width:100%;height:42px;padding:0 11px;border:1px solid #cbd6e2;border-radius:9px;background:#fff;color:#14243a;font:inherit;font-size:13px}
     .field input:focus,.field select:focus{outline:2px solid #0284c7;outline-offset:1px}
-    .field.full{grid-column:1/-1}
-    .account-form button{min-height:44px;border:0;border-radius:9px;background:#0f4c81;color:#fff;font-size:13px;font-weight:800;cursor:pointer}
-    .account-form button:disabled{opacity:.6;cursor:wait}
     .company-add-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}
-    .company-add-row button{padding:0 14px}
+    .company-add-row button{min-height:42px;padding:0 14px;border:0;border-radius:9px;background:#0f4c81;color:#fff;font-size:12px;font-weight:800;cursor:pointer}
+    .company-add-row button:disabled{opacity:.6;cursor:wait}
+    .steps{padding-left:20px;color:#40536a;font-size:12px;line-height:1.75}
+    .steps li{margin:8px 0}
+    pre{overflow:auto;padding:14px;border-radius:10px;background:#10243e;color:#eff6ff;font-size:11px;line-height:1.6;white-space:pre-wrap}
     #account-status{min-height:20px;margin-top:12px;color:#52647a;font-size:12px;line-height:1.6}
     #account-status.error{color:#b4232a}
     #account-status.success{color:#157347}
     .small{margin-top:18px;color:#64758a;font-size:11px;line-height:1.6}
-    @media(max-width:560px){.account-form{grid-template-columns:1fr}.field.full{grid-column:auto}}
     .small{color:#64758a;font-size:11px;line-height:1.6}
     @media(max-width:560px){.panel{padding:18px}h1{font-size:25px}}
   </style>
@@ -58,89 +57,48 @@
     </header>
     <main>
       <section class="panel">
-        <span class="eyebrow">MANAJEMEN AKSES</span>
-        <h1>Buat akun pengguna</h1>
-        <p class="intro">Admin dapat membuat akun Driver, Klien, atau Admin. Role akses ditetapkan oleh server dan tidak bisa dipilih atau diubah oleh pengguna biasa.</p>
-        <div class="notice"><strong>Cloud Functions diperlukan.</strong> Deploy fungsi pembuatan akun ke Firebase Blaze sebelum menggunakan formulir ini. Paket Blaze memakai sistem pay-as-you-go dan biaya layanan dapat berlaku. Jangan masukkan service-account key ke halaman web.</div>
-        <form id="account-form" class="account-form">
-          <div class="field">
-            <label for="account-email">Email akun</label>
-            <input id="account-email" name="email" type="email" autocomplete="off" required maxlength="254">
+        <span class="eyebrow">MANAJEMEN AKSES · FIREBASE SPARK</span>
+        <h1>Siapkan akun pengguna</h1>
+        <p class="intro">Akun dibuat di Firebase Console. Role diberikan dari komputer tepercaya menggunakan Firebase Admin SDK; browser tidak menyimpan service-account key dan tidak bisa mengubah role.</p>
+        <div class="notice"><strong>Tidak perlu Cloud Functions atau upgrade Blaze.</strong> Firebase Authentication dan Firestore tetap memakai batas pemakaian gratis Spark. Periksa kuota Spark proyek secara berkala.</div>
+        <ol class="steps">
+          <li>Di Firebase Console proyek <strong>artalog-33305</strong>, buka <strong>Authentication → Users → Add user</strong>. Buat akun Email/Password dengan password awal minimal 12 karakter, lalu salin UID-nya.</li>
+          <li>Untuk akun Klien, pastikan nama perusahaan sudah terdaftar di Fleet Command dan gunakan ejaan yang sama persis. Nama Driver juga harus sama dengan data pengiriman.</li>
+          <li>Di komputer tepercaya, dari root repository jalankan PowerShell berikut. Ganti path service-account dan nilai UID/nama. Service account harus memiliki izin <strong>Firebase Authentication Admin</strong>; jangan unggah atau commit key tersebut.</li>
+        </ol>
+        <pre><code>Set-Location .\monitoring
+npm --prefix functions ci
+$env:FIREBASE_PROJECT_ID = "artalog-33305"
+$env:GOOGLE_APPLICATION_CREDENTIALS = "C:\path\aman\service-account.json"
+
+# Driver
+npm --prefix functions run set-role -- UID_DRIVER driver "NAMA DRIVER"
+
+# Klien
+npm --prefix functions run set-role -- UID_KLIEN client "NAMA PERUSAHAAN"</code></pre>
+        <p class="small">Untuk Admin pertama gunakan skrip <code>grant-admin</code> seperti pada panduan. Setelah role diberikan, pengguna perlu masuk kembali agar token akses terbaru dimuat. Berikan kredensial awal melalui jalur aman.</p>
+        <div class="field" style="margin-top:22px">
+          <label for="new-company-name">Tambahkan perusahaan yang dapat dipilih untuk akun Klien</label>
+          <div class="company-add-row">
+            <input id="new-company-name" type="text" maxlength="120" placeholder="Nama perusahaan baru">
+            <button id="add-company" type="button">Tambah perusahaan</button>
           </div>
-          <div class="field">
-            <label for="account-role">Role akun</label>
-            <select id="account-role" name="role" required>
-              <option value="driver">Driver</option>
-              <option value="client">Klien</option>
-              <option value="admin">Admin</option>
-            </select>
-          </div>
-          <div id="driver-scope-field" class="field full">
-            <label for="account-scope">Nama Driver sesuai data pengiriman</label>
-            <input id="account-scope" name="scopeName" type="text" maxlength="120" required>
-          </div>
-          <div id="client-company-field" class="field full" hidden>
-            <label for="account-company">Perusahaan yang boleh diakses akun ini</label>
-            <select id="account-company" name="companyName" required>
-              <option value="">Pilih perusahaan</option>
-            </select>
-            <p class="small">Akun Klien hanya dapat melihat pengiriman perusahaan yang dipilih. Jika daftar kosong, tambahkan nama perusahaan baru di bawah.</p>
-            <div class="company-add-row">
-              <input id="new-company-name" type="text" maxlength="120" placeholder="Tambah nama perusahaan baru">
-              <button id="add-company" type="button">Tambah</button>
-            </div>
-          </div>
-          <div class="field full">
-            <label for="account-password">Password awal (minimal 12 karakter)</label>
-            <input id="account-password" name="password" type="password" autocomplete="new-password" minlength="12" required>
-          </div>
-          <div class="field full">
-            <button id="create-account" type="submit">Buat akun</button>
-          </div>
-        </form>
+          <p id="company-list" class="small">Memuat daftar perusahaan…</p>
+        </div>
         <div id="account-status" role="status" aria-live="polite"></div>
-        <p class="small">Berikan email dan password awal secara aman kepada pengguna. Pengguna dapat mengatur password baru melalui tautan reset di halaman login. Akun Admin pertama tetap perlu diberi role satu kali melalui skrip <code>grant-admin</code> tepercaya sebelum admin dapat memakai halaman ini.</p>
       </section>
     </main>
   </div>
   <script type="module">
     import { requireRole, signOutToLogin } from "./auth.js";
     import { collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-    import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js";
+    import { addClientCompany } from "./companies.js";
 
-    const form = document.getElementById("account-form");
-    const roleInput = document.getElementById("account-role");
-    const driverScopeField = document.getElementById("driver-scope-field");
-    const clientCompanyField = document.getElementById("client-company-field");
-    const scopeInput = document.getElementById("account-scope");
-    const companySelect = document.getElementById("account-company");
     const companyNameInput = document.getElementById("new-company-name");
     const addCompanyButton = document.getElementById("add-company");
-    const submitButton = document.getElementById("create-account");
     const status = document.getElementById("account-status");
-    let createAccount;
-    let createCompany;
     let adminDb;
     let companyNames = [];
-
-    function updateScopeField() {
-      const isDriver = roleInput.value === "driver";
-      const isClient = roleInput.value === "client";
-      driverScopeField.hidden = !isDriver;
-      clientCompanyField.hidden = !isClient;
-      scopeInput.required = isDriver;
-      companySelect.required = isClient;
-    }
-
-    function renderCompanyOptions() {
-      const selectedName = companySelect.value;
-      companySelect.replaceChildren(new Option("Pilih perusahaan", ""));
-      companyNames.forEach((name) => {
-        const option = new Option(name, name);
-        companySelect.append(option);
-      });
-      companySelect.value = companyNames.includes(selectedName) ? selectedName : "";
-    }
 
     async function addCompany() {
       const name = companyNameInput.value.trim();
@@ -149,36 +107,30 @@
         return;
       }
 
-      const existingName = companyNames.find((company) => company.toLowerCase() === name.toLowerCase());
-      if (existingName) {
-        companySelect.value = existingName;
-        showStatus("Perusahaan sudah terdaftar dan telah dipilih.", "success");
+      if (companyNames.some((company) => company.toLocaleLowerCase("id-ID") === name.toLocaleLowerCase("id-ID"))) {
+        showStatus("Perusahaan tersebut sudah terdaftar.", "error");
         return;
       }
+
       if (!adminDb) {
         showStatus("Koneksi admin ke Firebase belum siap.", "error");
-        return;
-      }
-      if (!createCompany) {
-        showStatus("Fungsi tambah perusahaan belum tersedia. Pastikan createClientCompany sudah di-deploy.", "error");
         return;
       }
 
       addCompanyButton.disabled = true;
       try {
-        await createCompany({ name });
+        await addClientCompany(adminDb, name);
         companyNameInput.value = "";
-        showStatus(`Perusahaan ${name} ditambahkan ke pilihan akun dan pengiriman.`, "success");
+        showStatus(`Perusahaan ${name} berhasil ditambahkan.`, "success");
       } catch (error) {
         console.error("Penambahan perusahaan gagal:", error);
         const messages = {
-          "functions/already-exists": "Perusahaan tersebut sudah terdaftar.",
-          "functions/invalid-argument": error.message,
-          "functions/permission-denied": "Hanya Admin yang dapat menambahkan perusahaan.",
-          "functions/not-found": "Fungsi createClientCompany belum di-deploy ke asia-southeast2.",
-          "functions/internal": "Server gagal menyimpan perusahaan. Periksa log Cloud Functions di Firebase Console."
+          "already-exists": "Perusahaan tersebut sudah terdaftar.",
+          "invalid-argument": error.message,
+          "permission-denied": "Hanya Admin yang dapat menambahkan perusahaan.",
+          "unauthenticated": "Sesi login berakhir. Silakan masuk kembali sebagai Admin."
         };
-        showStatus(messages[error.code] || "Perusahaan gagal ditambahkan. Periksa Cloud Functions dan koneksi Firebase.", "error");
+        showStatus(messages[error.code] || "Perusahaan gagal ditambahkan. Periksa Firestore Rules dan koneksi Firebase.", "error");
       } finally {
         addCompanyButton.disabled = false;
       }
@@ -189,17 +141,12 @@
       status.className = type;
     }
 
-    roleInput.addEventListener("change", updateScopeField);
     addCompanyButton.addEventListener("click", addCompany);
-    updateScopeField();
 
     try {
       const context = await requireRole("admin");
       if (!context) throw new Error("Sesi admin tidak ditemukan.");
       adminDb = context.db;
-      const functions = getFunctions(context.app, "asia-southeast2");
-      createAccount = httpsCallable(functions, "createManagedAccount");
-      createCompany = httpsCallable(functions, "createClientCompany");
       onSnapshot(
         collection(adminDb, "artifacts", "artalog-ops-v1", "public", "data", "artalog_client_companies"),
         (snapshot) => {
@@ -209,7 +156,9 @@
             .filter((name) => typeof name === "string" && name.trim())
             .map((name) => name.trim()))]
             .sort((a, b) => a.localeCompare(b, "id"));
-          renderCompanyOptions();
+          document.getElementById("company-list").textContent = companyNames.length
+            ? `Perusahaan terdaftar: ${companyNames.join(", ")}`
+            : "Belum ada perusahaan terdaftar.";
         },
         (error) => {
           console.error("Daftar perusahaan gagal dimuat:", error);
@@ -218,50 +167,12 @@
       );
     } catch (error) {
       console.error("Akses halaman manajemen akun gagal:", error);
-      form.hidden = true;
-      showStatus("Fitur akun belum dapat disiapkan. Pastikan Cloud Function telah di-deploy dan periksa konfigurasi Firebase.", "error");
+      document.getElementById("company-list").textContent = "Daftar perusahaan belum dapat dimuat.";
+      showStatus("Halaman memerlukan sesi Admin. Periksa konfigurasi Firebase dan Firestore Rules.", "error");
     }
 
     document.getElementById("sign-out").addEventListener("click", signOutToLogin);
 
-    form.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      if (!createAccount) {
-        showStatus("Fitur pembuatan akun belum tersedia. Hubungi administrator.", "error");
-        return;
-      }
-
-      submitButton.disabled = true;
-      showStatus("Membuat akun...");
-      try {
-        const result = await createAccount({
-          email: document.getElementById("account-email").value.trim(),
-          password: document.getElementById("account-password").value,
-          role: roleInput.value,
-          scopeName: roleInput.value === "client"
-            ? companySelect.value
-            : roleInput.value === "driver" ? scopeInput.value.trim() : ""
-        });
-        const account = result.data;
-        form.reset();
-        updateScopeField();
-        showStatus(`Akun ${account.email} berhasil dibuat sebagai ${account.role}. UID: ${account.uid}`, "success");
-      } catch (error) {
-        console.error("Pembuatan akun gagal:", error);
-        const messages = {
-          "functions/already-exists": "Email tersebut sudah digunakan.",
-          "functions/invalid-argument": error.message,
-          "functions/permission-denied": "Hanya Admin yang dapat membuat akun.",
-          "functions/unauthenticated": "Sesi login berakhir. Silakan masuk kembali sebagai Admin.",
-          "functions/not-found": "Fungsi pembuatan akun belum tersedia. Deploy createManagedAccount ke region asia-southeast2.",
-          "functions/unavailable": "Layanan Firebase sedang tidak tersedia. Periksa koneksi lalu coba lagi.",
-          "functions/internal": "Server gagal memproses pembuatan akun. Pastikan Cloud Functions sudah di-deploy ke asia-southeast2 dan billing Firebase aktif, lalu periksa log fungsi di Firebase Console."
-        };
-        showStatus(messages[error.code] || "Akun gagal dibuat karena terjadi kesalahan. Periksa Cloud Functions dan koneksi Firebase, lalu lihat log fungsi di Firebase Console.", "error");
-      } finally {
-        submitButton.disabled = false;
-      }
-    });
   </script>
 </body>
 </html>

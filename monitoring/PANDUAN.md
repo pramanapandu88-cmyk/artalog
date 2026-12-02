@@ -23,40 +23,48 @@ Semua halaman monitoring menyediakan pilihan bahasa Indonesia, English, 日本�
 
 Di Fleet Command, pilih **Dokumen A4** untuk membuka generator formulir. Template yang tersedia: PO, DO, Surat Jalan, Invoice, Berita Acara Serah Terima (BAST), dan Tanda Terima Barang. Semua template memakai logo ARTALOG dan menempatkan blok tanda tangan di bagian bawah. Isi kolom template, tambahkan sampai 8 kolom custom, lalu periksa pratinjau A4 yang diperbarui otomatis. Tombol **Cetak / Simpan PDF** membuka dialog cetak browser; pilih printer atau **Save as PDF / Simpan sebagai PDF**. Generator ini tidak menyimpan formulir ke Firestore, jadi simpan atau cetak dokumen sebelum menutupnya.
 
-## Menyiapkan akun dan akses berbasis role
+## Menyiapkan akun dan akses berbasis role di Firebase Spark
 
-1. Buat/pilih proyek Firebase, daftarkan aplikasi Web, aktifkan **Email/Password** di Firebase Authentication, dan buat Firestore Database. Fungsi pembuatan akun memerlukan paket **Blaze** (pay-as-you-go); biaya dapat berlaku. Siapkan anggaran dan notifikasi biaya sebelum mengaktifkannya.
-2. Dari folder `monitoring`, deploy Cloud Function dan Firestore Rules:
+1. Buat/pilih proyek Firebase, daftarkan aplikasi Web, aktifkan **Email/Password** di Firebase Authentication, dan buat Firestore Database. Aplikasi tidak memerlukan Cloud Functions atau upgrade Blaze; penggunaan Authentication dan Firestore tetap tunduk pada kuota gratis Spark.
+2. Dari folder `monitoring`, deploy Firestore Rules saja:
    ```powershell
    cd monitoring
    firebase login
    firebase use artalog-33305
-   firebase deploy --only functions,firestore:rules
+   firebase deploy --only firestore:rules
    ```
-3. Buat akun admin pertama melalui Firebase Console > Authentication > Users > Add user. Salin UID akun tersebut.
-4. Pasang role Admin satu kali memakai service account tepercaya yang memiliki izin **Firebase Authentication Admin**. Simpan key di luar folder proyek dan jangan commit atau bagikan:
+3. Buat akun pengguna melalui Firebase Console > Authentication > Users > Add user. Gunakan password awal minimal 12 karakter dan salin UID akun tersebut.
+4. Tetapkan custom claim role melalui komputer tepercaya memakai service account yang memiliki izin **Firebase Authentication Admin**. Simpan key di luar folder proyek dan jangan commit, unggah, atau bagikan:
    ```powershell
+   cd monitoring
    npm --prefix functions ci
    $env:FIREBASE_PROJECT_ID = "artalog-33305"
    $env:GOOGLE_APPLICATION_CREDENTIALS = "C:\path\aman\service-account.json"
-   npm --prefix functions run grant-admin -- UID_ADMIN
+   npm --prefix functions run set-role -- UID_DRIVER driver "NAMA DRIVER"
    ```
-5. Setelah fungsi dan Rules berhasil dideploy, masuk sebagai Admin di Fleet Command. Buka **Perusahaan** pada menu kiri untuk menambahkan nama perusahaan dan membuka monitoring khusus perusahaan. Jika belum ada perusahaan, tombol tambah akan tampil di tengah halaman; setelah ada perusahaan, tombol **Tambah Perusahaan Lain** tampil di bawah daftar.
-6. Untuk membuat akun Driver dari Fleet Command:
-   - Klik **Buat Akun** di bagian atas dashboard.
-   - Pilih **Driver**, masukkan email dan password awal minimal 12 karakter.
-   - Masukkan nama Driver persis sama dengan nama Driver pada pengiriman/DO, lalu klik **Buat Akun**.
-   - Berikan email dan password awal kepada Driver melalui jalur yang aman. Driver masuk dari halaman login dengan role **Driver**.
+   Ganti `UID_DRIVER` dan nama Driver. Untuk Klien, gunakan `npm --prefix functions run set-role -- UID_KLIEN client "NAMA PERUSAHAAN"`. Untuk Admin pertama, gunakan skrip `grant-admin` dengan UID akun Admin. Skrip berjalan lokal memakai Firebase Admin SDK; tidak ada key yang dikirim ke browser. Pengguna perlu masuk kembali setelah role diberikan agar token terbaru dimuat.
+5. Setelah Rules berhasil dideploy, masuk sebagai Admin di Fleet Command. Buka **Perusahaan** pada menu kiri untuk menambahkan nama perusahaan dan membuka monitoring khusus perusahaan. Penambahan perusahaan di halaman Admin memakai Firestore Rules dan tidak memerlukan Cloud Functions.
+6. Untuk membuat akun Driver:
+   - Buka **Buat Akun** dari Fleet Command untuk melihat panduan, lalu buat akun melalui Firebase Console > Authentication > Users > Add user.
+   - Jalankan skrip `set-role` dengan UID akun, role `driver`, dan nama Driver yang persis sama dengan data pengiriman/DO.
+   - Berikan email dan password awal kepada Driver melalui jalur aman. Driver masuk dari halaman login dengan role **Driver**.
 7. Untuk membuat akun Klien:
    - Pastikan perusahaan sudah ditambahkan pada menu kiri **Perusahaan**.
-   - Klik **Buat Akun Klien** dari halaman monitoring perusahaan yang sesuai, atau klik **Buat Akun** di bagian atas dashboard lalu pilih **Klien perusahaan**.
-   - Masukkan email dan password awal minimal 12 karakter, pilih nama perusahaan yang benar, lalu klik **Buat Akun**.
+   - Buat akun melalui Firebase Console, lalu jalankan `set-role` dengan UID akun, role `client`, dan nama perusahaan yang sama persis.
    - Berikan kredensial dengan aman. Klien masuk melalui halaman login dengan role **Klien** dan hanya melihat pengiriman yang nama perusahaannya cocok dengan perusahaan pada akun.
-8. Saat membuat pengiriman/DO, pilih nama Klien yang sama persis dengan perusahaan akun Klien. Admin tetap dapat melihat semua perusahaan. Pastikan Cloud Functions sudah berhasil dideploy; jika tombol pembuatan akun gagal, baca pesan status di dashboard dan periksa log Cloud Functions.
+8. Saat membuat pengiriman/DO, pilih nama Klien yang sama persis dengan perusahaan akun Klien. Admin tetap dapat melihat semua perusahaan. Jika pengaturan role gagal, periksa UID, project ID, izin service account, dan pesan error skrip lokal.
 9. Admin dapat memindahkan DO ke **Recycle Bin** dari **Daftar Pengiriman & DO** atau daftar di halaman monitoring perusahaan. Untuk mengembalikannya, buka **Recycle Bin** dari menu kiri lalu pilih **Pulihkan**. Driver dan Klien tidak lagi melihat DO selama DO berada di arsip.
 10. Admin dapat memindahkan perusahaan ke **Recycle Bin** dari kartu pada menu **Perusahaan**. Pilih **Pulihkan** untuk memasukkannya kembali ke pilihan akun dan DO. Akun Klien dan histori DO terkait tetap tersimpan saat perusahaan diarsipkan.
 11. Pengiriman berstatus **Selesai** otomatis tampil di menu **Riwayat Pengiriman** Admin dan bagian **Riwayat pengiriman selesai** portal Klien. Admin dapat memfilter berdasarkan tanggal selesai dan perusahaan. Filter tanggal berlaku untuk penyelesaian yang tercatat setelah fitur pencatatan tanggal tersedia; data lama tanpa tanggal tetap terlihat saat filter tanggal tidak digunakan. Riwayat dan timeline/e-POD tetap tersimpan di dokumen DO yang sama; pengiriman selesai disembunyikan dari daftar operasional aktif. Klien hanya dapat melihat riwayat milik perusahaannya.
-12. Terbitkan situs melalui layanan hosting yang dipakai proyek. `monitoring/firebase.json` saat ini mengatur Functions dan Firestore Rules, bukan Firebase Hosting. Konfigurasi Web Firebase di aplikasi bersifat publik dan bukan kredensial admin; jangan pernah menaruh service-account key di browser atau repository.
+12. Terbitkan situs melalui layanan hosting yang dipakai proyek. `monitoring/firebase.json` mengatur Firestore Rules, bukan Firebase Hosting. Konfigurasi Web Firebase di aplikasi bersifat publik dan bukan kredensial admin; jangan pernah menaruh service-account key di browser atau repository.
+
+## Backup data dan batas Spark
+
+Fleet Command menampilkan pengingat backup pada kunjungan Admin pertama tiap bulan di browser tersebut. Tombol **Backup Data** mengunduh satu file JSON berisi semua dokumen Firestore aplikasi: pengiriman termasuk item Recycle Bin dan e-POD, armada, peringatan, serta perusahaan. Timestamp ditandai sebagai nilai Firestore di dalam JSON.
+
+Backup hanya dibuat saat tombol ditekan, memakai kuota pembacaan Firestore, dan disimpan ke perangkat melalui unduhan browser. Pengingat bulanan tersimpan di browser itu; backup tidak berjalan saat dashboard tertutup dan file tidak otomatis disimpan ke cloud. Ekspor ini tidak mencakup akun Firebase Authentication, password, atau preferensi bahasa lokal. File memuat data sensitif seperti foto, tanda tangan, dan lokasi; simpan secara aman. Belum ada fitur impor/pemulihan otomatis dari file JSON.
+
+Firestore Spark tidak menghapus data otomatis ketika kuota penuh. Data lama tetap ada, tetapi penulisan baru dapat gagal jika batas penyimpanan atau kuota tercapai. Untuk mengosongkan ruang, buat dan simpan backup terlebih dahulu, lalu hapus data yang memang tidak diperlukan secara permanen dari **Recycle Bin**; tindakan itu tidak dapat dibatalkan. Pantau **Firebase Console → Firestore → Usage**. Backup terkelola/PITR memerlukan billing.
 
 ## Tujuan custom dan titik muat/bongkar
 
