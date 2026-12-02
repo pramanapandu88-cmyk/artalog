@@ -4472,7 +4472,30 @@
         try {
           await this.saveShipmentToFirestore(newShipment);
         } catch (error) {
-          this.showToast("DO gagal disimpan ke Firebase. Periksa koneksi dan aturan akses sebelum mencoba lagi.", "error");
+          console.error(`DO ${doNumber} gagal disimpan:`, error);
+          const errorCode = error?.code || error?.message || "unknown";
+          let errorMessage;
+          switch (error?.code || error?.message) {
+            case "permission-denied":
+              errorMessage = "Firebase menolak akses. Pastikan akun ini ber-role Admin dan deploy Firestore Rules terbaru yang mengizinkan Admin membaca/menulis artalog_trip_codes.";
+              break;
+            case "unauthenticated":
+              errorMessage = "Sesi Firebase berakhir. Masuk kembali sebagai Admin lalu coba lagi.";
+              break;
+            case "unavailable":
+            case "deadline-exceeded":
+              errorMessage = "Firebase tidak dapat dijangkau. Periksa koneksi internet lalu coba lagi.";
+              break;
+            case "resource-exhausted":
+              errorMessage = "Kuota Firestore proyek mungkin sudah tercapai. Periksa Firebase Console → Firestore → Usage.";
+              break;
+            case "TRIP_CODE_TAKEN":
+              errorMessage = "Kode Trip bentrok dengan kode yang sudah terdaftar. Tutup form DO, buat ulang, lalu coba lagi.";
+              break;
+            default:
+              errorMessage = `Periksa koneksi dan Firestore Rules. Kode error: ${errorCode}.`;
+          }
+          this.showToast(`DO gagal disimpan ke Firebase. ${errorMessage}`, "error");
           return;
         }
 
