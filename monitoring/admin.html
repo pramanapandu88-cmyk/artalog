@@ -171,37 +171,62 @@
     }
     .document-a4-header {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
-      gap: 12mm;
-      padding-bottom: 6mm;
-      border-bottom: 2px solid #0f4c81;
+      gap: 8mm;
+      min-height: 28mm;
+      margin: 0 0 5mm;
+      padding: 0 0 3mm;
+      border-bottom: 1mm solid #0f4c81;
+    }
+    .document-a4-company {
+      flex: 1;
+      min-width: 0;
+    }
+    .document-a4-company-name {
+      display: block;
+      margin: 0 0 1.5mm;
+      color: #0b192c;
+      font-size: 12pt;
+      font-weight: 800;
+      letter-spacing: .03em;
+      line-height: 1.15;
+    }
+    .document-a4-company-contact {
+      color: #475569;
+      font-size: 7.5pt;
+      font-weight: 400;
+      line-height: 1.45;
+    }
+    .document-a4-company-contact span {
+      display: block;
     }
     .document-a4-brand {
       display: flex;
+      flex: 0 0 34mm;
+      flex-direction: column;
       align-items: center;
-      gap: 4mm;
+      gap: 1mm;
+      text-align: center;
     }
     .document-a4-brand img {
-      width: 28mm;
-      height: 14mm;
+      box-sizing: border-box;
+      width: 31mm;
+      height: 18mm;
       object-fit: contain;
+    }
+    .document-a4-brand-rule {
+      width: 24mm;
+      height: .35mm;
+      background: #0f4c81;
     }
     .document-a4-brand strong {
       display: block;
-      color: #0f4c81;
-      font-size: 15pt;
-      letter-spacing: .04em;
-    }
-    .document-a4-brand span,
-    .document-a4-contact {
-      display: block;
-      color: #64748b;
-      font-size: 8pt;
-      line-height: 1.5;
-    }
-    .document-a4-contact {
-      text-align: right;
+      color: #0b192c;
+      font-family: "Inter", Arial, sans-serif;
+      font-size: 13pt;
+      font-weight: 800;
+      letter-spacing: .12em;
     }
     .document-a4-title {
       margin: 10mm 0 2mm;
@@ -279,13 +304,67 @@
       color: #475569;
       font-size: 8pt;
     }
+    .document-a4-footer {
+      display: grid;
+      grid-template-columns: minmax(0, .8fr) minmax(0, 2fr);
+      align-items: center;
+      gap: 7mm;
+      margin-top: 8mm;
+      margin-right: -15mm;
+      margin-bottom: -15mm;
+      margin-left: -15mm;
+      padding: 5mm 15mm;
+      border-top: 1.5mm solid #38bdf8;
+      background: #0b192c;
+      color: #dbeafe;
+      font-size: 6.5pt;
+      line-height: 1.45;
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
+    }
+    .document-a4-footer strong {
+      display: block;
+      color: #fff;
+      font-size: 12pt;
+      letter-spacing: .1em;
+    }
+    .document-a4-footer-brand span {
+      display: block;
+      margin-top: 1.5mm;
+      color: #bae6fd;
+    }
+    .document-a4-footer-contact {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2.5mm 5mm;
+    }
+    .document-a4-footer-contact div {
+      min-width: 0;
+    }
+    .document-a4-footer-contact small {
+      display: block;
+      margin-bottom: .6mm;
+      color: #7dd3fc;
+      font-size: 5.5pt;
+      font-weight: 700;
+      letter-spacing: .08em;
+    }
+    .document-a4-footer-contact span,
+    .document-a4-footer-contact a {
+      display: block;
+      color: #f1f5f9;
+      overflow-wrap: anywhere;
+      text-decoration: none;
+    }
+    .document-a4-footer-contact a {
+      color: #bae6fd;
+    }
     .document-custom-row {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
       gap: 8px;
       align-items: start;
     }
-
     /* Print Styling for Surat Jalan (DO) and generated A4 documents */
     @media print {
       @page {
@@ -342,6 +421,23 @@
         overflow: visible !important;
         box-shadow: none !important;
         border: none !important;
+      }
+      body.printing-document-generator .document-a4-header {
+        margin: 0 0 5mm !important;
+        padding: 0 0 3mm !important;
+      }
+      body.printing-document-generator .document-a4-brand img {
+        print-color-adjust: exact !important;
+        -webkit-print-color-adjust: exact !important;
+      }
+      body.printing-document-generator .document-a4-footer {
+        margin-top: 8mm !important;
+        margin-right: -15mm !important;
+        margin-bottom: -15mm !important;
+        margin-left: -15mm !important;
+        padding: 5mm 15mm !important;
+        print-color-adjust: exact !important;
+        -webkit-print-color-adjust: exact !important;
       }
     }
   </style>
@@ -405,10 +501,10 @@
           </div>
           <div data-language-picker class="fleet-language-dark"></div>
 
-          <a href="./accounts.html" class="inline-flex items-center gap-2 px-3 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-200 border border-navy-700 transition text-xs font-bold" title="Kelola akun pengguna">
+          <button type="button" onclick="window.app.openAccountModal()" class="inline-flex items-center gap-2 px-3 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-200 border border-navy-700 transition text-xs font-bold" title="Buat akun Driver atau Klien">
             <i class="fa-solid fa-users-gear text-blue-400"></i>
-            <span class="hidden md:inline">Kelola Akun</span>
-          </a>
+            <span class="hidden md:inline">Buat Akun</span>
+          </button>
 
           <button onclick="window.app.signOut()" class="p-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-200 border border-navy-700 transition" title="Keluar akun">
             <i class="fa-solid fa-right-from-bracket text-sm"></i>
@@ -458,12 +554,36 @@
                 <span id="nav-badge-do" class="px-2 py-0.5 text-[10px] font-mono font-bold rounded-full bg-navy-800 text-slate-300">5</span>
               </button>
 
+              <button onclick="window.app.switchTab('history')" data-tab="history" class="nav-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-navy-800 hover:text-white transition">
+                <span class="flex items-center gap-3">
+                  <i class="fa-solid fa-box-archive w-4 text-center"></i>
+                  <span>Riwayat Pengiriman</span>
+                </span>
+                <span id="nav-badge-history" class="px-2 py-0.5 text-[10px] font-mono font-bold rounded-full bg-navy-800 text-slate-300">0</span>
+              </button>
+
               <button onclick="window.app.switchTab('fleet')" data-tab="fleet" class="nav-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-navy-800 hover:text-white transition">
                 <span class="flex items-center gap-3">
                   <i class="fa-solid fa-truck-front w-4 text-center"></i>
                   <span>Data Armada & Supir</span>
                 </span>
                 <span class="px-2 py-0.5 text-[10px] font-mono font-bold rounded-full bg-navy-800 text-slate-300">5</span>
+              </button>
+
+              <button onclick="window.app.switchTab('companies')" data-tab="companies" class="nav-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-navy-800 hover:text-white transition">
+                <span class="flex items-center gap-3">
+                  <i class="fa-solid fa-building w-4 text-center"></i>
+                  <span>Perusahaan</span>
+                </span>
+                <span id="nav-badge-companies" class="px-2 py-0.5 text-[10px] font-mono font-bold rounded-full bg-navy-800 text-slate-300">0</span>
+              </button>
+
+              <button onclick="window.app.switchTab('recycle-bin')" data-tab="recycle-bin" class="nav-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-navy-800 hover:text-white transition">
+                <span class="flex items-center gap-3">
+                  <i class="fa-solid fa-trash-can w-4 text-center"></i>
+                  <span>Recycle Bin</span>
+                </span>
+                <span id="nav-badge-recycle-bin" class="px-2 py-0.5 text-[10px] font-mono font-bold rounded-full bg-navy-800 text-slate-300">0</span>
               </button>
 
               <button onclick="window.app.switchTab('analytics')" data-tab="analytics" class="nav-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-navy-800 hover:text-white transition">
@@ -637,7 +757,7 @@
                     </span>
                     <div>
                       <h3 class="text-sm font-bold text-navy-900">Peta Monitoring Armada — Koridor Jabodetabek & Trans-Jawa</h3>
-                      <p class="text-[11px] text-slate-500">Hub Utama: Gudang PT Artha Tama Logistik Gunung Putri (-6.4475, 106.9068)</p>
+                      <p class="text-[11px] text-slate-500">Hub Utama: Gudang PT Artha Tama Logistik Gunung Putri (-6.449, 106.918)</p>
                     </div>
                   </div>
 
@@ -780,6 +900,7 @@
                         <span class="text-[10px] font-bold uppercase text-slate-400 block">Tujuan & Penerima</span>
                         <span id="insp-destination" class="font-semibold text-navy-900">—</span>
                         <span id="insp-client-pic" class="block text-[11px] text-slate-500">—</span>
+                        <span id="insp-stops" class="mt-1 block text-[10px] text-slate-500"></span>
                       </div>
                     </div>
                   </div>
@@ -822,7 +943,7 @@
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200">
               <div>
                 <h2 class="text-lg font-extrabold text-navy-900">Manajemen Pengiriman & Surat Jalan (Delivery Order)</h2>
-                <p class="text-xs text-slate-500 mt-0.5">Kelola manifest pengiriman, cetak Surat Jalan resmi ARTALOG, dan bagikan Kode Trip ke aplikasi HP supir.</p>
+                <p class="text-xs text-slate-500 mt-0.5">Kelola pengiriman yang masih berjalan. Pengiriman berstatus Selesai tersedia di Riwayat Pengiriman.</p>
               </div>
               <div class="flex flex-wrap items-center gap-2.5">
                 <div class="relative">
@@ -842,7 +963,6 @@
                   <option value="Dalam Perjalanan">Dalam Perjalanan</option>
                   <option value="Proses Bongkar">Proses Bongkar</option>
                   <option value="Standby Pool">Standby Pool</option>
-                  <option value="Selesai">Selesai (e-POD)</option>
                   <option value="Kendala">Kendala / Alert</option>
                 </select>
               </div>
@@ -869,6 +989,46 @@
           </div>
         </div>
 
+        <div id="tab-history" class="tab-view hidden space-y-4">
+          <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div class="flex flex-col gap-2 border-b border-slate-200 p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 class="text-lg font-extrabold text-navy-900">Riwayat Pengiriman Selesai</h2>
+                <p class="mt-0.5 text-xs text-slate-500">DO berstatus Selesai disimpan di sini dan tidak lagi muncul di daftar operasional aktif.</p>
+              </div>
+              <span id="history-shipment-count" class="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">0 pengiriman</span>
+            </div>
+            <div class="flex flex-col gap-3 border-b border-slate-100 bg-slate-50/70 p-4 sm:flex-row sm:items-end">
+              <div>
+                <label for="history-filter-date" class="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">Tanggal selesai</label>
+                <input id="history-filter-date" type="date" onchange="window.app.renderHistoryTable()" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
+              </div>
+              <div>
+                <label for="history-filter-company" class="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">Perusahaan</label>
+                <select id="history-filter-company" onchange="window.app.renderHistoryTable()" class="min-w-52 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
+                  <option value="">Semua perusahaan</option>
+                </select>
+              </div>
+              <button type="button" onclick="window.app.clearHistoryFilters()" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100">Hapus filter</button>
+              <p class="text-[10px] leading-relaxed text-slate-500 sm:ml-auto sm:max-w-xs">Filter tanggal memakai waktu saat DO ditandai selesai. Riwayat lama yang belum menyimpan tanggal tetap terlihat tanpa filter tanggal.</p>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full min-w-[850px] text-left">
+                <thead>
+                  <tr class="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="px-4 py-3">Nomor DO</th>
+                    <th class="px-4 py-3">Klien & Tujuan</th>
+                    <th class="px-4 py-3">Armada & Driver</th>
+                    <th class="px-4 py-3">Pembaruan selesai</th>
+                    <th class="px-4 py-3 text-right">Detail</th>
+                  </tr>
+                </thead>
+                <tbody id="history-shipment-list" class="divide-y divide-slate-100 text-xs"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
         <!-- =================================================================== -->
         <!-- TAB 3: DATA ARMADA & SUPIR                                          -->
         <!-- =================================================================== -->
@@ -890,6 +1050,86 @@
               <!-- Populated via JS -->
             </div>
           </div>
+        </div>
+
+        <!-- TAB: COMPANY-SPECIFIC LIVE MONITORING -->
+        <div id="tab-companies" class="tab-view hidden space-y-4">
+          <section id="company-directory-panel" class="space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+              <div class="pb-4 border-b border-slate-200">
+                <h2 class="text-lg font-extrabold text-navy-900">Monitoring Perusahaan</h2>
+                <p class="mt-1 text-xs text-slate-500">Pilih perusahaan untuk melihat posisi GPS dan pengiriman khusus perusahaan tersebut.</p>
+              </div>
+              <div id="company-directory-empty" class="hidden py-12 text-center">
+                <div class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-sky-50 text-sky-600">
+                  <i class="fa-solid fa-building-circle-exclamation text-xl"></i>
+                </div>
+                <h3 class="mt-4 text-sm font-extrabold text-navy-900">Belum ada perusahaan</h3>
+                <p class="mx-auto mt-1 max-w-md text-xs leading-relaxed text-slate-500">Tambahkan perusahaan terlebih dahulu. Setelah itu, perusahaan dapat dipilih saat membuat akun Klien dan pengiriman baru.</p>
+                <button type="button" onclick="window.app.showCompanyForm()" class="mt-4 inline-flex items-center gap-2 rounded-xl bg-sky-600 px-4 py-2.5 text-xs font-extrabold text-white hover:bg-sky-700">
+                  <i class="fa-solid fa-plus"></i> Tambah Perusahaan
+                </button>
+              </div>
+              <div id="company-directory-list" class="hidden grid grid-cols-1 gap-3 pt-4 sm:grid-cols-2 xl:grid-cols-3"></div>
+              <div id="company-add-next" class="hidden mt-4 border-t border-slate-100 pt-4">
+                <button type="button" onclick="window.app.showCompanyForm()" class="inline-flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-xs font-extrabold text-sky-800 hover:bg-sky-100">
+                  <i class="fa-solid fa-plus"></i> Tambah Perusahaan Lain
+                </button>
+              </div>
+              <form id="company-create-form" class="hidden mt-4 rounded-xl border border-sky-100 bg-sky-50 p-4">
+                <label for="company-create-name" class="block text-xs font-extrabold text-slate-700">Nama perusahaan baru</label>
+                <div class="mt-2 flex flex-col gap-2 sm:flex-row">
+                  <input id="company-create-name" type="text" required maxlength="120" placeholder="Contoh: PT Nama Perusahaan" class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                  <button id="company-create-submit" type="submit" class="rounded-lg bg-sky-600 px-4 py-2.5 text-xs font-extrabold text-white hover:bg-sky-700 disabled:cursor-wait disabled:opacity-60">Simpan Perusahaan</button>
+                  <button type="button" onclick="window.app.hideCompanyForm()" class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50">Batal</button>
+                </div>
+                <p id="company-create-status" class="mt-2 min-h-4 text-xs" role="status" aria-live="polite"></p>
+              </form>
+            </div>
+          </section>
+
+          <section id="company-monitor-panel" class="hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <div class="flex items-center gap-3">
+                <button type="button" onclick="window.app.showCompanyDirectory()" class="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50" aria-label="Kembali ke daftar perusahaan">
+                  <i class="fa-solid fa-arrow-left"></i>
+                </button>
+                <div>
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-sky-700">Monitoring Khusus Perusahaan</p>
+                  <h2 id="company-monitor-title" class="text-lg font-extrabold text-navy-900">—</h2>
+                </div>
+              </div>
+              <button type="button" onclick="window.app.openAccountModal('client')" class="inline-flex items-center gap-2 rounded-xl bg-navy-900 px-4 py-2.5 text-xs font-extrabold text-white hover:bg-navy-800">
+                <i class="fa-solid fa-user-plus text-sky-300"></i> Buat Akun Klien
+              </button>
+            </div>
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div class="rounded-xl border border-slate-200 bg-white p-4"><p class="text-[10px] font-bold uppercase text-slate-500">Pengiriman Aktif</p><p id="company-stat-total" class="mt-1 text-xl font-extrabold text-navy-900">0</p></div>
+              <div class="rounded-xl border border-slate-200 bg-white p-4"><p class="text-[10px] font-bold uppercase text-slate-500">Dalam Perjalanan</p><p id="company-stat-transit" class="mt-1 text-xl font-extrabold text-emerald-700">0</p></div>
+              <div class="rounded-xl border border-slate-200 bg-white p-4"><p class="text-[10px] font-bold uppercase text-slate-500">Kendala</p><p id="company-stat-alert" class="mt-1 text-xl font-extrabold text-red-700">0</p></div>
+              <div class="rounded-xl border border-slate-200 bg-white p-4"><p class="text-[10px] font-bold uppercase text-slate-500">GPS Aktif</p><p id="company-stat-gps" class="mt-1 text-xl font-extrabold text-sky-700">0</p></div>
+            </div>
+            <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <div class="border-b border-slate-200 px-4 py-3">
+                <h3 class="text-sm font-extrabold text-navy-900">Peta GPS Perusahaan</h3>
+                <p class="mt-0.5 text-[11px] text-slate-500">Peta hanya menampilkan armada pada pengiriman perusahaan yang dipilih.</p>
+              </div>
+              <div id="company-monitor-map" class="h-[360px] w-full sm:h-[440px]"></div>
+            </div>
+            <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <div class="border-b border-slate-200 px-4 py-3">
+                <h3 class="text-sm font-extrabold text-navy-900">Daftar Pengiriman Perusahaan</h3>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full min-w-[720px] text-left text-xs">
+                  <thead class="bg-slate-50 text-[10px] font-bold uppercase text-slate-500">
+                    <tr><th class="px-4 py-3">Nomor DO</th><th class="px-4 py-3">Armada & Driver</th><th class="px-4 py-3">Tujuan</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Posisi GPS</th><th class="px-4 py-3 text-right">Aksi</th></tr>
+                  </thead>
+                  <tbody id="company-shipment-list" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
         </div>
 
         <!-- =================================================================== -->
@@ -928,8 +1168,110 @@
           </div>
         </div>
 
+        <div id="tab-recycle-bin" class="tab-view hidden space-y-4">
+          <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div class="flex items-start gap-3 border-b border-slate-200 pb-4">
+              <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-600"><i class="fa-solid fa-trash-can"></i></span>
+              <div>
+                <h2 class="text-lg font-extrabold text-navy-900">Recycle Bin</h2>
+                <p class="mt-1 text-xs leading-relaxed text-slate-500">Item yang dihapus sementara dapat dipulihkan. Penghapusan permanen tidak dapat dibatalkan.</p>
+              </div>
+            </div>
+            <div class="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-2">
+              <section class="overflow-hidden rounded-xl border border-slate-200">
+                <div class="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-3">
+                  <h3 class="text-sm font-extrabold text-navy-900">Perusahaan terhapus</h3>
+                  <span id="recycle-company-count" class="rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-800">0</span>
+                </div>
+                <div id="recycle-company-list" class="divide-y divide-slate-100">
+                  <p class="px-4 py-8 text-center text-xs text-slate-400">Tidak ada perusahaan di Recycle Bin.</p>
+                </div>
+              </section>
+              <section class="overflow-hidden rounded-xl border border-slate-200">
+                <div class="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-3">
+                  <h3 class="text-sm font-extrabold text-navy-900">Pengiriman / DO terhapus</h3>
+                  <span id="recycle-shipment-count" class="rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-800">0</span>
+                </div>
+                <div id="recycle-shipment-list" class="divide-y divide-slate-100">
+                  <p class="px-4 py-8 text-center text-xs text-slate-400">Tidak ada pengiriman di Recycle Bin.</p>
+                </div>
+              </section>
+            </div>
+          </section>
+        </div>
+
       </main>
     </div>
+  </div>
+
+  <!-- DASHBOARD ACCOUNT CREATION -->
+  <div id="modal-managed-account" class="fixed inset-0 z-[70] hidden items-center justify-center overflow-y-auto bg-slate-900/70 p-4 backdrop-blur-sm">
+    <section class="my-8 w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+      <header class="flex items-center justify-between bg-navy-900 px-5 py-4 text-white">
+        <div>
+          <h2 class="text-base font-extrabold">Buat Akun Pengguna</h2>
+          <p class="mt-0.5 text-[11px] text-slate-300">Buat akun Driver atau Klien langsung dari Dashboard Admin.</p>
+        </div>
+        <button type="button" onclick="window.app.closeManagedAccountModal()" class="rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white" aria-label="Tutup form akun"><i class="fa-solid fa-xmark"></i></button>
+      </header>
+      <form id="managed-account-form" class="space-y-4 p-5">
+        <div class="rounded-xl border border-sky-100 bg-sky-50 p-3 text-xs leading-relaxed text-sky-900">
+          <strong>Langkah mudah:</strong> pilih role, isi email dan password awal (minimal 12 karakter), lalu isi nama Driver atau pilih perusahaan untuk Klien.
+        </div>
+        <div>
+          <label for="managed-account-role" class="mb-1.5 block text-xs font-bold text-slate-700">1. Jenis akun</label>
+          <select id="managed-account-role" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+            <option value="driver">Driver</option>
+            <option value="client">Klien perusahaan</option>
+          </select>
+        </div>
+        <div>
+          <label for="managed-account-email" class="mb-1.5 block text-xs font-bold text-slate-700">2. Email untuk login</label>
+          <input id="managed-account-email" type="email" required maxlength="254" autocomplete="off" placeholder="nama@email.com" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+        </div>
+        <div id="managed-driver-field">
+          <label for="managed-driver-name" class="mb-1.5 block text-xs font-bold text-slate-700">3. Nama Driver (harus sama dengan data pengiriman)</label>
+          <input id="managed-driver-name" type="text" maxlength="120" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+        </div>
+        <div id="managed-client-field" class="hidden">
+          <label for="managed-client-company" class="mb-1.5 block text-xs font-bold text-slate-700">3. Perusahaan Klien</label>
+          <select id="managed-client-company" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+            <option value="">Pilih perusahaan yang boleh diakses</option>
+          </select>
+          <p class="mt-1 text-[11px] text-slate-500">Jika belum terdaftar, tutup form ini lalu tambahkan di menu Perusahaan.</p>
+        </div>
+        <div>
+          <label for="managed-account-password" class="mb-1.5 block text-xs font-bold text-slate-700">4. Password awal (minimal 12 karakter)</label>
+          <input id="managed-account-password" type="password" required minlength="12" autocomplete="new-password" placeholder="Buat password sementara" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+          <p class="mt-1 text-[11px] text-slate-500">Sampaikan email dan password awal secara aman kepada pengguna.</p>
+        </div>
+        <p id="managed-account-status" class="min-h-5 text-xs" role="status" aria-live="polite"></p>
+        <div class="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+          <button type="button" onclick="window.app.closeManagedAccountModal()" class="rounded-lg border border-slate-300 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50">Tutup</button>
+          <button id="managed-account-submit" type="submit" class="rounded-lg bg-sky-600 px-5 py-2.5 text-xs font-extrabold text-white hover:bg-sky-700 disabled:cursor-wait disabled:opacity-60">Buat Akun</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <div id="modal-location-picker" class="fixed inset-0 z-[80] hidden items-center justify-center bg-slate-900/75 p-3 backdrop-blur-sm">
+    <section class="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+      <header class="flex items-center justify-between bg-navy-900 px-4 py-3 text-white sm:px-5">
+        <div>
+          <h2 class="text-sm font-extrabold">Pilih Titik Lokasi</h2>
+          <p class="mt-0.5 text-[10px] text-slate-300">Geser dan perbesar peta, lalu klik lokasi tujuan yang tepat.</p>
+        </div>
+        <button type="button" onclick="window.app.closeModal('modal-location-picker')" class="rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white" aria-label="Tutup peta"><i class="fa-solid fa-xmark"></i></button>
+      </header>
+      <div id="shipment-location-map" class="min-h-[320px] flex-1"></div>
+      <div class="flex flex-col gap-3 border-t border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+        <p id="shipment-location-picker-status" class="text-xs text-slate-600">Belum ada titik dipilih.</p>
+        <div class="flex gap-2">
+          <button type="button" onclick="window.app.closeModal('modal-location-picker')" class="rounded-lg border border-slate-300 px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50">Batal</button>
+          <button type="button" onclick="window.app.applyShipmentLocation()" class="rounded-lg bg-sky-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-sky-700">Gunakan Titik Ini</button>
+        </div>
+      </div>
+    </section>
   </div>
 
   <!-- ======================================================================= -->
@@ -972,7 +1314,7 @@
             <select id="form-client-company" required name="clientName" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
               <option value="">Pilih perusahaan terdaftar</option>
             </select>
-            <p class="mt-1 text-[10px] text-slate-500">Kelola perusahaan melalui menu Kelola Akun agar akses Klien cocok dengan data pengiriman.</p>
+            <p class="mt-1 text-[10px] text-slate-500">Kelola perusahaan melalui menu Perusahaan agar akses Klien cocok dengan data pengiriman.</p>
           </div>
           <div>
             <label class="block font-bold text-slate-700 mb-1">Nama PIC Penerima *</label>
@@ -1001,9 +1343,35 @@
               <option value="semarang">Kawasan Industri Terboyo / Pelabuhan Tanjung Emas, Semarang</option>
               <option value="surabaya">Kawasan Industri Rungkut SIER / Surabaya</option>
             </select>
-            <input required id="input-destination" name="destination" type="text" placeholder="Alamat lengkap tujuan pengiriman..." class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+            <input required id="input-destination" name="destination" type="text" oninput="window.app.clearMainDestinationCoordinates()" placeholder="Alamat lengkap tujuan pengiriman..." class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+            <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+              <span id="main-destination-coordinate-label" class="text-[10px] text-slate-500">Titik peta belum dipilih untuk alamat custom.</span>
+              <input id="main-destination-lat" type="hidden">
+              <input id="main-destination-lng" type="hidden">
+              <button type="button" onclick="window.app.openShipmentLocationPicker('destination')" class="rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[10px] font-bold text-sky-800 hover:bg-sky-100">
+                <i class="fa-solid fa-map-pin mr-1"></i>Pilih titik tujuan di peta
+              </button>
+            </div>
           </div>
         </div>
+
+        <section class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <h3 class="text-xs font-extrabold text-navy-900">Titik Muat / Bongkar Tambahan</h3>
+              <p class="mt-1 text-[10px] leading-relaxed text-slate-500">Tambahkan sebanyak yang diperlukan. Urutkan titik sesuai rute; titik-titik ini dilewati sebelum tujuan utama. Setiap titik perlu alamat dan pin peta.</p>
+            </div>
+            <div class="flex shrink-0 flex-wrap gap-2">
+              <button type="button" onclick="window.app.addShipmentStop('muat')" class="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-2 text-[10px] font-bold text-blue-800 hover:bg-blue-100">
+                <i class="fa-solid fa-plus mr-1"></i>Tambah Titik Muat
+              </button>
+              <button type="button" onclick="window.app.addShipmentStop('bongkar')" class="rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-2 text-[10px] font-bold text-orange-800 hover:bg-orange-100">
+                <i class="fa-solid fa-plus mr-1"></i>Tambah Titik Bongkar
+              </button>
+            </div>
+          </div>
+          <div id="shipment-stop-list" class="mt-3 space-y-2"></div>
+        </section>
 
         <!-- Fleet & Driver -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1127,6 +1495,7 @@
             <p class="text-[10px] font-bold uppercase text-slate-400 mb-1">Penerima Tujuan (Consignee)</p>
             <p id="sj-destination" class="font-bold text-navy-900">—</p>
             <p id="sj-client-pic" class="text-slate-600 mt-1">—</p>
+            <div id="sj-stops" class="mt-2 space-y-1 text-[10px] text-slate-600"></div>
           </div>
         </div>
 
@@ -1460,17 +1829,19 @@
           <div class="document-preview-viewport min-h-0 flex-1">
             <article id="generated-document-page" class="document-a4-page">
               <div class="document-a4-header">
-                <div class="document-a4-brand">
-                  <img src="./artalog-logo.png" alt="">
-                  <div>
-                    <strong>ARTALOG</strong>
-                    <span>PT Artha Tama Logistik</span>
+                <div class="document-a4-company">
+                  <strong class="document-a4-company-name">PT. ARTHA TAMA<br>LOGISTIK</strong>
+                  <div class="document-a4-company-contact">
+                    <span>Kp Kedep</span>
+                    <span>RT 01 RW 020 Tlajung Udik Bogor 16962</span>
+                    <span>P | +62821-2235-8349</span>
+                    <span>E | arthalog7@gmail.com</span>
                   </div>
                 </div>
-                <div class="document-a4-contact">
-                  Jl. Raya Kedep No. 02, Gunung Putri, Bogor<br>
-                  +62 821-2235-8349<br>
-                  CS@arthatamalogistik.com
+                <div class="document-a4-brand">
+                  <img src="./artalog-logo.png" alt="Logo ARTALOG">
+                  <span class="document-a4-brand-rule" aria-hidden="true"></span>
+                  <strong>ARTALOG</strong>
                 </div>
               </div>
               <h1 id="document-preview-title" class="document-a4-title"></h1>
@@ -1485,8 +1856,18 @@
                 <div>Disetujui oleh</div>
                 <div>Diterima oleh</div>
               </div>
-              <footer class="mt-8 border-t border-slate-200 pt-3 text-center text-[7pt] text-slate-500">
-                Dokumen dibuat melalui ARTALOG Fleet Command.
+              <footer class="document-a4-footer">
+                <div class="document-a4-footer-brand">
+                  <strong>ARTALOG</strong>
+                  <span>PT. Artha Tama Logistik</span>
+                  <span>Freight forwarding · Trucking · Logistics</span>
+                </div>
+                <div class="document-a4-footer-contact">
+                  <div><small>ALAMAT</small><span>Kp Kedep, RT 01 RW 020 Tlajung Udik Bogor 16962</span></div>
+                  <div><small>TELEPON / WHATSAPP</small><a href="tel:+6282122358349">+62821-2235-8349</a></div>
+                  <div><small>EMAIL</small><a href="mailto:arthalog7@gmail.com">arthalog7@gmail.com</a></div>
+                  <div><small>WEBSITE</small><a href="https://www.arthatamalogistik.com">www.arthatamalogistik.com</a></div>
+                </div>
               </footer>
             </article>
           </div>
@@ -1500,9 +1881,10 @@
   <!-- ======================================================================= -->
   <script type="module">
     import { requireRole, signOutToLogin } from "./auth.js";
-    import { doc, setDoc, updateDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { doc, setDoc, updateDoc, onSnapshot, collection, deleteDoc, deleteField, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js";
 
-    const HUB_COORDS = [-6.4475, 106.9068]; // Gudang Utama ARTALOG Gunung Putri
+    const HUB_COORDS = [-6.449, 106.918]; // 6°26'56.4"S 106°55'04.8"E
 
     const DESTINATION_PRESETS = {
       cikarang: { label: "Kawasan Industri Jababeka / Cikarang, Bekasi", coords: [-6.2912, 107.1528] },
@@ -1629,7 +2011,11 @@
         this.fleet = [];
         this.alerts = [];
         this.activityLogs = [];
+        this.deletedShipments = [];
         this.clientCompanies = [];
+        this.clientCompanyRecords = [];
+        this.deletedCompanies = [];
+        this.selectedCompanyName = "";
 
         this.selectedShipmentId = null;
         this.currentDocumentType = "po";
@@ -1638,6 +2024,15 @@
         // Leaflet instances
         this.map = null;
         this.markers = {};
+        this.companyMap = null;
+        this.companyMapMarkers = {};
+        this.companyStopMarkers = [];
+        this.companyRouteLines = [];
+        this.routeStopMarkers = [];
+        this.locationPickerMap = null;
+        this.locationPickerMarker = null;
+        this.pendingLocationTarget = null;
+        this.pendingLocationCoordinates = null;
         this.routeCompletedLine = null;
         this.routeRemainingLine = null;
         this.destPinMarker = null;
@@ -1650,6 +2045,8 @@
         this.db = null;
         this.auth = null;
         this.user = null;
+        this.createManagedAccount = null;
+        this.createClientCompany = null;
         this.appId = "artalog-ops-v1";
       }
 
@@ -1659,6 +2056,7 @@
         document.getElementById("display-app-id").textContent = this.appId;
         this.startClock();
         this.initMap();
+        this.bindDashboardForms();
         this.renderAll();
       }
 
@@ -1672,6 +2070,9 @@
           this.auth = context.auth;
           this.db = context.db;
           this.user = context.user;
+          const functions = getFunctions(context.app, "asia-southeast2");
+          this.createManagedAccount = httpsCallable(functions, "createManagedAccount");
+          this.createClientCompany = httpsCallable(functions, "createClientCompany");
 
           this.updateCloudBadge("TERHUBUNG", "emerald");
           this.subscribeToFirestore();
@@ -1712,6 +2113,7 @@
           (snapshot) => {
             if (snapshot.empty) {
               this.shipments = [];
+              this.deletedShipments = [];
               this.selectedShipmentId = null;
               this.renderAll();
               return;
@@ -1724,6 +2126,7 @@
                 ...d,
                 id: docSnap.id,
                 waypoints: d.waypointsJson ? JSON.parse(d.waypointsJson) : (d.waypoints || [HUB_COORDS]),
+                stops: d.stopsJson ? JSON.parse(d.stopsJson) : (d.stops || []),
                 timeline: d.timelineJson ? JSON.parse(d.timelineJson) : (d.timeline || []),
                 epod: d.epodJson ? JSON.parse(d.epodJson) : (d.epod || null)
               });
@@ -1731,10 +2134,13 @@
 
             // Sort in JS memory by doNumber
             remoteShipments.sort((a, b) => (a.doNumber || "").localeCompare(b.doNumber || ""));
-            this.shipments = remoteShipments;
+            this.shipments = remoteShipments.filter((shipment) => !shipment.deletedAt);
+            this.deletedShipments = remoteShipments.filter((shipment) => Boolean(shipment.deletedAt));
 
-            if (!this.shipments.find((s) => s.id === this.selectedShipmentId) && this.shipments.length > 0) {
-              this.selectedShipmentId = this.shipments[0].id;
+            if (!this.shipments.find((s) => s.id === this.selectedShipmentId)) {
+              this.selectedShipmentId = this.getActiveShipments()[0]?.id || null;
+            } else if (this.shipments.find((s) => s.id === this.selectedShipmentId)?.status === "Selesai") {
+              this.selectedShipmentId = this.getActiveShipments()[0]?.id || null;
             }
 
             this.renderAll();
@@ -1789,16 +2195,32 @@
         onSnapshot(
           clientCompaniesCol,
           (snapshot) => {
-            this.clientCompanies = [...new Set(snapshot.docs
-              .map((company) => company.data().name)
-              .filter((name) => typeof name === "string" && name.trim())
-              .map((name) => name.trim()))]
-              .sort((a, b) => a.localeCompare(b, "id"));
+            const companyRecords = snapshot.docs
+              .map((company) => ({ id: company.id, name: company.data().name }))
+              .filter((company) => typeof company.name === "string" && company.name.trim())
+              .map((company) => ({
+                id: company.id,
+                name: company.name.trim(),
+                deletedAt: company.data().deletedAt || null
+              }))
+              .sort((a, b) => a.name.localeCompare(b.name, "id"));
+            this.clientCompanyRecords = companyRecords.filter((company) => !company.deletedAt);
+            this.deletedCompanies = companyRecords.filter((company) => Boolean(company.deletedAt));
+            this.clientCompanies = [...new Set(this.clientCompanyRecords.map((company) => company.name))];
             this.renderClientCompanyOptions();
+            this.renderCompanyDirectory();
+            this.renderRecycleBin();
+            if (this.selectedCompanyName && !this.clientCompanies.includes(this.selectedCompanyName)) {
+              this.showCompanyDirectory();
+            } else {
+              this.renderCompanyMonitor();
+            }
+            document.getElementById("nav-badge-companies").textContent = this.clientCompanies.length;
           },
           (error) => {
             console.error("Firestore company list listener error:", error);
             this.showToast("Daftar perusahaan gagal dimuat. Periksa Firestore Rules.", "error");
+            this.renderCompanyDirectory("Daftar perusahaan gagal dimuat. Periksa Firestore Rules dan koneksi Firebase.");
           }
         );
       }
@@ -1813,7 +2235,7 @@
         placeholder.value = "";
         placeholder.textContent = this.clientCompanies.length
           ? "Pilih perusahaan terdaftar"
-          : "Tambahkan perusahaan melalui Kelola Akun";
+          : "Tambahkan perusahaan melalui menu Perusahaan";
         select.appendChild(placeholder);
 
         this.clientCompanies.forEach((name) => {
@@ -1823,6 +2245,586 @@
           select.appendChild(option);
         });
         select.value = this.clientCompanies.includes(selectedName) ? selectedName : "";
+
+        const accountCompanySelect = document.getElementById("managed-client-company");
+        if (accountCompanySelect) {
+          const selectedCompany = accountCompanySelect.value;
+          accountCompanySelect.replaceChildren(new Option(
+            this.clientCompanies.length ? "Pilih perusahaan yang boleh diakses" : "Tambahkan perusahaan terlebih dahulu",
+            ""
+          ));
+          this.clientCompanies.forEach((name) => accountCompanySelect.add(new Option(name, name)));
+          accountCompanySelect.value = this.clientCompanies.includes(selectedCompany) ? selectedCompany : "";
+        }
+      }
+
+      bindDashboardForms() {
+        document.getElementById("company-create-form").addEventListener("submit", (event) => {
+          void this.handleCreateCompany(event);
+        });
+        document.getElementById("managed-account-form").addEventListener("submit", (event) => {
+          void this.handleCreateManagedAccount(event);
+        });
+        document.getElementById("managed-account-role").addEventListener("change", () => {
+          this.updateManagedAccountFields();
+        });
+      }
+
+      renderCompanyDirectory(errorMessage = "") {
+        const list = document.getElementById("company-directory-list");
+        const empty = document.getElementById("company-directory-empty");
+        const addNext = document.getElementById("company-add-next");
+        const badge = document.getElementById("nav-badge-companies");
+        if (!list || !empty || !addNext) return;
+
+        const isEmpty = this.clientCompanies.length === 0;
+        empty.classList.toggle("hidden", !isEmpty);
+        list.classList.toggle("hidden", isEmpty);
+        addNext.classList.toggle("hidden", isEmpty);
+        if (badge) badge.textContent = this.clientCompanies.length;
+
+        const emptyMessage = empty.querySelector("p");
+        if (emptyMessage && errorMessage) emptyMessage.textContent = errorMessage;
+        else if (emptyMessage) emptyMessage.textContent = "Tambahkan perusahaan terlebih dahulu. Setelah itu, perusahaan dapat dipilih saat membuat akun Klien dan pengiriman baru.";
+
+        list.replaceChildren();
+        this.clientCompanyRecords.forEach((company) => {
+          const { id, name } = company;
+          const companyShipments = this.shipments.filter((shipment) => shipment.clientName === name);
+          const activeShipments = companyShipments.filter((shipment) => shipment.status !== "Selesai");
+          const completedCount = companyShipments.filter((shipment) => shipment.status === "Selesai").length;
+          const gpsCount = activeShipments.filter((shipment) => this.hasLivePosition(shipment)).length;
+          const card = document.createElement("article");
+          card.className = "rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-sky-200 hover:shadow-md";
+          const title = document.createElement("h3");
+          title.className = "truncate text-sm font-extrabold text-navy-900";
+          title.textContent = name;
+          const summary = document.createElement("p");
+          summary.className = "mt-1 text-[11px] text-slate-500";
+          summary.textContent = `${activeShipments.length} pengiriman aktif • ${completedCount} selesai • ${gpsCount} GPS aktif`;
+          const actions = document.createElement("div");
+          actions.className = "mt-4 flex gap-2";
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-navy-900 px-3 py-2.5 text-xs font-bold text-white transition hover:bg-navy-800";
+          button.innerHTML = '<i class="fa-solid fa-map-location-dot text-sky-300"></i> Buka Monitoring';
+          button.addEventListener("click", () => this.openCompanyMonitor(name));
+          const deleteButton = document.createElement("button");
+          deleteButton.type = "button";
+          deleteButton.className = "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-bold text-red-700 transition hover:bg-red-100";
+          deleteButton.innerHTML = '<i class="fa-solid fa-trash-can"></i><span>Hapus</span>';
+          deleteButton.setAttribute("aria-label", `Hapus perusahaan ${name} dari daftar`);
+          deleteButton.addEventListener("click", () => {
+            void this.deleteCompany({ id, name });
+          });
+          actions.append(button, deleteButton);
+          card.append(title, summary, actions);
+          list.appendChild(card);
+        });
+      }
+
+      async deleteCompany(company) {
+        const confirmed = window.confirm(
+          `Pindahkan "${company.name}" ke Recycle Bin?\n\nAkun Klien dan pengiriman/DO lama tetap tersimpan. Perusahaan tidak dapat dipilih untuk akun atau DO baru sampai dipulihkan.`
+        );
+        if (!confirmed) return;
+        if (!this.db || !this.user) {
+          this.showToast("Sesi Admin tidak tersedia. Masuk kembali lalu coba lagi.", "error");
+          return;
+        }
+
+        try {
+          await updateDoc(
+            doc(this.db, "artifacts", this.appId, "public", "data", "artalog_client_companies", company.id),
+            { deletedAt: serverTimestamp(), deletedBy: this.user.uid }
+          );
+          this.showToast(`"${company.name}" dipindahkan ke Recycle Bin.`, "success");
+        } catch (error) {
+          console.error("Penghapusan perusahaan gagal:", error);
+          this.showToast("Perusahaan gagal dipindahkan ke Recycle Bin. Pastikan Firestore Rules terbaru sudah di-deploy.", "error");
+        }
+      }
+
+      async deleteShipment(shipmentId) {
+        const shipment = this.shipments.find((item) => item.id === shipmentId);
+        if (!shipment) {
+          this.showToast("Pengiriman tidak ditemukan atau sudah dihapus.", "warning");
+          return;
+        }
+        const confirmed = window.confirm(
+          `Pindahkan DO ${shipment.doNumber || shipment.id} untuk ${shipment.clientName || "klien"} ke Recycle Bin?\n\nDO ini akan disembunyikan dari daftar aktif dan dapat dipulihkan dari Recycle Bin.`
+        );
+        if (!confirmed) return;
+        if (!this.db || !this.user) {
+          this.showToast("Sesi Admin tidak tersedia. Masuk kembali lalu coba lagi.", "error");
+          return;
+        }
+
+        try {
+          await updateDoc(
+            doc(this.db, "artifacts", this.appId, "public", "data", "artalog_shipments", shipmentId),
+            { deletedAt: serverTimestamp(), deletedBy: this.user.uid }
+          );
+          this.showToast(`DO ${shipment.doNumber || shipment.id} dipindahkan ke Recycle Bin.`, "success");
+        } catch (error) {
+          console.error("Penghapusan DO gagal:", error);
+          this.showToast("DO gagal dipindahkan ke Recycle Bin. Pastikan Firestore Rules terbaru sudah di-deploy.", "error");
+        }
+      }
+
+      renderRecycleBin() {
+        const companyList = document.getElementById("recycle-company-list");
+        const shipmentList = document.getElementById("recycle-shipment-list");
+        if (!companyList || !shipmentList) return;
+        const totalDeleted = this.deletedCompanies.length + this.deletedShipments.length;
+        document.getElementById("nav-badge-recycle-bin").textContent = totalDeleted;
+        document.getElementById("recycle-company-count").textContent = this.deletedCompanies.length;
+        document.getElementById("recycle-shipment-count").textContent = this.deletedShipments.length;
+
+        const createAction = (label, icon, className, handler) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = className;
+          button.innerHTML = `<i class="fa-solid ${icon}"></i><span>${label}</span>`;
+          button.addEventListener("click", handler);
+          return button;
+        };
+        const createRow = (title, metadata, actions) => {
+          const row = document.createElement("article");
+          row.className = "flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between";
+          const details = document.createElement("div");
+          details.className = "min-w-0";
+          const heading = document.createElement("h4");
+          heading.className = "truncate text-xs font-bold text-navy-900";
+          heading.textContent = title;
+          const description = document.createElement("p");
+          description.className = "mt-1 text-[10px] leading-relaxed text-slate-500";
+          description.textContent = metadata;
+          details.append(heading, description);
+          const controls = document.createElement("div");
+          controls.className = "flex shrink-0 gap-2";
+          actions.forEach((action) => controls.appendChild(action));
+          row.append(details, controls);
+          return row;
+        };
+        const formatDeletedAt = (value) => {
+          const date = value && typeof value.toDate === "function" ? value.toDate() : new Date(value);
+          return Number.isNaN(date.getTime()) ? "Waktu tidak tersedia" : date.toLocaleString("id-ID");
+        };
+
+        companyList.replaceChildren();
+        if (!this.deletedCompanies.length) {
+          const empty = document.createElement("p");
+          empty.className = "px-4 py-8 text-center text-xs text-slate-400";
+          empty.textContent = "Tidak ada perusahaan di Recycle Bin.";
+          companyList.appendChild(empty);
+        } else {
+          this.deletedCompanies.forEach((company) => {
+            const restore = createAction("Pulihkan", "fa-rotate-left", "inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-2 text-[10px] font-bold text-emerald-700 hover:bg-emerald-100", () => {
+              void this.restoreCompany(company);
+            });
+            const permanentlyDelete = createAction("Hapus permanen", "fa-trash-can", "inline-flex items-center gap-1.5 rounded-lg bg-red-50 px-2.5 py-2 text-[10px] font-bold text-red-700 hover:bg-red-100", () => {
+              void this.permanentlyDeleteCompany(company);
+            });
+            companyList.appendChild(createRow(company.name, `Dihapus ${formatDeletedAt(company.deletedAt)} · Histori DO dan akun Klien tetap tersimpan`, [restore, permanentlyDelete]));
+          });
+        }
+
+        shipmentList.replaceChildren();
+        if (!this.deletedShipments.length) {
+          const empty = document.createElement("p");
+          empty.className = "px-4 py-8 text-center text-xs text-slate-400";
+          empty.textContent = "Tidak ada pengiriman di Recycle Bin.";
+          shipmentList.appendChild(empty);
+        } else {
+          this.deletedShipments.forEach((shipment) => {
+            const restore = createAction("Pulihkan", "fa-rotate-left", "inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-2 text-[10px] font-bold text-emerald-700 hover:bg-emerald-100", () => {
+              void this.restoreShipment(shipment);
+            });
+            const permanentlyDelete = createAction("Hapus permanen", "fa-trash-can", "inline-flex items-center gap-1.5 rounded-lg bg-red-50 px-2.5 py-2 text-[10px] font-bold text-red-700 hover:bg-red-100", () => {
+              void this.permanentlyDeleteShipment(shipment);
+            });
+            const metadata = `${shipment.clientName || "Tanpa perusahaan"} · ${shipment.driverName || "Driver belum ditentukan"} · Dihapus ${formatDeletedAt(shipment.deletedAt)}`;
+            shipmentList.appendChild(createRow(shipment.doNumber || shipment.id, metadata, [restore, permanentlyDelete]));
+          });
+        }
+      }
+
+      async restoreCompany(company) {
+        try {
+          await updateDoc(
+            doc(this.db, "artifacts", this.appId, "public", "data", "artalog_client_companies", company.id),
+            { deletedAt: deleteField(), deletedBy: deleteField() }
+          );
+          this.showToast(`Perusahaan "${company.name}" berhasil dipulihkan.`, "success");
+        } catch (error) {
+          console.error("Pemulihan perusahaan gagal:", error);
+          this.showToast("Perusahaan gagal dipulihkan. Periksa koneksi dan Firestore Rules.", "error");
+        }
+      }
+
+      async restoreShipment(shipment) {
+        try {
+          await updateDoc(
+            doc(this.db, "artifacts", this.appId, "public", "data", "artalog_shipments", shipment.id),
+            { deletedAt: deleteField(), deletedBy: deleteField() }
+          );
+          this.showToast(`DO ${shipment.doNumber || shipment.id} berhasil dipulihkan.`, "success");
+        } catch (error) {
+          console.error("Pemulihan DO gagal:", error);
+          this.showToast("DO gagal dipulihkan. Periksa koneksi dan Firestore Rules.", "error");
+        }
+      }
+
+      async permanentlyDeleteCompany(company) {
+        const confirmed = window.confirm(
+          `Hapus perusahaan "${company.name}" secara permanen?\n\nAkun Klien dan DO terkait tetap dipertahankan. Tindakan ini tidak dapat dibatalkan.`
+        );
+        if (!confirmed) return;
+        try {
+          await deleteDoc(doc(this.db, "artifacts", this.appId, "public", "data", "artalog_client_companies", company.id));
+          this.showToast(`Perusahaan "${company.name}" dihapus permanen dari daftar.`, "success");
+        } catch (error) {
+          console.error("Penghapusan permanen perusahaan gagal:", error);
+          this.showToast("Perusahaan gagal dihapus permanen. Periksa koneksi dan Firestore Rules.", "error");
+        }
+      }
+
+      async permanentlyDeleteShipment(shipment) {
+        const confirmed = window.confirm(
+          `Hapus DO ${shipment.doNumber || shipment.id} secara permanen?\n\nSeluruh data lokasi dan riwayat trip DO ini akan hilang. Tindakan ini tidak dapat dibatalkan.`
+        );
+        if (!confirmed) return;
+        try {
+          await deleteDoc(doc(this.db, "artifacts", this.appId, "public", "data", "artalog_shipments", shipment.id));
+          this.showToast(`DO ${shipment.doNumber || shipment.id} dihapus permanen.`, "success");
+        } catch (error) {
+          console.error("Penghapusan permanen DO gagal:", error);
+          this.showToast("DO gagal dihapus permanen. Periksa koneksi dan Firestore Rules.", "error");
+        }
+      }
+
+      showCompanyForm() {
+        const form = document.getElementById("company-create-form");
+        form.classList.remove("hidden");
+        document.getElementById("company-create-name").focus();
+      }
+
+      hideCompanyForm() {
+        const form = document.getElementById("company-create-form");
+        form.reset();
+        form.classList.add("hidden");
+        const status = document.getElementById("company-create-status");
+        status.textContent = "";
+      }
+
+      async handleCreateCompany(event) {
+        event.preventDefault();
+        const input = document.getElementById("company-create-name");
+        const submit = document.getElementById("company-create-submit");
+        const status = document.getElementById("company-create-status");
+        const name = input.value.trim();
+        const duplicate = this.clientCompanies.find((company) => company.toLocaleLowerCase("id-ID") === name.toLocaleLowerCase("id-ID"));
+        if (!name || name.length > 120) {
+          status.className = "mt-2 min-h-4 text-xs text-red-700";
+          status.textContent = "Masukkan nama perusahaan (maksimal 120 karakter).";
+          return;
+        }
+        if (duplicate) {
+          status.className = "mt-2 min-h-4 text-xs text-red-700";
+          status.textContent = "Perusahaan tersebut sudah ada di daftar.";
+          return;
+        }
+        if (!this.createClientCompany) {
+          status.className = "mt-2 min-h-4 text-xs text-red-700";
+          status.textContent = "Fitur ini belum siap. Pastikan Cloud Functions sudah di-deploy.";
+          return;
+        }
+
+        submit.disabled = true;
+        status.className = "mt-2 min-h-4 text-xs text-slate-500";
+        status.textContent = "Menyimpan perusahaan...";
+        try {
+          await this.createClientCompany({ name });
+          input.value = "";
+          status.className = "mt-2 min-h-4 text-xs font-semibold text-emerald-700";
+          status.textContent = `Perusahaan ${name} berhasil ditambahkan.`;
+        } catch (error) {
+          console.error("Penambahan perusahaan gagal:", error);
+          const messages = {
+            "functions/already-exists": "Perusahaan tersebut sudah terdaftar.",
+            "functions/invalid-argument": error.message,
+            "functions/permission-denied": "Hanya Admin yang dapat menambahkan perusahaan.",
+            "functions/unauthenticated": "Sesi login berakhir. Silakan masuk kembali sebagai Admin.",
+            "functions/not-found": "Fungsi belum di-deploy. Deploy createClientCompany ke region asia-southeast2.",
+            "functions/unavailable": "Layanan Firebase sedang tidak tersedia. Periksa koneksi lalu coba lagi.",
+            "functions/internal": "Server gagal menyimpan perusahaan. Periksa log Cloud Functions di Firebase Console."
+          };
+          status.className = "mt-2 min-h-4 text-xs text-red-700";
+          status.textContent = messages[error.code] || "Perusahaan gagal ditambahkan. Periksa deployment dan log Cloud Functions.";
+        } finally {
+          submit.disabled = false;
+        }
+      }
+
+      openCompanyMonitor(name) {
+        this.selectedCompanyName = name;
+        document.getElementById("company-directory-panel").classList.add("hidden");
+        document.getElementById("company-monitor-panel").classList.remove("hidden");
+        document.getElementById("company-monitor-title").textContent = name;
+        this.renderCompanyMonitor();
+        setTimeout(() => {
+          if (!this.companyMap) this.initCompanyMonitorMap();
+          if (this.companyMap) {
+            this.renderCompanyMonitor();
+            this.companyMap.invalidateSize();
+            const markers = Object.values(this.companyMapMarkers);
+            if (markers.length) this.companyMap.fitBounds(L.featureGroup(markers).getBounds().pad(0.2), { maxZoom: 12 });
+            else this.companyMap.setView(HUB_COORDS, 8);
+          }
+        }, 120);
+      }
+
+      showCompanyDirectory() {
+        this.selectedCompanyName = "";
+        document.getElementById("company-monitor-panel").classList.add("hidden");
+        document.getElementById("company-directory-panel").classList.remove("hidden");
+        this.renderCompanyDirectory();
+      }
+
+      initCompanyMonitorMap() {
+        const container = document.getElementById("company-monitor-map");
+        if (!container || !window.L) return;
+        this.companyMap = L.map(container, { zoomControl: true, scrollWheelZoom: true }).setView(HUB_COORDS, 8);
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | ARTALOG GPS Telemetry',
+          maxZoom: 18
+        }).addTo(this.companyMap);
+        window.addEventListener("resize", () => {
+          if (this.companyMap) this.companyMap.invalidateSize();
+        });
+      }
+
+      escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;"
+        })[character]);
+      }
+
+      getActiveShipments() {
+        return this.shipments.filter((shipment) => shipment.status !== "Selesai");
+      }
+
+      getCompletedShipments() {
+        return this.shipments.filter((shipment) => shipment.status === "Selesai");
+      }
+
+      getCompletionTime(shipment) {
+        const event = [...(Array.isArray(shipment.timeline) ? shipment.timeline : [])]
+          .reverse()
+          .find((item) => /selesai/i.test(item.title || ""));
+        const time = event?.time || "Waktu selesai tidak tercatat";
+        const date = this.getCompletionDate(shipment);
+        if (!date) return time;
+        const [year, month, day] = date.split("-");
+        return `${day}/${month}/${year} · ${time}`;
+      }
+
+      getCompletionDate(shipment) {
+        const event = [...(Array.isArray(shipment.timeline) ? shipment.timeline : [])]
+          .reverse()
+          .find((item) => /selesai/i.test(item.title || "") && item.completedAt);
+        if (!event) return "";
+        const date = new Date(event.completedAt);
+        if (!Number.isFinite(date.getTime())) return "";
+        const parts = new Intl.DateTimeFormat("en-US", {
+          timeZone: "Asia/Jakarta",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit"
+        }).formatToParts(date);
+        const part = (type) => parts.find((item) => item.type === type)?.value || "";
+        return `${part("year")}-${part("month")}-${part("day")}`;
+      }
+
+      formatStops(stops) {
+        if (!Array.isArray(stops) || !stops.length) return "";
+        return stops.map((stop, index) =>
+          `${index + 1}. ${stop.type === "muat" ? "Muat tambahan" : "Bongkar tambahan"}: ${stop.address || "Alamat belum tersedia"}`
+        ).join(" | ");
+      }
+
+      renderCompanyMonitor() {
+        const panel = document.getElementById("company-monitor-panel");
+        if (!panel || !this.selectedCompanyName) return;
+        const shipments = this.shipments.filter((shipment) =>
+          shipment.clientName === this.selectedCompanyName && shipment.status !== "Selesai"
+        );
+        const liveShipments = shipments.filter((shipment) => this.hasLivePosition(shipment));
+        document.getElementById("company-stat-total").textContent = shipments.length;
+        document.getElementById("company-stat-transit").textContent = shipments.filter((shipment) => shipment.status === "Dalam Perjalanan").length;
+        document.getElementById("company-stat-alert").textContent = shipments.filter((shipment) => shipment.status === "Kendala").length;
+        document.getElementById("company-stat-gps").textContent = liveShipments.length;
+
+        const rows = document.getElementById("company-shipment-list");
+        if (!shipments.length) {
+          rows.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">Belum ada pengiriman untuk perusahaan ini.</td></tr>';
+        } else {
+          rows.innerHTML = shipments.map((shipment) => {
+            const theme = this.getStatusTheme(shipment.status);
+            const gpsLabel = this.hasLivePosition(shipment)
+              ? `${Number(shipment.lat).toFixed(5)}, ${Number(shipment.lng).toFixed(5)}`
+              : "Menunggu GPS";
+            return `<tr>
+              <td class="px-4 py-3 font-mono font-bold text-navy-900">${this.escapeHTML(shipment.doNumber || "—")}</td>
+              <td class="px-4 py-3"><span class="font-bold text-slate-800">${this.escapeHTML(shipment.nopol || "—")}</span><span class="block mt-0.5 text-[11px] text-slate-500">${this.escapeHTML(shipment.driverName || "—")}</span></td>
+              <td class="max-w-xs truncate px-4 py-3 text-slate-700">${this.escapeHTML(shipment.destination || "—")}</td>
+              <td class="px-4 py-3"><span class="rounded-full border px-2.5 py-1 text-[10px] font-bold ${theme.pillClass}">${this.escapeHTML(shipment.status || "—")}</span></td>
+              <td class="px-4 py-3 font-mono text-[11px] text-slate-600">${gpsLabel}</td>
+              <td class="px-4 py-3 text-right"><button type="button" data-delete-shipment="${this.escapeHTML(shipment.id)}" class="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-[10px] font-bold text-red-700 hover:bg-red-100"><i class="fa-solid fa-trash-can mr-1"></i>Hapus DO</button></td>
+            </tr>`;
+          }).join("");
+          rows.querySelectorAll("[data-delete-shipment]").forEach((button) => {
+            button.addEventListener("click", () => {
+              void this.deleteShipment(button.dataset.deleteShipment);
+            });
+          });
+        }
+
+        if (!this.companyMap) return;
+        this.companyRouteLines.forEach((line) => this.companyMap.removeLayer(line));
+        this.companyRouteLines = [];
+        const liveIds = new Set(liveShipments.map((shipment) => shipment.id));
+        Object.keys(this.companyMapMarkers).forEach((id) => {
+          if (!liveIds.has(id)) {
+            this.companyMap.removeLayer(this.companyMapMarkers[id]);
+            delete this.companyMapMarkers[id];
+          }
+        });
+        liveShipments.forEach((shipment) => {
+          const route = Array.isArray(shipment.waypoints)
+            ? shipment.waypoints
+              .filter((point) => Array.isArray(point) && point.length === 2 && point.every((coordinate) => Number.isFinite(Number(coordinate))))
+              .map((point) => [Number(point[0]), Number(point[1])])
+            : [];
+          if (route.length < 2) return;
+          const line = L.polyline([[Number(shipment.lat), Number(shipment.lng)], ...route.slice(1)], {
+            color: this.getStatusTheme(shipment.status).hex,
+            weight: 3,
+            opacity: 0.65,
+            dashArray: "7, 7"
+          }).addTo(this.companyMap);
+          this.companyRouteLines.push(line);
+        });
+        liveShipments.forEach((shipment) => {
+          const theme = this.getStatusTheme(shipment.status);
+          const icon = L.divIcon({
+            className: "custom-truck-marker",
+            html: `<div class="truck-pin-wrapper"><div class="truck-plate-tag" style="background:${theme.hex};color:#fff">${this.escapeHTML(shipment.nopol || shipment.doNumber || "Armada")}</div><div class="truck-icon-circle" style="background:${theme.hex}"><i class="fa-solid fa-truck text-xs"></i></div></div>`,
+            iconSize: [0, 0]
+          });
+          const popup = `<div class="text-xs"><strong>${this.escapeHTML(shipment.doNumber || "Pengiriman")}</strong><br>${this.escapeHTML(shipment.driverName || "Driver belum ditentukan")}<br>${this.escapeHTML(shipment.status || "Status tidak tersedia")}</div>`;
+          if (this.companyMapMarkers[shipment.id]) {
+            this.companyMapMarkers[shipment.id].setLatLng([shipment.lat, shipment.lng]);
+            this.companyMapMarkers[shipment.id].setIcon(icon);
+            this.companyMapMarkers[shipment.id].setPopupContent(popup);
+          } else {
+            this.companyMapMarkers[shipment.id] = L.marker([shipment.lat, shipment.lng], { icon }).addTo(this.companyMap).bindPopup(popup);
+          }
+        });
+        this.companyStopMarkers.forEach((marker) => this.companyMap.removeLayer(marker));
+        this.companyStopMarkers = [];
+        shipments.forEach((shipment) => {
+          (Array.isArray(shipment.stops) ? shipment.stops : []).forEach((stop, index) => {
+            const latitude = Number(stop.latitude);
+            const longitude = Number(stop.longitude);
+            if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
+            const isLoading = stop.type === "muat";
+            const label = isLoading ? "Muat tambahan" : "Bongkar tambahan";
+            const marker = L.circleMarker([latitude, longitude], {
+              radius: 7, color: "#fff", weight: 2, fillColor: isLoading ? "#2563eb" : "#e97816", fillOpacity: 1
+            }).addTo(this.companyMap).bindPopup(`<strong>${index + 1}. ${label}</strong><br>${this.escapeHTML(stop.address || "")}`);
+            this.companyStopMarkers.push(marker);
+          });
+        });
+      }
+
+      updateManagedAccountFields() {
+        const isClient = document.getElementById("managed-account-role").value === "client";
+        document.getElementById("managed-driver-field").classList.toggle("hidden", isClient);
+        document.getElementById("managed-client-field").classList.toggle("hidden", !isClient);
+        document.getElementById("managed-driver-name").required = !isClient;
+        document.getElementById("managed-client-company").required = isClient;
+      }
+
+      openAccountModal(role = "driver") {
+        const roleInput = document.getElementById("managed-account-role");
+        if (role === "driver" || role === "client") roleInput.value = role;
+        this.updateManagedAccountFields();
+        const status = document.getElementById("managed-account-status");
+        status.textContent = this.createManagedAccount ? "" : "Fitur akun belum tersedia. Pastikan createManagedAccount sudah di-deploy ke asia-southeast2.";
+        status.className = this.createManagedAccount ? "min-h-5 text-xs" : "min-h-5 text-xs text-red-700";
+        this.openModal("modal-managed-account");
+      }
+
+      closeManagedAccountModal() {
+        this.closeModal("modal-managed-account");
+      }
+
+      async handleCreateManagedAccount(event) {
+        event.preventDefault();
+        const form = document.getElementById("managed-account-form");
+        const submit = document.getElementById("managed-account-submit");
+        const status = document.getElementById("managed-account-status");
+        const role = document.getElementById("managed-account-role").value;
+        const scopeName = role === "client"
+          ? document.getElementById("managed-client-company").value
+          : document.getElementById("managed-driver-name").value.trim();
+        if (!this.createManagedAccount) {
+          status.className = "min-h-5 text-xs text-red-700";
+          status.textContent = "Fitur akun belum tersedia. Pastikan Cloud Functions sudah di-deploy.";
+          return;
+        }
+        if (!scopeName) {
+          status.className = "min-h-5 text-xs text-red-700";
+          status.textContent = role === "client" ? "Pilih perusahaan Klien terlebih dahulu." : "Isi nama Driver sesuai data pengiriman.";
+          return;
+        }
+
+        submit.disabled = true;
+        status.className = "min-h-5 text-xs text-slate-500";
+        status.textContent = "Membuat akun, mohon tunggu...";
+        try {
+          const result = await this.createManagedAccount({
+            email: document.getElementById("managed-account-email").value.trim(),
+            password: document.getElementById("managed-account-password").value,
+            role,
+            scopeName
+          });
+          form.reset();
+          this.updateManagedAccountFields();
+          status.className = "min-h-5 text-xs font-semibold text-emerald-700";
+          status.textContent = `Akun ${result.data.email} berhasil dibuat sebagai ${role === "driver" ? "Driver" : "Klien"}. Berikan email dan password awal secara aman.`;
+        } catch (error) {
+          console.error("Pembuatan akun dari dashboard gagal:", error);
+          const messages = {
+            "functions/already-exists": "Email ini sudah digunakan. Gunakan email lain.",
+            "functions/invalid-argument": error.message,
+            "functions/permission-denied": "Hanya Admin yang dapat membuat akun.",
+            "functions/unauthenticated": "Sesi login berakhir. Silakan masuk kembali sebagai Admin.",
+            "functions/not-found": "Fungsi pembuatan akun belum di-deploy ke region asia-southeast2.",
+            "functions/unavailable": "Layanan Firebase sedang tidak tersedia. Periksa koneksi lalu coba lagi.",
+            "functions/internal": "Server gagal membuat akun. Pastikan billing Firebase aktif dan periksa log Cloud Functions."
+          };
+          status.className = "min-h-5 text-xs text-red-700";
+          status.textContent = messages[error.code] || "Akun gagal dibuat. Periksa Cloud Functions dan koneksi Firebase.";
+        } finally {
+          submit.disabled = false;
+        }
       }
 
       async saveShipmentToFirestore(shipment) {
@@ -1831,10 +2833,12 @@
           const payload = {
             ...shipment,
             waypointsJson: JSON.stringify(shipment.waypoints || [HUB_COORDS]),
+            stopsJson: JSON.stringify(shipment.stops || []),
             timelineJson: JSON.stringify(shipment.timeline || []),
             epodJson: shipment.epod ? JSON.stringify(shipment.epod) : ""
           };
           delete payload.waypoints;
+          delete payload.stops;
           delete payload.timeline;
           delete payload.epod;
           await setDoc(doc(this.db, "artifacts", this.appId, "public", "data", "artalog_shipments", shipment.id), payload, { merge: true });
@@ -1965,7 +2969,7 @@
       renderMapMarkers() {
         if (!this.map) return;
 
-        const activeShipments = this.shipments.filter((shipment) => this.hasLivePosition(shipment));
+        const activeShipments = this.getActiveShipments().filter((shipment) => this.hasLivePosition(shipment));
         const activeIds = new Set(activeShipments.map((s) => s.id));
         Object.keys(this.markers).forEach((id) => {
           if (!activeIds.has(id)) {
@@ -2017,6 +3021,8 @@
         if (this.routeCompletedLine) this.map.removeLayer(this.routeCompletedLine);
         if (this.routeRemainingLine) this.map.removeLayer(this.routeRemainingLine);
         if (this.destPinMarker) this.map.removeLayer(this.destPinMarker);
+        this.routeStopMarkers.forEach((marker) => this.map.removeLayer(marker));
+        this.routeStopMarkers = [];
 
         const s = this.shipments.find((item) => item.id === this.selectedShipmentId);
         if (!s || !this.hasLivePosition(s) || !s.waypoints || s.waypoints.length < 2) return;
@@ -2039,6 +3045,18 @@
           dashArray: "8, 8",
           opacity: 0.9
         }).addTo(this.map);
+
+        (Array.isArray(s.stops) ? s.stops : []).forEach((stop, index) => {
+          const latitude = Number(stop.latitude);
+          const longitude = Number(stop.longitude);
+          if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
+          const isLoading = stop.type === "muat";
+          const label = isLoading ? "Muat tambahan" : "Bongkar tambahan";
+          const marker = L.circleMarker([latitude, longitude], {
+            radius: 7, color: "#fff", weight: 2, fillColor: isLoading ? "#2563eb" : "#e97816", fillOpacity: 1
+          }).addTo(this.map).bindPopup(`<strong>${index + 1}. ${label}</strong><br>${this.escapeHTML(stop.address || "")}`);
+          this.routeStopMarkers.push(marker);
+        });
 
         // Destination Target Marker
         const destCoords = s.waypoints[s.waypoints.length - 1];
@@ -2111,22 +3129,28 @@
         this.renderSidebarFleetCards();
         this.renderActivityLogs();
         this.renderShipmentsTable();
+        this.renderHistoryTable();
         this.renderFleetDirectory();
+        this.renderCompanyDirectory();
+        this.renderCompanyMonitor();
+        this.renderRecycleBin();
         this.renderAlertsModal();
       }
 
       updateKPIs() {
         const totalUnits = this.fleet.length;
         const activeOnRoad = this.fleet.filter((vehicle) => vehicle.status === "Beroperasi").length;
-        const inTransitCount = this.shipments.filter((s) => s.status === "Dalam Perjalanan").length;
-        const totalKg = this.shipments.reduce((acc, s) => acc + (Number(s.weightKg) || 0), 0);
+        const activeShipments = this.getActiveShipments();
+        const completedShipments = this.getCompletedShipments();
+        const inTransitCount = activeShipments.filter((s) => s.status === "Dalam Perjalanan").length;
+        const totalKg = activeShipments.reduce((acc, s) => acc + (Number(s.weightKg) || 0), 0);
         const totalTon = (totalKg / 1000).toFixed(1);
         const unresolvedAlerts = this.alerts.filter((a) => !a.resolved).length;
-        const completedCount = this.shipments.filter((s) => s.status === "Selesai").length;
+        const completedCount = completedShipments.length;
 
-        const loadingCount = this.shipments.filter((s) => s.status === "Proses Bongkar").length;
-        const standbyCount = this.shipments.filter((s) => s.status === "Standby Pool").length;
-        const alertShipmentCount = this.shipments.filter((s) => s.status === "Kendala").length + unresolvedAlerts;
+        const loadingCount = activeShipments.filter((s) => s.status === "Proses Bongkar").length;
+        const standbyCount = activeShipments.filter((s) => s.status === "Standby Pool").length;
+        const alertShipmentCount = activeShipments.filter((s) => s.status === "Kendala").length + unresolvedAlerts;
 
         document.getElementById("kpi-active-fleet").textContent = `${activeOnRoad} / ${totalUnits}`;
         document.getElementById("kpi-intransit").textContent = `${inTransitCount} DO`;
@@ -2147,8 +3171,9 @@
         }
 
         // Sidebar badges & legends
-        document.getElementById("nav-badge-active").textContent = this.shipments.length;
-        document.getElementById("nav-badge-do").textContent = this.shipments.length;
+        document.getElementById("nav-badge-active").textContent = activeShipments.length;
+        document.getElementById("nav-badge-do").textContent = activeShipments.length;
+        document.getElementById("nav-badge-history").textContent = completedShipments.length;
         document.getElementById("legend-transit").textContent = inTransitCount;
         document.getElementById("legend-loading").textContent = loadingCount;
         document.getElementById("legend-standby").textContent = standbyCount;
@@ -2156,7 +3181,7 @@
       }
 
       renderTelemetryInspector() {
-        const s = this.shipments.find((item) => item.id === this.selectedShipmentId) || this.shipments[0];
+        const s = this.shipments.find((item) => item.id === this.selectedShipmentId) || this.getActiveShipments()[0];
         if (!s) {
           [
             "insp-nopol", "insp-status-badge", "insp-do-vehicle", "insp-driver", "insp-driver-phone",
@@ -2194,6 +3219,7 @@
         document.getElementById("insp-origin").textContent = s.origin;
         document.getElementById("insp-destination").textContent = s.destination;
         document.getElementById("insp-client-pic").textContent = `PIC: ${s.clientPic} • Muatan: ${(s.weightKg / 1000).toFixed(1)} Ton (${s.cargoDesc})`;
+        document.getElementById("insp-stops").textContent = this.formatStops(s.stops);
 
         const waMsg = encodeURIComponent(`Halo Pak ${s.driverName}, ini Dispatch Ops PT Artha Tama Logistik (ARTALOG). Mohon update posisi untuk ${s.doNumber} (${s.nopol}) tujuan ${s.destination}.`);
         const cleanPhone = (s.driverPhone || "6282122358349").replace(/[^0-9]/g, "");
@@ -2207,13 +3233,14 @@
       renderSidebarFleetCards() {
         const container = document.getElementById("sidebar-fleet-cards");
         if (!container) return;
-        document.getElementById("fleet-list-count").textContent = `${this.shipments.length} Unit`;
-        if (this.shipments.length === 0) {
+        const activeShipments = this.getActiveShipments();
+        document.getElementById("fleet-list-count").textContent = `${activeShipments.length} Unit`;
+        if (activeShipments.length === 0) {
           container.innerHTML = '<p class="px-3 py-4 text-xs text-slate-400">Belum ada pengiriman aktif.</p>';
           return;
         }
 
-        container.innerHTML = this.shipments
+        container.innerHTML = activeShipments
           .map((s) => {
             const theme = this.getStatusTheme(s.status);
             const isSelected = s.id === this.selectedShipmentId;
@@ -2280,7 +3307,8 @@
         const vFilter = document.getElementById("filter-vehicle")?.value || "ALL";
         const sFilter = document.getElementById("filter-status")?.value || "ALL";
 
-        const filtered = this.shipments.filter((s) => {
+        const activeShipments = this.getActiveShipments();
+        const filtered = activeShipments.filter((s) => {
           const matchText =
             s.doNumber.toLowerCase().includes(q) ||
             s.nopol.toLowerCase().includes(q) ||
@@ -2296,7 +3324,7 @@
           tbody.innerHTML = `
             <tr>
               <td colspan="6" class="py-8 text-center text-slate-400">
-                ${this.shipments.length === 0 ? "Belum ada data pengiriman." : "Tidak ada data pengiriman yang sesuai dengan filter pencarian."}
+                ${activeShipments.length === 0 ? "Belum ada pengiriman aktif. Pengiriman selesai dapat dilihat di Riwayat Pengiriman." : "Tidak ada data pengiriman yang sesuai dengan filter pencarian."}
               </td>
             </tr>
           `;
@@ -2344,12 +3372,105 @@
                     <button onclick="window.app.openDetailDrawer('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold transition" title="Timeline & e-POD">
                       e-POD
                     </button>
+                    <button type="button" data-delete-shipment="${this.escapeHTML(s.id)}" class="px-2.5 py-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 font-bold transition" title="Hapus DO secara permanen" aria-label="Hapus DO ${this.escapeHTML(s.doNumber)}">
+                      <i class="fa-solid fa-trash-can"></i>
+                    </button>
                   </div>
                 </td>
               </tr>
             `;
           })
           .join("");
+        tbody.querySelectorAll("[data-delete-shipment]").forEach((button) => {
+          button.addEventListener("click", () => {
+            void this.deleteShipment(button.dataset.deleteShipment);
+          });
+        });
+      }
+
+      renderHistoryTable() {
+        const tbody = document.getElementById("history-shipment-list");
+        const count = document.getElementById("history-shipment-count");
+        if (!tbody || !count) return;
+
+        const allCompleted = this.getCompletedShipments();
+        const companyFilter = document.getElementById("history-filter-company");
+        const selectedCompany = companyFilter?.value || "";
+        const companies = [...new Set(allCompleted
+          .map((shipment) => shipment.clientName)
+          .filter((name) => typeof name === "string" && name.trim()))]
+          .sort((a, b) => a.localeCompare(b, "id"));
+        if (companyFilter) {
+          companyFilter.replaceChildren();
+          const allCompaniesOption = document.createElement("option");
+          allCompaniesOption.value = "";
+          allCompaniesOption.textContent = "Semua perusahaan";
+          companyFilter.appendChild(allCompaniesOption);
+          companies.forEach((name) => {
+            const option = document.createElement("option");
+            option.value = name;
+            option.textContent = name;
+            companyFilter.appendChild(option);
+          });
+          companyFilter.value = companies.includes(selectedCompany) ? selectedCompany : "";
+        }
+
+        const selectedDate = document.getElementById("history-filter-date")?.value || "";
+        const activeCompanyFilter = companyFilter?.value || "";
+        const completed = allCompleted
+          .filter((shipment) => !activeCompanyFilter || shipment.clientName === activeCompanyFilter)
+          .filter((shipment) => !selectedDate || this.getCompletionDate(shipment) === selectedDate)
+          .slice()
+          .sort((a, b) => (b.doNumber || "").localeCompare(a.doNumber || ""));
+        count.textContent = selectedDate || activeCompanyFilter
+          ? `${completed.length} dari ${allCompleted.length} pengiriman`
+          : `${completed.length} pengiriman`;
+        if (!completed.length) {
+          const message = allCompleted.length
+            ? "Tidak ada pengiriman selesai yang cocok dengan filter."
+            : "Belum ada pengiriman yang selesai.";
+          tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">${message}</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = completed.map((shipment) => `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 font-mono font-extrabold text-navy-900">${this.escapeHTML(shipment.doNumber || shipment.id)}</td>
+            <td class="px-4 py-3">
+              <p class="font-bold text-slate-800">${this.escapeHTML(shipment.clientName || "—")}</p>
+              <p class="mt-0.5 text-[11px] text-slate-500">${this.escapeHTML(shipment.destination || "Tujuan tidak tersedia")}</p>
+            </td>
+            <td class="px-4 py-3">
+              <p class="font-mono font-bold text-slate-800">${this.escapeHTML(shipment.nopol || "—")}</p>
+              <p class="mt-0.5 text-[11px] text-slate-500">${this.escapeHTML(shipment.driverName || "—")}</p>
+            </td>
+            <td class="px-4 py-3 text-slate-600">${this.escapeHTML(this.getCompletionTime(shipment))}</td>
+            <td class="px-4 py-3 text-right">
+              <div class="inline-flex items-center gap-1">
+                <button type="button" data-open-history-shipment="${this.escapeHTML(shipment.id)}" class="rounded-lg bg-sky-600 px-3 py-1.5 font-bold text-white hover:bg-sky-700">
+                  <i class="fa-solid fa-clock-rotate-left mr-1"></i>Timeline / e-POD
+                </button>
+                <button type="button" data-archive-history-shipment="${this.escapeHTML(shipment.id)}" class="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 font-bold text-red-700 hover:bg-red-100" title="Pindahkan DO ke Recycle Bin" aria-label="Pindahkan DO ${this.escapeHTML(shipment.doNumber || shipment.id)} ke Recycle Bin">
+                  <i class="fa-solid fa-trash-can"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `).join("");
+        tbody.querySelectorAll("[data-open-history-shipment]").forEach((button) => {
+          button.addEventListener("click", () => this.openDetailDrawer(button.dataset.openHistoryShipment));
+        });
+        tbody.querySelectorAll("[data-archive-history-shipment]").forEach((button) => {
+          button.addEventListener("click", () => {
+            void this.deleteShipment(button.dataset.archiveHistoryShipment);
+          });
+        });
+      }
+
+      clearHistoryFilters() {
+        document.getElementById("history-filter-date").value = "";
+        document.getElementById("history-filter-company").value = "";
+        this.renderHistoryTable();
       }
 
       renderFleetDirectory() {
@@ -2467,6 +3588,7 @@
         document.querySelectorAll(".tab-view").forEach((el) => el.classList.add("hidden"));
         const target = document.getElementById(`tab-${tabName}`);
         if (target) target.classList.remove("hidden");
+        if (tabName === "companies") this.showCompanyDirectory();
 
         document.querySelectorAll(".nav-tab-btn").forEach((btn) => {
           const isMatch = btn.getAttribute("data-tab") === tabName;
@@ -2479,6 +3601,9 @@
 
         if (tabName === "monitoring" && this.map) {
           setTimeout(() => this.map.invalidateSize(), 120);
+        }
+        if (tabName === "companies" && this.companyMap && !document.getElementById("company-monitor-panel").classList.contains("hidden")) {
+          setTimeout(() => this.companyMap.invalidateSize(), 120);
         }
         if (tabName === "analytics") {
           setTimeout(() => this.renderCharts(), 80);
@@ -2731,8 +3856,159 @@
       }
 
       applyDestinationPreset(key) {
-        if (key === "custom" || !DESTINATION_PRESETS[key]) return;
-        document.getElementById("input-destination").value = DESTINATION_PRESETS[key].label;
+        if (key === "custom" || !DESTINATION_PRESETS[key]) {
+          this.clearMainDestinationCoordinates();
+          return;
+        }
+        const preset = DESTINATION_PRESETS[key];
+        document.getElementById("input-destination").value = preset.label;
+        document.getElementById("main-destination-lat").value = preset.coords[0];
+        document.getElementById("main-destination-lng").value = preset.coords[1];
+        document.getElementById("main-destination-coordinate-label").textContent = `Titik tujuan terpasang (${preset.coords[0]}, ${preset.coords[1]}).`;
+      }
+
+      clearMainDestinationCoordinates() {
+        document.getElementById("main-destination-lat").value = "";
+        document.getElementById("main-destination-lng").value = "";
+        document.getElementById("main-destination-coordinate-label").textContent = "Alamat berubah; pilih kembali titik tujuan di peta.";
+      }
+
+      addShipmentStop(type) {
+        const stopList = document.getElementById("shipment-stop-list");
+        const row = document.createElement("div");
+        row.className = "shipment-stop-row rounded-lg border border-slate-200 bg-white p-3";
+        const stopIndex = stopList.children.length + 1;
+        row.innerHTML = `
+          <div class="mb-2 flex items-center justify-between gap-2">
+            <p class="shipment-stop-number text-[10px] font-extrabold uppercase tracking-wide text-slate-500">Titik tambahan ${stopIndex}</p>
+            <div class="flex items-center gap-1">
+              <button type="button" class="shipment-stop-up rounded-md px-2 py-1 text-[10px] font-bold text-slate-600 hover:bg-slate-100" title="Pindah ke atas" aria-label="Pindahkan titik ke atas"><i class="fa-solid fa-arrow-up"></i></button>
+              <button type="button" class="shipment-stop-down rounded-md px-2 py-1 text-[10px] font-bold text-slate-600 hover:bg-slate-100" title="Pindah ke bawah" aria-label="Pindahkan titik ke bawah"><i class="fa-solid fa-arrow-down"></i></button>
+              <button type="button" class="shipment-stop-remove rounded-md px-2 py-1 text-[10px] font-bold text-red-600 hover:bg-red-50">Hapus titik</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 gap-2 sm:grid-cols-[150px_minmax(0,1fr)]">
+            <select class="shipment-stop-type rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold text-slate-700" aria-label="Jenis titik tambahan">
+              <option value="muat">Muat tambahan</option>
+              <option value="bongkar">Bongkar tambahan</option>
+            </select>
+            <input class="shipment-stop-address min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-xs" type="text" required maxlength="240" placeholder="Alamat lengkap titik tambahan">
+          </div>
+          <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <span class="shipment-stop-coordinate-label text-[10px] text-slate-500">Titik peta belum dipilih.</span>
+            <button type="button" class="shipment-stop-map rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[10px] font-bold text-sky-800 hover:bg-sky-100"><i class="fa-solid fa-map-pin mr-1"></i>Pilih titik di peta</button>
+          </div>
+        `;
+        row.querySelector(".shipment-stop-type").value = type === "muat" ? "muat" : "bongkar";
+        row.querySelector(".shipment-stop-remove").addEventListener("click", () => {
+          row.remove();
+          this.renumberShipmentStops();
+        });
+        row.querySelector(".shipment-stop-up").addEventListener("click", () => this.moveShipmentStop(row, -1));
+        row.querySelector(".shipment-stop-down").addEventListener("click", () => this.moveShipmentStop(row, 1));
+        row.querySelector(".shipment-stop-map").addEventListener("click", () => {
+          this.openShipmentLocationPicker("stop", row);
+        });
+        stopList.appendChild(row);
+        this.renumberShipmentStops();
+      }
+
+      renumberShipmentStops() {
+        document.querySelectorAll(".shipment-stop-row").forEach((row, index) => {
+          row.querySelector(".shipment-stop-number").textContent = `Titik tambahan ${index + 1}`;
+        });
+      }
+
+      moveShipmentStop(row, direction) {
+        const neighbor = direction < 0 ? row.previousElementSibling : row.nextElementSibling;
+        if (!neighbor) return;
+        const stopList = document.getElementById("shipment-stop-list");
+        if (direction < 0) stopList.insertBefore(row, neighbor);
+        else stopList.insertBefore(neighbor, row);
+        this.renumberShipmentStops();
+      }
+
+      openShipmentLocationPicker(targetType, stopRow = null) {
+        this.pendingLocationTarget = { type: targetType, row: stopRow };
+        this.pendingLocationCoordinates = null;
+        const status = document.getElementById("shipment-location-picker-status");
+        let currentCoordinates = null;
+        if (targetType === "destination") {
+          const lat = Number(document.getElementById("main-destination-lat").value);
+          const lng = Number(document.getElementById("main-destination-lng").value);
+          if (Number.isFinite(lat) && Number.isFinite(lng) && document.getElementById("main-destination-lat").value) {
+            currentCoordinates = [lat, lng];
+          }
+        } else if (stopRow?.dataset.latitude && stopRow?.dataset.longitude) {
+          currentCoordinates = [Number(stopRow.dataset.latitude), Number(stopRow.dataset.longitude)];
+        }
+        this.pendingLocationCoordinates = currentCoordinates;
+        status.textContent = currentCoordinates
+          ? `Titik terpilih: ${currentCoordinates[0].toFixed(5)}, ${currentCoordinates[1].toFixed(5)}. Klik peta untuk mengubahnya.`
+          : "Belum ada titik dipilih. Klik lokasi tujuan di peta.";
+        this.openModal("modal-location-picker");
+        setTimeout(() => {
+          if (!this.locationPickerMap) this.initLocationPickerMap();
+          if (!this.locationPickerMap) return;
+          this.locationPickerMap.invalidateSize();
+          if (currentCoordinates) {
+            this.locationPickerMap.setView(currentCoordinates, Math.max(this.locationPickerMap.getZoom(), 12));
+            this.setLocationPickerMarker(currentCoordinates);
+          } else {
+            this.locationPickerMap.setView(HUB_COORDS, 7);
+            if (this.locationPickerMarker) {
+              this.locationPickerMap.removeLayer(this.locationPickerMarker);
+              this.locationPickerMarker = null;
+            }
+          }
+        }, 120);
+      }
+
+      initLocationPickerMap() {
+        const container = document.getElementById("shipment-location-map");
+        if (!container || !window.L) return;
+        this.locationPickerMap = L.map(container, { zoomControl: true, scrollWheelZoom: true }).setView(HUB_COORDS, 7);
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+          maxZoom: 18
+        }).addTo(this.locationPickerMap);
+        this.locationPickerMap.on("click", (event) => {
+          this.pendingLocationCoordinates = [event.latlng.lat, event.latlng.lng];
+          this.setLocationPickerMarker(this.pendingLocationCoordinates);
+          document.getElementById("shipment-location-picker-status").textContent =
+            `Titik dipilih: ${event.latlng.lat.toFixed(5)}, ${event.latlng.lng.toFixed(5)}. Tekan "Gunakan Titik Ini" untuk menyimpan.`;
+        });
+      }
+
+      setLocationPickerMarker(coordinates) {
+        if (!this.locationPickerMap) return;
+        if (!this.locationPickerMarker) {
+          this.locationPickerMarker = L.marker(coordinates).addTo(this.locationPickerMap);
+        } else {
+          this.locationPickerMarker.setLatLng(coordinates);
+        }
+      }
+
+      applyShipmentLocation() {
+        const coordinates = this.pendingLocationCoordinates;
+        if (!coordinates || !coordinates.every(Number.isFinite) || !this.pendingLocationTarget) {
+          this.showToast("Klik lokasi pada peta sebelum menekan Gunakan Titik Ini.", "warning");
+          return;
+        }
+        const [latitude, longitude] = coordinates;
+        if (this.pendingLocationTarget.type === "destination") {
+          document.getElementById("main-destination-lat").value = latitude;
+          document.getElementById("main-destination-lng").value = longitude;
+          document.getElementById("main-destination-coordinate-label").textContent =
+            `Titik tujuan terpasang (${latitude.toFixed(5)}, ${longitude.toFixed(5)}).`;
+        } else {
+          const row = this.pendingLocationTarget.row;
+          row.dataset.latitude = latitude;
+          row.dataset.longitude = longitude;
+          row.querySelector(".shipment-stop-coordinate-label").textContent =
+            `Titik terpasang (${latitude.toFixed(5)}, ${longitude.toFixed(5)}).`;
+        }
+        this.closeModal("modal-location-picker");
       }
 
       async handleCreateOrder(e) {
@@ -2742,8 +4018,25 @@
 
         const doNumber = document.getElementById("form-preview-do").textContent;
         const tripCode = document.getElementById("form-preview-trip").textContent;
-        const presetKey = document.getElementById("dest-preset-select").value;
-        const destCoords = DESTINATION_PRESETS[presetKey]?.coords;
+        const destinationLatitude = Number(document.getElementById("main-destination-lat").value);
+        const destinationLongitude = Number(document.getElementById("main-destination-lng").value);
+        if (!document.getElementById("main-destination-lat").value
+          || !Number.isFinite(destinationLatitude)
+          || !Number.isFinite(destinationLongitude)) {
+          this.showToast("Pilih titik peta untuk tujuan utama agar rute GPS dapat dibuat.", "warning");
+          return;
+        }
+        const stops = [...document.querySelectorAll(".shipment-stop-row")].map((row) => ({
+          type: row.querySelector(".shipment-stop-type").value,
+          address: row.querySelector(".shipment-stop-address").value.trim(),
+          latitude: Number(row.dataset.latitude),
+          longitude: Number(row.dataset.longitude)
+        }));
+        const invalidStop = stops.find((stop) => !stop.address || !Number.isFinite(stop.latitude) || !Number.isFinite(stop.longitude));
+        if (invalidStop) {
+          this.showToast("Lengkapi alamat dan pilih titik peta untuk setiap titik muat/bongkar tambahan.", "warning");
+          return;
+        }
 
         const nowTime = new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" }).replace(".", ":") + " WIB";
 
@@ -2760,7 +4053,9 @@
           driverPhone: waPhone,
           driverPhoneDisplay: rawPhone,
           origin: fd.get("origin").toString().trim(),
-          destination: `${fd.get("clientName")} (${fd.get("destination")})`,
+          destination: `${fd.get("clientName")} (${fd.get("destination").toString().trim()})`,
+          destinationAddress: fd.get("destination").toString().trim(),
+          stops,
           clientName: fd.get("clientName").toString().trim(),
           clientPic: fd.get("clientPic").toString().trim(),
           clientPhone: fd.get("clientPhone").toString().trim(),
@@ -2774,7 +4069,11 @@
           lat: null,
           lng: null,
           routeIndex: 0,
-          waypoints: destCoords ? [HUB_COORDS, destCoords] : [],
+          waypoints: [
+            HUB_COORDS,
+            ...stops.map((stop) => [stop.latitude, stop.longitude]),
+            [destinationLatitude, destinationLongitude]
+          ],
           timeline: [
             { time: nowTime, title: "Order & Surat Jalan DO Diterbitkan", desc: `Kode Trip ${tripCode} ditugaskan kepada ${fd.get("driverName")}`, done: true }
           ],
@@ -2797,6 +4096,10 @@
         });
 
         form.reset();
+        document.getElementById("shipment-stop-list").replaceChildren();
+        document.getElementById("main-destination-lat").value = "";
+        document.getElementById("main-destination-lng").value = "";
+        document.getElementById("main-destination-coordinate-label").textContent = "Titik peta belum dipilih untuk alamat custom.";
         this.closeModal("modal-create-order");
         this.renderAll();
         this.selectShipment(newShipment.id, true);
@@ -2817,6 +4120,13 @@
         document.getElementById("sj-origin").textContent = s.origin;
         document.getElementById("sj-destination").textContent = s.destination;
         document.getElementById("sj-client-pic").textContent = `PIC Penerima: ${s.clientPic} (${s.clientPhone || "-"})`;
+        const stopContainer = document.getElementById("sj-stops");
+        stopContainer.replaceChildren();
+        (Array.isArray(s.stops) ? s.stops : []).forEach((stop, index) => {
+          const item = document.createElement("p");
+          item.textContent = `${index + 1}. ${stop.type === "muat" ? "Muat tambahan" : "Bongkar tambahan"}: ${stop.address || "Alamat belum tersedia"}`;
+          stopContainer.appendChild(item);
+        });
         document.getElementById("sj-vehicle-type").textContent = s.vehicleType;
         document.getElementById("sj-nopol").textContent = s.nopol;
         document.getElementById("sj-driver").textContent = `${s.driverName} (${s.driverPhoneDisplay || s.driverPhone})`;
@@ -2913,6 +4223,7 @@
         const previousShipment = structuredClone(s);
         const previousLogs = this.activityLogs.slice();
         const nowTime = new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" }).replace(".", ":") + " WIB";
+        const completedAt = newStatus === "Selesai" ? new Date().toISOString() : null;
         s.status = newStatus;
 
         if (newStatus === "Dalam Perjalanan") {
@@ -2931,6 +4242,7 @@
           time: nowTime,
           title: `Status Diperbarui: ${newStatus}`,
           desc: "Diperbarui melalui ARTALOG Desktop Command Center",
+          ...(completedAt ? { completedAt } : {}),
           done: true
         });
 

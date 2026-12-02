@@ -41,13 +41,38 @@ Di Fleet Command, pilih **Dokumen A4** untuk membuka generator formulir. Templat
    $env:GOOGLE_APPLICATION_CREDENTIALS = "C:\path\aman\service-account.json"
    npm --prefix functions run grant-admin -- UID_ADMIN
    ```
-5. Setelah fungsi dan Rules berhasil dideploy, masuk di `login.html?role=admin`, lalu buka **Kelola Akun** dari Fleet Command. Tambahkan nama perusahaan aktual (bisa nama perusahaan baru/custom) di halaman tersebut. Pilih perusahaan terdaftar saat membuat akun Klien; hanya pengiriman dengan nama perusahaan yang sama persis yang dapat dibaca akun itu. Admin dapat membuat akun Driver, Klien, atau Admin melalui formulir web; pembuatan akun tetap dilindungi role Admin di halaman dan Cloud Function.
-6. Untuk Driver, nama scope yang dimasukkan harus sama persis dengan `driverName` pada pengiriman. Saat membuat pengiriman/DO, pilih nama Klien dari daftar perusahaan terdaftar agar cocok dengan akun Klien. Nama perusahaan lama yang belum ada di daftar harus ditambahkan terlebih dahulu melalui **Kelola Akun**.
-7. Terbitkan situs melalui layanan hosting yang dipakai proyek. `monitoring/firebase.json` saat ini mengatur Functions dan Firestore Rules, bukan Firebase Hosting. Konfigurasi Web Firebase di aplikasi bersifat publik dan bukan kredensial admin; jangan pernah menaruh service-account key di browser atau repository.
+5. Setelah fungsi dan Rules berhasil dideploy, masuk sebagai Admin di Fleet Command. Buka **Perusahaan** pada menu kiri untuk menambahkan nama perusahaan dan membuka monitoring khusus perusahaan. Jika belum ada perusahaan, tombol tambah akan tampil di tengah halaman; setelah ada perusahaan, tombol **Tambah Perusahaan Lain** tampil di bawah daftar.
+6. Untuk membuat akun Driver dari Fleet Command:
+   - Klik **Buat Akun** di bagian atas dashboard.
+   - Pilih **Driver**, masukkan email dan password awal minimal 12 karakter.
+   - Masukkan nama Driver persis sama dengan nama Driver pada pengiriman/DO, lalu klik **Buat Akun**.
+   - Berikan email dan password awal kepada Driver melalui jalur yang aman. Driver masuk dari halaman login dengan role **Driver**.
+7. Untuk membuat akun Klien:
+   - Pastikan perusahaan sudah ditambahkan pada menu kiri **Perusahaan**.
+   - Klik **Buat Akun Klien** dari halaman monitoring perusahaan yang sesuai, atau klik **Buat Akun** di bagian atas dashboard lalu pilih **Klien perusahaan**.
+   - Masukkan email dan password awal minimal 12 karakter, pilih nama perusahaan yang benar, lalu klik **Buat Akun**.
+   - Berikan kredensial dengan aman. Klien masuk melalui halaman login dengan role **Klien** dan hanya melihat pengiriman yang nama perusahaannya cocok dengan perusahaan pada akun.
+8. Saat membuat pengiriman/DO, pilih nama Klien yang sama persis dengan perusahaan akun Klien. Admin tetap dapat melihat semua perusahaan. Pastikan Cloud Functions sudah berhasil dideploy; jika tombol pembuatan akun gagal, baca pesan status di dashboard dan periksa log Cloud Functions.
+9. Admin dapat memindahkan DO ke **Recycle Bin** dari **Daftar Pengiriman & DO** atau daftar di halaman monitoring perusahaan. Untuk mengembalikannya, buka **Recycle Bin** dari menu kiri lalu pilih **Pulihkan**. Driver dan Klien tidak lagi melihat DO selama DO berada di arsip.
+10. Admin dapat memindahkan perusahaan ke **Recycle Bin** dari kartu pada menu **Perusahaan**. Pilih **Pulihkan** untuk memasukkannya kembali ke pilihan akun dan DO. Akun Klien dan histori DO terkait tetap tersimpan saat perusahaan diarsipkan.
+11. Pengiriman berstatus **Selesai** otomatis tampil di menu **Riwayat Pengiriman** Admin dan bagian **Riwayat pengiriman selesai** portal Klien. Admin dapat memfilter berdasarkan tanggal selesai dan perusahaan. Filter tanggal berlaku untuk penyelesaian yang tercatat setelah fitur pencatatan tanggal tersedia; data lama tanpa tanggal tetap terlihat saat filter tanggal tidak digunakan. Riwayat dan timeline/e-POD tetap tersimpan di dokumen DO yang sama; pengiriman selesai disembunyikan dari daftar operasional aktif. Klien hanya dapat melihat riwayat milik perusahaannya.
+12. Terbitkan situs melalui layanan hosting yang dipakai proyek. `monitoring/firebase.json` saat ini mengatur Functions dan Firestore Rules, bukan Firebase Hosting. Konfigurasi Web Firebase di aplikasi bersifat publik dan bukan kredensial admin; jangan pernah menaruh service-account key di browser atau repository.
+
+## Tujuan custom dan titik muat/bongkar
+
+Saat membuat DO, pilih tujuan utama dari daftar atau ketik alamat custom. Untuk alamat custom, tekan **Pilih titik tujuan di peta**, klik lokasi tujuan, lalu gunakan titik tersebut. Tambahkan titik tambahan sebanyak yang diperlukan dengan **Tambah Titik Muat** atau **Tambah Titik Bongkar**; isi alamat, pilih titiknya di peta, dan atur urutannya dengan tombol panah. Titik tambahan dilalui sebelum tujuan utama. Alamat custom tidak dikirim ke layanan geocoding; koordinat dipilih langsung oleh Admin pada peta.
+
+Rute dan titik singgah tersimpan pada DO. Driver dan Klien dapat melihat urutan titik muat/bongkar; peta Admin, Driver, dan Klien menampilkan jalur beserta titik tambahan.
+
+## Tampilan dokumen
+
+Generator dokumen A4 memakai header dengan nama perusahaan dan kontak di sisi kiri, serta logo ARTALOG dan wordmark di sisi kanan. Footer navy-biru menampilkan nama perusahaan, alamat, telepon/WhatsApp, email, dan website; blok tanda tangan tetap berada di bagian bawah. Saat mencetak, aktifkan **Background graphics / Grafik latar belakang** pada pengaturan browser agar warna footer ikut tercetak.
+
+Recycle Bin menyimpan soft delete tanpa batas waktu otomatis. Admin dapat memulihkan item atau menghapusnya secara permanen dari Recycle Bin. Penghapusan permanen tidak dapat dibatalkan.
 
 ## Batasan penting sebelum operasional
 
-Kode lokal tidak berarti perubahan sudah terbit. Sebelum dipakai, deploy fungsi dan Rules ke proyek Firebase yang benar, terbitkan situs ke hosting, lalu uji login setiap role serta batas baca/tulis di Firebase Emulator atau proyek staging. Akun Driver hanya membaca dan memperbarui trip yang cocok dengan nama driver; akun Klien hanya membaca pengiriman perusahaan yang ditetapkan dan tidak memiliki akses tulis. Daftar perusahaan hanya dapat dibaca atau ditambah oleh Admin. Password awal dibagikan oleh admin; pengguna dapat meminta reset password melalui email. Untuk produksi, tinjau retensi lokasi, audit log, validasi lokasi dan data dari server, serta kebijakan keamanan akun.
+Kode lokal tidak berarti perubahan sudah terbit. Sebelum dipakai, deploy fungsi dan Rules ke proyek Firebase yang benar, terbitkan situs ke hosting, lalu uji login setiap role serta batas baca/tulis di Firebase Emulator atau proyek staging. Akun Driver hanya membaca dan memperbarui trip yang cocok dengan nama driver; akun Klien hanya membaca pengiriman perusahaan yang ditetapkan dan tidak memiliki akses tulis. Daftar perusahaan hanya dapat dibaca, ditambah, diarsipkan, atau dihapus permanen oleh Admin. Pengarsipan perusahaan tidak menghapus akun Klien atau pengiriman lama. Pengiriman yang diarsipkan disembunyikan dari portal Driver dan Klien; pengiriman berstatus selesai tetap tersedia di riwayat yang sesuai. Password awal dibagikan oleh admin; pengguna dapat meminta reset password melalui email. Untuk produksi, tinjau retensi lokasi, audit log, validasi lokasi dan data dari server, serta kebijakan keamanan akun.
 
 Browser ponsel juga dapat menangguhkan pembaruan lokasi saat layar terkunci atau aplikasi di latar belakang. Untuk pelacakan berkelanjutan, uji perangkat dan kebijakan OS; pertimbangkan aplikasi native dengan foreground location service. Browser memerlukan HTTPS dan izin lokasi.
 

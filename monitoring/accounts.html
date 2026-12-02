@@ -105,7 +105,7 @@
   </div>
   <script type="module">
     import { requireRole, signOutToLogin } from "./auth.js";
-    import { addDoc, collection, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
     import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js";
 
     const form = document.getElementById("account-form");
@@ -119,6 +119,7 @@
     const submitButton = document.getElementById("create-account");
     const status = document.getElementById("account-status");
     let createAccount;
+    let createCompany;
     let adminDb;
     let companyNames = [];
 
@@ -158,18 +159,26 @@
         showStatus("Koneksi admin ke Firebase belum siap.", "error");
         return;
       }
+      if (!createCompany) {
+        showStatus("Fungsi tambah perusahaan belum tersedia. Pastikan createClientCompany sudah di-deploy.", "error");
+        return;
+      }
 
       addCompanyButton.disabled = true;
       try {
-        await addDoc(
-          collection(adminDb, "artifacts", "artalog-ops-v1", "public", "data", "artalog_client_companies"),
-          { name, createdAt: serverTimestamp() }
-        );
+        await createCompany({ name });
         companyNameInput.value = "";
         showStatus(`Perusahaan ${name} ditambahkan ke pilihan akun dan pengiriman.`, "success");
       } catch (error) {
         console.error("Penambahan perusahaan gagal:", error);
-        showStatus(error.message || "Perusahaan gagal ditambahkan ke Firebase.", "error");
+        const messages = {
+          "functions/already-exists": "Perusahaan tersebut sudah terdaftar.",
+          "functions/invalid-argument": error.message,
+          "functions/permission-denied": "Hanya Admin yang dapat menambahkan perusahaan.",
+          "functions/not-found": "Fungsi createClientCompany belum di-deploy ke asia-southeast2.",
+          "functions/internal": "Server gagal menyimpan perusahaan. Periksa log Cloud Functions di Firebase Console."
+        };
+        showStatus(messages[error.code] || "Perusahaan gagal ditambahkan. Periksa Cloud Functions dan koneksi Firebase.", "error");
       } finally {
         addCompanyButton.disabled = false;
       }
@@ -188,11 +197,14 @@
       const context = await requireRole("admin");
       if (!context) throw new Error("Sesi admin tidak ditemukan.");
       adminDb = context.db;
-      createAccount = httpsCallable(getFunctions(context.app, "asia-southeast2"), "createManagedAccount");
+      const functions = getFunctions(context.app, "asia-southeast2");
+      createAccount = httpsCallable(functions, "createManagedAccount");
+      createCompany = httpsCallable(functions, "createClientCompany");
       onSnapshot(
         collection(adminDb, "artifacts", "artalog-ops-v1", "public", "data", "artalog_client_companies"),
         (snapshot) => {
           companyNames = [...new Set(snapshot.docs
+            .filter((company) => !company.data().deletedAt)
             .map((company) => company.data().name)
             .filter((name) => typeof name === "string" && name.trim())
             .map((name) => name.trim()))]
@@ -239,9 +251,13 @@
         const messages = {
           "functions/already-exists": "Email tersebut sudah digunakan.",
           "functions/invalid-argument": error.message,
-          "functions/permission-denied": "Hanya Admin yang dapat membuat akun."
+          "functions/permission-denied": "Hanya Admin yang dapat membuat akun.",
+          "functions/unauthenticated": "Sesi login berakhir. Silakan masuk kembali sebagai Admin.",
+          "functions/not-found": "Fungsi pembuatan akun belum tersedia. Deploy createManagedAccount ke region asia-southeast2.",
+          "functions/unavailable": "Layanan Firebase sedang tidak tersedia. Periksa koneksi lalu coba lagi.",
+          "functions/internal": "Server gagal memproses pembuatan akun. Pastikan Cloud Functions sudah di-deploy ke asia-southeast2 dan billing Firebase aktif, lalu periksa log fungsi di Firebase Console."
         };
-        showStatus(messages[error.code] || error.message || "Akun gagal dibuat. Periksa deployment Cloud Function dan koneksi Firebase.", "error");
+        showStatus(messages[error.code] || "Akun gagal dibuat karena terjadi kesalahan. Periksa Cloud Functions dan koneksi Firebase, lalu lihat log fungsi di Firebase Console.", "error");
       } finally {
         submitButton.disabled = false;
       }

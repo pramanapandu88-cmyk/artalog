@@ -324,6 +324,7 @@
                 </div>
               </div>
             </div>
+            <div id="home-stop-list" class="hidden space-y-1.5 border-t border-slate-100 pt-2"></div>
 
             <!-- 1-TAP PRIMARY CHECKPOINT WORKFLOW BUTTON -->
             <div class="pt-1">
@@ -393,6 +394,7 @@
                   <div>
                     <span class="text-[10px] font-bold uppercase text-slate-400 block">Alamat Bongkar (Destination)</span>
                     <p id="do-destination" class="font-bold text-slate-900">—</p>
+                    <div id="do-stop-list" class="hidden mt-2 space-y-1.5"></div>
                   </div>
                 </div>
               </div>
@@ -711,7 +713,7 @@
     import { requireRole, signOutToLogin } from "./auth.js";
     import { doc, setDoc, updateDoc, onSnapshot, collection, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    const HUB_COORDS = [-6.4475, 106.9068]; // Hub PT Artha Tama Logistik Gunung Putri
+    const HUB_COORDS = [-6.449, 106.918]; // 6°26'56.4"S 106°55'04.8"E
 
     // =========================================================================
     // 2. DRIVER MOBILE APPLICATION CLASS
@@ -731,6 +733,7 @@
         this.map = null;
         this.truckMarker = null;
         this.destMarker = null;
+        this.stopMarkers = [];
         this.completedLine = null;
         this.remainingLine = null;
 
@@ -823,6 +826,7 @@
           async (snapshot) => {
             if (snapshot.empty) {
               this.shipments = [];
+              if (this.activeShipmentId) this.logoutTrip();
               this.renderLoginTrips();
               return;
             }
@@ -834,13 +838,18 @@
                 ...d,
                 id: docSnap.id,
                 waypoints: d.waypointsJson ? JSON.parse(d.waypointsJson) : (d.waypoints || [HUB_COORDS]),
+                stops: d.stopsJson ? JSON.parse(d.stopsJson) : (d.stops || []),
                 timeline: d.timelineJson ? JSON.parse(d.timelineJson) : (d.timeline || []),
                 epod: d.epodJson ? JSON.parse(d.epodJson) : (d.epod || null)
               });
             });
 
             remote.sort((a, b) => (a.doNumber || "").localeCompare(b.doNumber || ""));
-            this.shipments = remote;
+            this.shipments = remote.filter((shipment) => !shipment.deletedAt);
+            if (this.activeShipmentId && !this.shipments.some((shipment) => shipment.id === this.activeShipmentId)) {
+              this.logoutTrip();
+              this.showToast("Trip ini dipindahkan ke Recycle Bin oleh Admin.", "warning");
+            }
             this.renderLoginTrips();
 
             if (this.activeShipmentId) {
@@ -886,6 +895,7 @@
             epodJson: shipment.epod ? JSON.stringify(shipment.epod) : ""
           };
           delete payload.waypoints;
+          delete payload.stops;
           delete payload.timeline;
           delete payload.epod;
           await setDoc(doc(this.db, "artifacts", this.appId, "public", "data", "artalog_shipments", shipment.id), payload, { merge: true });
@@ -1094,6 +1104,8 @@
           if (this.completedLine) this.map.removeLayer(this.completedLine);
           if (this.remainingLine) this.map.removeLayer(this.remainingLine);
           if (this.destMarker) this.map.removeLayer(this.destMarker);
+          this.stopMarkers.forEach((marker) => this.map.removeLayer(marker));
+          this.stopMarkers = [];
           this.truckMarker = null;
           this.completedLine = null;
           this.remainingLine = null;
@@ -1127,6 +1139,8 @@
         if (this.completedLine) this.map.removeLayer(this.completedLine);
         if (this.remainingLine) this.map.removeLayer(this.remainingLine);
         if (this.destMarker) this.map.removeLayer(this.destMarker);
+        this.stopMarkers.forEach((marker) => this.map.removeLayer(marker));
+        this.stopMarkers = [];
 
         if (s.waypoints && s.waypoints.length >= 2) {
           const idx = Math.min(Math.max(s.routeIndex || 0, 0), s.waypoints.length - 1);
@@ -1143,6 +1157,24 @@
             iconSize: [0, 0]
           });
           this.destMarker = L.marker(destPos, { icon: destIcon }).addTo(this.map);
+          (Array.isArray(s.stops) ? s.stops : []).forEach((stop, index) => {
+            const latitude = Number(stop.latitude);
+            const longitude = Number(stop.longitude);
+            if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
+            const isLoading = stop.type === "muat";
+            const label = isLoading ? "Muat tambahan" : "Bongkar tambahan";
+            const marker = L.circleMarker([latitude, longitude], {
+              radius: 7, color: "#fff", weight: 2, fillColor: isLoading ? "#2563eb" : "#e97816", fillOpacity: 1
+            }).addTo(this.map);
+            const popup = document.createElement("div");
+            const title = document.createElement("strong");
+            title.textContent = `${index + 1}. ${label}`;
+            const address = document.createElement("p");
+            address.textContent = stop.address || "";
+            popup.append(title, address);
+            marker.bindPopup(popup);
+            this.stopMarkers.push(marker);
+          });
         }
 
         if (recenter) {
@@ -1245,6 +1277,7 @@
         document.getElementById("map-status-badge").textContent = s.status;
         document.getElementById("home-destination").textContent = s.destination;
         document.getElementById("home-client-pic").textContent = `PIC: ${s.clientPic} • ${(s.weightKg / 1000).toFixed(1)} Ton ${s.cargoDesc}`;
+        this.renderStopSequence(s, "home-stop-list");
         document.getElementById("home-trip-code-pill").textContent = s.tripCode;
 
         this.renderTelemetryMetrics();
@@ -1258,6 +1291,7 @@
         document.getElementById("do-client-pic").textContent = `PIC: ${s.clientPic} (${s.clientPhone || "-"})`;
         document.getElementById("do-origin").textContent = s.origin;
         document.getElementById("do-destination").textContent = s.destination;
+        this.renderStopSequence(s, "do-stop-list");
         document.getElementById("do-fleet-info").textContent = `${s.vehicleType} • ${s.nopol}`;
         document.getElementById("do-weight-info").textContent = `${(s.weightKg / 1000).toFixed(2)} Ton (${Number(s.weightKg).toLocaleString("id-ID")} kg)`;
         document.getElementById("do-cargo-desc").textContent = s.cargoDesc;
@@ -1321,6 +1355,20 @@
           document.getElementById("stat-eta").textContent = `${etaStr} WIB`;
           s.eta = `Estimasi ${etaStr} WIB`;
         }
+      }
+
+      renderStopSequence(shipment, containerId) {
+        const container = document.getElementById(containerId);
+        const stops = Array.isArray(shipment.stops) ? shipment.stops : [];
+        container.replaceChildren();
+        container.classList.toggle("hidden", stops.length === 0);
+        stops.forEach((stop, index) => {
+          const row = document.createElement("p");
+          row.className = "text-[11px] leading-relaxed text-slate-600";
+          const kind = stop.type === "muat" ? "Muat tambahan" : "Bongkar tambahan";
+          row.textContent = `${index + 1}. ${kind}: ${stop.address || "Alamat belum tersedia"}`;
+          container.appendChild(row);
+        });
       }
 
       // -----------------------------------------------------------------------
@@ -1580,9 +1628,9 @@
 
         const signatureDataUrl = this.sigCanvas.toDataURL("image/png");
         const nowTime = new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" }).replace(".", ":") + " WIB";
+        const completedAt = new Date().toISOString();
 
         s.status = "Selesai";
-        s.deliveryStatus = "Delivered";
         s.speed = 0;
         s.engineStatus = "OFF • Selesai Pengiriman";
         s.eta = `Terkirim (${nowTime})`;
@@ -1604,6 +1652,7 @@
           time: nowTime,
           title: "Pengiriman Selesai & e-POD Terkirim (Delivered)",
           desc: `Diterima oleh ${receiverName} (${receiverRole}) — Kondisi: ${condition}`,
+          completedAt,
           done: true
         });
 

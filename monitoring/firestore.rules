@@ -62,6 +62,16 @@ service cloud.firestore {
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 120
         && request.resource.data.createdAt == request.time;
+      allow update: if appId == "artalog-ops-v1"
+        && isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["deletedAt", "deletedBy"])
+        && (
+          ("deletedAt" in request.resource.data
+            && request.resource.data.deletedAt is timestamp
+            && request.resource.data.deletedBy == request.auth.uid)
+          || (!("deletedAt" in request.resource.data) && !("deletedBy" in request.resource.data))
+        );
+      allow delete: if appId == "artalog-ops-v1" && isAdmin();
     }
 
     match /artifacts/{appId}/public/data/artalog_alerts/{alertId} {

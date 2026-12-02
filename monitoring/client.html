@@ -52,6 +52,7 @@
     .legend-dot{width:8px;height:8px;border-radius:50%;background:#168457}
     .legend-dot.orange{background:#ea7b19}.legend-dot.gray{background:#64748b}.legend-dot.red{background:#dc3d45}
     .shipment-list{padding:10px;display:grid;gap:8px;max-height:230px;overflow:auto}
+    .shipment-group-heading{padding:12px 14px 0;color:#52647a;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
     .shipment-item{width:100%;text-align:left;padding:12px;border:1px solid #e6ecf2;border-radius:11px;background:#fff;color:#20354e;cursor:pointer}
     .shipment-item:hover{border-color:#9bbde0;background:#f8fbff}
     .shipment-item.selected{border-color:#4384c1;background:#f0f7ff;box-shadow:inset 3px 0 #2469a7}
@@ -102,7 +103,7 @@
         <div>
           <span class="eyebrow">MONITORING PENGIRIMAN</span>
           <h1>Perjalanan kiriman Anda,<br>terpantau langsung.</h1>
-          <p class="intro">Lihat status perjalanan, estimasi tiba, dan pembaruan pengiriman untuk perusahaan yang ditautkan ke akun Anda.</p>
+          <p class="intro">Pantau perjalanan aktif dan lihat kembali riwayat pengiriman selesai untuk perusahaan yang ditautkan ke akun Anda.</p>
         </div>
         <span id="live-badge" class="live-badge"><span class="live-dot"></span><span id="live-label">MENYIAPKAN</span></span>
       </div>
@@ -131,7 +132,10 @@
           </section>
           <section class="panel" style="margin-top:16px" aria-label="Daftar pengiriman">
             <div class="panel-head"><div><h2>Pengiriman klien</h2><p id="shipment-count">Memuat daftar pengiriman…</p></div></div>
-            <div id="shipment-list" class="shipment-list"><div class="empty">Data pengiriman akan tampil setelah sinkronisasi tersambung dan perusahaan dipilih.</div></div>
+            <h3 class="shipment-group-heading">Pengiriman berjalan</h3>
+            <div id="active-shipment-list" class="shipment-list"><div class="empty">Data pengiriman akan tampil setelah sinkronisasi tersambung.</div></div>
+            <h3 class="shipment-group-heading">Riwayat pengiriman selesai</h3>
+            <div id="history-shipment-list" class="shipment-list"><div class="empty">Belum ada pengiriman selesai.</div></div>
           </section>
         </div>
 
@@ -152,11 +156,12 @@
     import { onSnapshot, collection, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const appId = "artalog-ops-v1";
-    const hubCoords = [-6.4475, 106.9068];
+    const hubCoords = [-6.449, 106.918];
     const liveBadge = document.getElementById("live-badge");
     const liveLabel = document.getElementById("live-label");
     const connectionMessage = document.getElementById("connection-message");
-    const shipmentsList = document.getElementById("shipment-list");
+    const activeShipmentsList = document.getElementById("active-shipment-list");
+    const historyShipmentsList = document.getElementById("history-shipment-list");
     const shipmentDetails = document.getElementById("shipment-details");
     const shipmentCount = document.getElementById("shipment-count");
     const mapCaption = document.getElementById("map-caption");
@@ -167,6 +172,7 @@
     let marker = null;
     let routeLine = null;
     let destinationMarker = null;
+    let stopMarkers = [];
 
     const map = L.map("map", { scrollWheelZoom: false }).setView([-6.45, 107.3], 7);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -204,33 +210,58 @@
       return "";
     }
 
-    function renderShipmentList() {
-      const clientShipments = getClientShipments();
-      shipmentCount.textContent = `${clientShipments.length} pengiriman`;
+    function completionTime(shipment) {
+      const event = [...(Array.isArray(shipment.timeline) ? shipment.timeline : [])]
+        .reverse()
+        .find((item) => /selesai/i.test(item.title || ""));
+      const time = event?.time || "Waktu selesai tidak tercatat";
+      if (!event?.completedAt) return time;
+      const date = new Date(event.completedAt);
+      if (!Number.isFinite(date.getTime())) return time;
+      const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Jakarta",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      }).formatToParts(date);
+      const part = (type) => parts.find((item) => item.type === type)?.value || "";
+      return `${part("day")}/${part("month")}/${part("year")} · ${time}`;
+    }
 
-      if (clientShipments.length === 0) {
-        shipmentsList.innerHTML = '<div class="empty">Belum ada data pengiriman untuk perusahaan ini.</div>';
+    function renderShipmentGroup(container, items, emptyMessage, isHistory) {
+      if (items.length === 0) {
+        container.innerHTML = `<div class="empty">${escapeHtml(emptyMessage)}</div>`;
         return;
       }
 
-      if (!clientShipments.some((shipment) => shipment.id === selectedShipmentId)) {
-        selectedShipmentId = clientShipments[0].id;
-      }
-      shipmentsList.innerHTML = clientShipments.map((shipment) => `
+      container.innerHTML = items.map((shipment) => `
         <button type="button" class="shipment-item ${shipment.id === selectedShipmentId ? "selected" : ""}" data-shipment-id="${escapeHtml(shipment.id)}">
           <span class="shipment-top">
             <span class="do-number">${escapeHtml(shipment.doNumber || shipment.id)}</span>
             <span class="status ${statusClass(shipment.status)}">${escapeHtml(shipment.status || "Status belum tersedia")}</span>
           </span>
-          <span class="shipment-destination">${escapeHtml(shipment.destination || "Tujuan belum tersedia")} · Estimasi ${escapeHtml(shipment.eta || "belum tersedia")}</span>
+          <span class="shipment-destination">${escapeHtml(shipment.destination || "Tujuan belum tersedia")} · ${isHistory ? `Selesai ${escapeHtml(completionTime(shipment))}` : `Estimasi ${escapeHtml(shipment.eta || "belum tersedia")}`}</span>
         </button>
       `).join("");
-      shipmentsList.querySelectorAll("[data-shipment-id]").forEach((button) => {
+      container.querySelectorAll("[data-shipment-id]").forEach((button) => {
         button.addEventListener("click", () => {
           selectedShipmentId = button.dataset.shipmentId;
           render();
         });
       });
+    }
+
+    function renderShipmentList() {
+      const allShipments = getClientShipments();
+      const activeShipments = allShipments.filter((shipment) => shipment.status !== "Selesai");
+      const historyShipments = allShipments.filter((shipment) => shipment.status === "Selesai");
+      shipmentCount.textContent = `${activeShipments.length} berjalan · ${historyShipments.length} selesai`;
+
+      if (!allShipments.some((shipment) => shipment.id === selectedShipmentId)) {
+        selectedShipmentId = activeShipments[0]?.id || historyShipments[0]?.id || "";
+      }
+      renderShipmentGroup(activeShipmentsList, activeShipments, "Belum ada pengiriman berjalan.", false);
+      renderShipmentGroup(historyShipmentsList, historyShipments, "Belum ada pengiriman selesai.", true);
     }
 
     function renderDetails(shipment) {
@@ -257,6 +288,14 @@
           <div class="detail-cell"><span>Berat</span><strong>${Number.isFinite(Number(shipment.weightKg)) ? `${(Number(shipment.weightKg) / 1000).toLocaleString("id-ID", { maximumFractionDigits: 1 })} ton` : "Belum tersedia"}</strong></div>
           <div class="detail-cell"><span>Bukti serah-terima</span><strong>${escapeHtml(epodSummary)}</strong></div>
         </div>
+        ${(Array.isArray(shipment.stops) && shipment.stops.length) ? `
+          <div class="timeline">
+            <h3>TITIK MUAT / BONGKAR TAMBAHAN</h3>
+            <ul class="timeline-list">${shipment.stops.map((stop, index) => `
+              <li><strong>${index + 1}. ${stop.type === "muat" ? "Muat tambahan" : "Bongkar tambahan"}</strong>${escapeHtml(stop.address || "Alamat belum tersedia")}</li>
+            `).join("")}</ul>
+          </div>
+        ` : ""}
         <div class="timeline">
           <h3>PEMBARUAN PERJALANAN</h3>
           ${timeline.length ? `<ul class="timeline-list">${timeline.map((item) => `
@@ -273,6 +312,8 @@
       if (marker) map.removeLayer(marker);
       if (routeLine) map.removeLayer(routeLine);
       if (destinationMarker) map.removeLayer(destinationMarker);
+      stopMarkers.forEach((stopMarker) => map.removeLayer(stopMarker));
+      stopMarkers = [];
       marker = null;
       routeLine = null;
       destinationMarker = null;
@@ -297,8 +338,20 @@
         iconSize: [34, 34],
         iconAnchor: [17, 17]
       });
+      const isHistory = shipment.status === "Selesai";
       marker = L.marker(position, { icon }).addTo(map)
-        .bindPopup(`<strong>${escapeHtml(shipment.doNumber || shipment.id)}</strong><br>${escapeHtml(shipment.status || "Status belum tersedia")}`);
+        .bindPopup(`<strong>${escapeHtml(shipment.doNumber || shipment.id)}</strong><br>${escapeHtml(shipment.status || "Status belum tersedia")}${isHistory ? "<br>Posisi GPS terakhir (bukan live)" : ""}`);
+      (Array.isArray(shipment.stops) ? shipment.stops : []).forEach((stop, index) => {
+        const latitude = Number(stop.latitude);
+        const longitude = Number(stop.longitude);
+        if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
+        const isLoading = stop.type === "muat";
+        const label = isLoading ? "Muat tambahan" : "Bongkar tambahan";
+        const stopMarker = L.circleMarker([latitude, longitude], {
+          radius: 7, color: "#fff", weight: 2, fillColor: isLoading ? "#2563eb" : "#e97816", fillOpacity: 1
+        }).addTo(map).bindPopup(`<strong>${index + 1}. ${label}</strong><br>${escapeHtml(stop.address || "")}`);
+        stopMarkers.push(stopMarker);
+      });
 
       const routePoints = points.length ? [...points.slice(0, -1), position, ...(destination ? [destination] : [])] : [];
       if (routePoints.length > 1) {
@@ -310,7 +363,9 @@
       } else {
         map.setView(position, 11);
       }
-      mapCaption.textContent = `${shipment.nopol || "Kendaraan"} · ${shipment.status || "Status belum tersedia"} · Posisi sesuai pembaruan terakhir`;
+      mapCaption.textContent = isHistory
+        ? `${shipment.nopol || "Kendaraan"} · Selesai · Menampilkan posisi GPS terakhir, bukan posisi live`
+        : `${shipment.nopol || "Kendaraan"} · ${shipment.status || "Status belum tersedia"} · Posisi sesuai pembaruan terakhir`;
     }
 
     function render() {
@@ -347,10 +402,12 @@
                 ...data,
                 id: docSnap.id,
                 waypoints: parseJsonField(data.waypointsJson, data.waypoints || [hubCoords]),
+                stops: parseJsonField(data.stopsJson, data.stops || []),
                 timeline: parseJsonField(data.timelineJson, data.timeline || []),
                 epod: parseJsonField(data.epodJson, data.epod || null)
               };
-            }).sort((a, b) => (a.doNumber || "").localeCompare(b.doNumber || ""));
+            }).filter((shipment) => !shipment.deletedAt)
+              .sort((a, b) => (a.doNumber || "").localeCompare(b.doNumber || ""));
             setConnection("TERSAMBUNG", `${shipments.length} data pengiriman tersinkronisasi.`, true);
             render();
           } catch (error) {

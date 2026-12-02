@@ -1,8 +1,44 @@
+const { createHash } = require("node:crypto");
 const { initializeApp } = require("firebase-admin/app");
 const { getAuth } = require("firebase-admin/auth");
+const { FieldValue, getFirestore } = require("firebase-admin/firestore");
 const { HttpsError, onCall } = require("firebase-functions/v2/https");
 
 initializeApp();
+
+exports.createClientCompany = onCall({ region: "asia-southeast2" }, async (request) => {
+  if (!request.auth || request.auth.token.role !== "admin") {
+    throw new HttpsError("permission-denied", "Hanya admin yang dapat menambahkan perusahaan.");
+  }
+
+  const name = typeof request.data?.name === "string" ? request.data.name.trim() : "";
+  if (!name || name.length > 120) {
+    throw new HttpsError("invalid-argument", "Nama perusahaan wajib diisi (maksimal 120 karakter).");
+  }
+
+  const db = getFirestore();
+  const companies = db.collection("artifacts/artalog-ops-v1/public/data/artalog_client_companies");
+  const existingCompanies = await companies.get();
+  const normalizedName = name.toLocaleLowerCase("id-ID");
+  if (existingCompanies.docs.some((company) => {
+    const existingName = company.data().name;
+    return typeof existingName === "string" && existingName.trim().toLocaleLowerCase("id-ID") === normalizedName;
+  })) {
+    throw new HttpsError("already-exists", "Perusahaan tersebut sudah terdaftar.");
+  }
+
+  const companyId = createHash("sha256").update(normalizedName).digest("hex");
+  const companyRef = companies.doc(companyId);
+  await db.runTransaction(async (transaction) => {
+    const companySnapshot = await transaction.get(companyRef);
+    if (companySnapshot.exists) {
+      throw new HttpsError("already-exists", "Perusahaan tersebut sudah terdaftar.");
+    }
+    transaction.create(companyRef, { name, createdAt: FieldValue.serverTimestamp() });
+  });
+
+  return { id: companyId, name };
+});
 
 exports.createManagedAccount = onCall({ region: "asia-southeast2" }, async (request) => {
   if (!request.auth || request.auth.token.role !== "admin") {
