@@ -60,9 +60,9 @@ Di Fleet Command, pilih **Dokumen A4** untuk membuka generator formulir. Templat
 
 ## Backup data dan batas Spark
 
-Fleet Command menampilkan pengingat backup pada kunjungan Admin pertama tiap bulan di browser tersebut. Tombol **Backup Data** mengunduh satu file JSON berisi semua dokumen Firestore aplikasi: pengiriman termasuk item Recycle Bin dan e-POD, armada, peringatan, serta perusahaan. Timestamp ditandai sebagai nilai Firestore di dalam JSON.
+Tombol **Backup Data** di Fleet Command mengunduh satu file JSON berisi semua dokumen Firestore aplikasi: pengiriman termasuk item Recycle Bin dan e-POD, armada, peringatan, serta perusahaan. Timestamp ditandai sebagai nilai Firestore di dalam JSON. Backup hanya dilakukan saat tombol ditekan.
 
-Backup hanya dibuat saat tombol ditekan, memakai kuota pembacaan Firestore, dan disimpan ke perangkat melalui unduhan browser. Pengingat bulanan tersimpan di browser itu; backup tidak berjalan saat dashboard tertutup dan file tidak otomatis disimpan ke cloud. Ekspor ini tidak mencakup akun Firebase Authentication, password, atau preferensi bahasa lokal. File memuat data sensitif seperti foto, tanda tangan, dan lokasi; simpan secara aman. Belum ada fitur impor/pemulihan otomatis dari file JSON.
+Backup memakai kuota pembacaan Firestore dan disimpan ke perangkat melalui unduhan browser; file tidak otomatis disimpan ke cloud. Ekspor ini tidak mencakup akun Firebase Authentication, password, atau preferensi bahasa lokal. File memuat data sensitif seperti foto, tanda tangan, dan lokasi; simpan secara aman. Belum ada fitur impor/pemulihan otomatis dari file JSON.
 
 Firestore Spark tidak menghapus data otomatis ketika kuota penuh. Data lama tetap ada, tetapi penulisan baru dapat gagal jika batas penyimpanan atau kuota tercapai. Untuk mengosongkan ruang, buat dan simpan backup terlebih dahulu, lalu hapus data yang memang tidak diperlukan secara permanen dari **Recycle Bin**; tindakan itu tidak dapat dibatalkan. Pantau **Firebase Console → Firestore → Usage**. Backup terkelola/PITR memerlukan billing.
 

@@ -24,8 +24,12 @@
     label{display:block;margin:14px 0 6px;color:#40536a;font-size:12px;font-weight:700}
     input{width:100%;height:44px;padding:0 12px;border:1px solid #cbd6e2;border-radius:9px;font:inherit;font-size:14px;color:#14243a}
     input:focus{outline:2px solid #0284c7;outline-offset:1px}
+    .password-field{position:relative}
+    .password-field input{padding-right:86px}
     button,.button{min-height:43px;padding:0 15px;border:0;border-radius:9px;background:#0f4c81;color:white;font-size:13px;font-weight:800;cursor:pointer}
     button:disabled{opacity:.6;cursor:wait}
+    .password-toggle{position:absolute;top:50%;right:5px;min-height:34px;padding:0 9px;transform:translateY(-50%);background:transparent;color:#0f4c81;font-size:11px}
+    .password-toggle:focus-visible{outline:2px solid #0284c7;outline-offset:1px}
     .submit{width:100%;margin-top:20px}
     .reset{width:100%;margin-top:9px;background:#eef3f8;color:#40536a}
     #auth-status{min-height:20px;margin-top:13px;color:#52647a;font-size:12px;line-height:1.55}
@@ -52,7 +56,10 @@
       <label for="email">Email</label>
       <input id="email" name="email" type="email" autocomplete="username" required>
       <label for="password">Password</label>
-      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <div class="password-field">
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button id="toggle-password" class="password-toggle" type="button" aria-label="Tampilkan password" aria-pressed="false">Tampilkan</button>
+      </div>
       <button id="submit-login" class="submit" type="submit">Masuk</button>
     </form>
     <button id="reset-password" class="reset" type="button">Kirim tautan reset password</button>
@@ -65,6 +72,15 @@
     const form = document.getElementById("login-form");
     const status = document.getElementById("auth-status");
     const submit = document.getElementById("submit-login");
+    const passwordInput = document.getElementById("password");
+    const togglePassword = document.getElementById("toggle-password");
+    togglePassword.addEventListener("click", () => {
+      const isVisible = passwordInput.type === "password";
+      passwordInput.type = isVisible ? "text" : "password";
+      togglePassword.textContent = isVisible ? "Sembunyikan" : "Tampilkan";
+      togglePassword.setAttribute("aria-label", `${isVisible ? "Sembunyikan" : "Tampilkan"} password`);
+      togglePassword.setAttribute("aria-pressed", String(isVisible));
+    });
     const roles = {
       admin: { title: "Masuk Admin — Fleet Command", description: "Halaman ini hanya menerima akun Admin." },
       driver: { title: "Masuk Driver — ARTALOG Driver", description: "Halaman ini hanya menerima akun Driver." },

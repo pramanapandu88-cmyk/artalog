@@ -130,7 +130,7 @@ npm --prefix functions run set-role -- UID_KLIEN client "NAMA PERUSAHAAN"</code>
           "permission-denied": "Hanya Admin yang dapat menambahkan perusahaan.",
           "unauthenticated": "Sesi login berakhir. Silakan masuk kembali sebagai Admin."
         };
-        showStatus(messages[error.code] || "Perusahaan gagal ditambahkan. Periksa Firestore Rules dan koneksi Firebase.", "error");
+        showStatus(messages[error.code] || `Perusahaan gagal ditambahkan. Periksa Firestore Rules dan koneksi Firebase. Kode: ${error.code || "tidak tersedia"}.`, "error");
       } finally {
         addCompanyButton.disabled = false;
       }

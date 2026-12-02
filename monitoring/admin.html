@@ -506,7 +506,7 @@
             <span class="hidden md:inline">Buat Akun</span>
           </button>
 
-          <button type="button" onclick="void window.app.downloadBackup()" class="inline-flex items-center gap-2 px-3 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-200 border border-navy-700 transition text-xs font-bold" title="Unduh backup Firestore" aria-label="Unduh backup Firestore">
+          <button type="button" data-backup-download onclick="void window.app.downloadBackup()" class="inline-flex items-center gap-2 px-3 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-200 border border-navy-700 transition text-xs font-bold disabled:cursor-wait disabled:opacity-60" title="Unduh backup Firestore" aria-label="Unduh backup Firestore">
             <i class="fa-solid fa-database text-emerald-400"></i>
             <span class="hidden md:inline">Backup Data</span>
           </button>
@@ -1230,28 +1230,6 @@
     </section>
   </div>
 
-  <div id="modal-monthly-backup" class="fixed inset-0 z-[90] hidden items-center justify-center overflow-y-auto bg-slate-900/70 p-4 backdrop-blur-sm">
-    <section class="my-8 w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-      <header class="flex items-center justify-between bg-navy-900 px-5 py-4 text-white">
-        <div>
-          <h2 class="text-base font-extrabold">Backup data bulanan</h2>
-          <p class="mt-0.5 text-[11px] text-slate-300">Pengingat ini tampil saat Admin membuka dashboard setiap bulan.</p>
-        </div>
-        <button type="button" onclick="window.app.closeModal('modal-monthly-backup')" class="rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white" aria-label="Tutup pengingat backup"><i class="fa-solid fa-xmark"></i></button>
-      </header>
-      <div class="space-y-3 p-5 text-xs leading-relaxed text-slate-700">
-        <p>Unduh salinan JSON seluruh koleksi Firestore ARTALOG: pengiriman (termasuk Recycle Bin dan e-POD), armada, peringatan, dan perusahaan.</p>
-        <p class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-900">Backup berisi data pelanggan, lokasi, foto, dan tanda tangan. Simpan file dengan aman. Akun Firebase Authentication dan password tidak termasuk.</p>
-        <p class="text-slate-500">Backup dibuat hanya saat tombol ditekan, menggunakan kuota pembacaan Firestore, dan diunduh ke perangkat ini. Browser tidak menjalankan backup saat dashboard tertutup.</p>
-        <p id="monthly-backup-status" class="min-h-5 text-xs" role="status" aria-live="polite"></p>
-        <div class="flex justify-end gap-2 border-t border-slate-100 pt-4">
-          <button type="button" onclick="window.app.closeModal('modal-monthly-backup')" class="rounded-lg border border-slate-300 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50">Ingatkan nanti</button>
-          <button type="button" data-backup-download onclick="void window.app.downloadBackup()" class="rounded-lg bg-emerald-700 px-4 py-2.5 text-xs font-extrabold text-white hover:bg-emerald-800 disabled:cursor-wait disabled:opacity-60">Unduh backup JSON</button>
-        </div>
-      </div>
-    </section>
-  </div>
-
   <div id="modal-location-picker" class="fixed inset-0 z-[80] hidden items-center justify-center bg-slate-900/75 p-3 backdrop-blur-sm">
     <section class="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
       <header class="flex items-center justify-between bg-navy-900 px-4 py-3 text-white sm:px-5">
@@ -1884,7 +1862,6 @@
 
     const HUB_COORDS = [-6.449, 106.918]; // 6°26'56.4"S 106°55'04.8"E
     const BACKUP_COLLECTIONS = ["artalog_shipments", "artalog_fleet", "artalog_alerts", "artalog_client_companies"];
-    const BACKUP_REMINDER_KEY = "artalog_firestore_backup_last_month";
 
     function serializeFirestoreValue(value) {
       if (value instanceof Timestamp) {
@@ -2070,7 +2047,6 @@
       async init() {
         await this.initFirebase();
         if (!this.user) return;
-        this.maybePromptMonthlyBackup();
         document.getElementById("display-app-id").textContent = this.appId;
         this.startClock();
         this.initMap();
@@ -2551,7 +2527,7 @@
             "unauthenticated": "Sesi login berakhir. Silakan masuk kembali sebagai Admin."
           };
           status.className = "mt-2 min-h-4 text-xs text-red-700";
-          status.textContent = messages[error.code] || "Perusahaan gagal ditambahkan. Periksa koneksi Firebase dan Firestore Rules.";
+          status.textContent = messages[error.code] || `Perusahaan gagal ditambahkan. Periksa koneksi Firebase dan Firestore Rules. Kode: ${error.code || "tidak tersedia"}.`;
         } finally {
           submit.disabled = false;
         }
@@ -2751,18 +2727,6 @@
         this.closeModal("modal-managed-account");
       }
 
-      maybePromptMonthlyBackup() {
-        const now = new Date();
-        const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-        let lastBackupMonth = "";
-        try {
-          lastBackupMonth = localStorage.getItem(BACKUP_REMINDER_KEY) || "";
-        } catch (error) {
-          console.error("Status pengingat backup tidak dapat dibaca:", error);
-        }
-        if (lastBackupMonth !== monthKey) this.openModal("modal-monthly-backup");
-      }
-
       async downloadBackup() {
         if (!this.db || !this.user) {
           this.showToast("Sesi Admin tidak tersedia untuk membuat backup.", "warning");
@@ -2773,8 +2737,6 @@
         this.backupInProgress = true;
         const downloadButtons = document.querySelectorAll("[data-backup-download]");
         downloadButtons.forEach((button) => { button.disabled = true; });
-        const status = document.getElementById("monthly-backup-status");
-        if (status) status.textContent = "Mengumpulkan data Firestore...";
 
         try {
           const collectionEntries = await Promise.all(BACKUP_COLLECTIONS.map(async (collectionName) => {
@@ -2805,27 +2767,10 @@
           link.remove();
           window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 60000);
 
-          const monthKey = `${exportedAt.getFullYear()}-${String(exportedAt.getMonth() + 1).padStart(2, "0")}`;
-          let reminderSaved = true;
-          try {
-            localStorage.setItem(BACKUP_REMINDER_KEY, monthKey);
-          } catch (error) {
-            reminderSaved = false;
-            console.error("Status pengingat backup tidak dapat disimpan:", error);
-          }
-
-          if (status) status.textContent = "Unduhan backup dimulai.";
-          this.closeModal("modal-monthly-backup");
-          this.showToast(
-            reminderSaved
-              ? "Backup JSON dibuat dan unduhan dimulai. Simpan file dengan aman."
-              : "Unduhan backup dimulai, tetapi pengingat bulanan tidak tersimpan di browser ini.",
-            reminderSaved ? "success" : "warning"
-          );
+          this.showToast("Backup JSON dibuat dan unduhan dimulai. Simpan file dengan aman.", "success");
         } catch (error) {
           console.error("Pembuatan backup Firestore gagal:", error);
           const message = "Backup gagal dibuat. Periksa koneksi, akses Admin, dan kuota Firestore.";
-          if (status) status.textContent = message;
           this.showToast(message, "warning");
         } finally {
           this.backupInProgress = false;
