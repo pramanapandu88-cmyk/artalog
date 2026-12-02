@@ -4,6 +4,7 @@ const modal = document.getElementById("fleet-login-modal");
 const form = document.getElementById("fleet-login-form");
 const emailInput = document.getElementById("fleet-login-email");
 const passwordInput = document.getElementById("fleet-login-password");
+const passwordToggle = document.getElementById("fleet-login-password-toggle");
 const submitButton = document.getElementById("fleet-login-submit");
 const resetButton = document.getElementById("fleet-login-reset");
 const statusElement = document.getElementById("fleet-login-status");
@@ -13,6 +14,10 @@ const roleButtons = [...document.querySelectorAll(".fleet-role-option")];
 const messages = {
   en: {
     checking: "Signing in…",
+    showPassword: "Show",
+    hidePassword: "Hide",
+    showPasswordLabel: "Show password",
+    hidePasswordLabel: "Hide password",
     emailRequired: "Enter your email address first.",
     resetSent: "If the account exists, a password reset link will be sent to that email.",
     roleMismatch: "This account does not match the selected access type.",
@@ -25,6 +30,10 @@ const messages = {
   },
   id: {
     checking: "Memeriksa akun…",
+    showPassword: "Tampilkan",
+    hidePassword: "Sembunyikan",
+    showPasswordLabel: "Tampilkan password",
+    hidePasswordLabel: "Sembunyikan password",
     emailRequired: "Masukkan email akun terlebih dahulu.",
     resetSent: "Jika akun terdaftar, tautan reset password akan dikirim ke email tersebut.",
     roleMismatch: "Akun ini tidak sesuai dengan jenis akses yang dipilih.",
@@ -37,6 +46,10 @@ const messages = {
   },
   ja: {
     checking: "ログイン中…",
+    showPassword: "表示",
+    hidePassword: "非表示",
+    showPasswordLabel: "パスワードを表示",
+    hidePasswordLabel: "パスワードを非表示",
     emailRequired: "先にメールアドレスを入力してください。",
     resetSent: "アカウントが登録されている場合、パスワード再設定リンクをメールで送信します。",
     roleMismatch: "選択したアクセス種別とアカウントの役割が一致しません。",
@@ -49,6 +62,10 @@ const messages = {
   },
   zh: {
     checking: "正在登录…",
+    showPassword: "显示",
+    hidePassword: "隐藏",
+    showPasswordLabel: "显示密码",
+    hidePasswordLabel: "隐藏密码",
     emailRequired: "请先输入账号邮箱。",
     resetSent: "如果账号已注册，密码重置链接将发送至该邮箱。",
     roleMismatch: "账号角色与所选访问身份不匹配。",
@@ -74,6 +91,14 @@ function currentLanguage() {
     console.warn("Could not read the selected language:", error);
     return "en";
   }
+}
+
+function updatePasswordToggle() {
+  const isVisible = passwordInput.type === "text";
+  const languageMessages = messages[currentLanguage()];
+  passwordToggle.textContent = languageMessages[isVisible ? "hidePassword" : "showPassword"];
+  passwordToggle.setAttribute("aria-label", languageMessages[isVisible ? "hidePasswordLabel" : "showPasswordLabel"]);
+  passwordToggle.setAttribute("aria-pressed", String(isVisible));
 }
 
 function setStatus(key, fallback = "") {
@@ -106,6 +131,8 @@ function openModal(trigger) {
   modal.hidden = false;
   modal.setAttribute("aria-hidden", "false");
   document.body.style.overflow = "hidden";
+  passwordInput.type = "password";
+  updatePasswordToggle();
   clearStatus();
   window.requestAnimationFrame(() => emailInput.focus());
 }
@@ -131,7 +158,12 @@ roleButtons.forEach((button) => {
 });
 
 document.getElementById("fleet-login-close").addEventListener("click", closeModal);
+passwordToggle.addEventListener("click", () => {
+  passwordInput.type = passwordInput.type === "password" ? "text" : "password";
+  updatePasswordToggle();
+});
 languagePicker.value = currentLanguage();
+updatePasswordToggle();
 languagePicker.addEventListener("change", () => {
   if (typeof window.setLanguage === "function") window.setLanguage(languagePicker.value);
 });
@@ -204,5 +236,6 @@ resetButton.addEventListener("click", async () => {
 
 window.addEventListener("artalog-language-change", (event) => {
   languagePicker.value = event.detail.language;
+  updatePasswordToggle();
   if (activeStatusKey) setStatus(activeStatusKey);
 });

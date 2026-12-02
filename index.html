@@ -10,7 +10,7 @@
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
     <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
     <link rel="canonical" id="canonical-link" href="https://arthatamalogistik.com/">
-    <link rel="stylesheet" href="./monitoring/login-modal.css?v=2">
+    <link rel="stylesheet" href="./monitoring/login-modal.css?v=3">
 
     <!-- Open Graph / Search & Link Preview Meta Tags -->
     <meta property="og:type" content="website">
@@ -1491,7 +1491,10 @@
                     <label class="fleet-login-label" for="fleet-login-email" data-i18n="fleetLogin.email">Email</label>
                     <input id="fleet-login-email" type="email" autocomplete="username" required data-i18n-placeholder="fleetLogin.emailPlaceholder" placeholder="name@company.com">
                     <label class="fleet-login-label" for="fleet-login-password" data-i18n="fleetLogin.password">Password</label>
-                    <input id="fleet-login-password" type="password" autocomplete="current-password" required data-i18n-placeholder="fleetLogin.passwordPlaceholder" placeholder="Enter your password">
+                    <div class="fleet-password-field">
+                        <input id="fleet-login-password" type="password" autocomplete="current-password" required data-i18n-placeholder="fleetLogin.passwordPlaceholder" placeholder="Enter your password">
+                        <button id="fleet-login-password-toggle" class="fleet-password-toggle" type="button" aria-label="Show password" aria-pressed="false">Show</button>
+                    </div>
                     <button id="fleet-login-submit" class="fleet-login-submit" type="submit"><i class="fa-solid fa-arrow-right-to-bracket"></i><span data-i18n="fleetLogin.submit">Sign in</span></button>
                 </form>
                 <button id="fleet-login-reset" class="fleet-login-reset" type="button" data-i18n="fleetLogin.reset">Forgot password?</button>
@@ -2929,6 +2932,6 @@
             }
         });
     </script>
-    <script type="module" src="./monitoring/login-modal.js?v=2"></script>
+    <script type="module" src="./monitoring/login-modal.js?v=3"></script>
 </body>
 </html>

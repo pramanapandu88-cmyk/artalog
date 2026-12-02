@@ -1,4 +1,4 @@
-const CACHE_NAME = "artalog-monitoring-shell-v20";
+const CACHE_NAME = "artalog-monitoring-shell-v21";
 const SHELL_FILES = [
   "./",
   "./index.html",
@@ -9,8 +9,8 @@ const SHELL_FILES = [
   "./auth.js",
   "./companies.js",
   "./i18n.js",
-  "./login-modal.css?v=2",
-  "./login-modal.js?v=2",
+  "./login-modal.css?v=3",
+  "./login-modal.js?v=3",
   "./driver.html",
   "./manifest.webmanifest",
   "./admin.webmanifest",

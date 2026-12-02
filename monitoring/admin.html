@@ -2187,12 +2187,14 @@
           clientCompaniesCol,
           (snapshot) => {
             const companyRecords = snapshot.docs
-              .map((company) => ({ id: company.id, name: company.data().name }))
+              .map((company) => {
+                const data = company.data();
+                return { id: company.id, name: data.name, deletedAt: data.deletedAt || null };
+              })
               .filter((company) => typeof company.name === "string" && company.name.trim())
               .map((company) => ({
-                id: company.id,
-                name: company.name.trim(),
-                deletedAt: company.data().deletedAt || null
+                ...company,
+                name: company.name.trim()
               }))
               .sort((a, b) => a.name.localeCompare(b.name, "id"));
             this.clientCompanyRecords = companyRecords.filter((company) => !company.deletedAt);
