@@ -826,6 +826,7 @@
           async (snapshot) => {
             if (snapshot.empty) {
               this.shipments = [];
+              this.updateSyncBadges("CLOUD SYNC OK", true);
               if (this.activeShipmentId) this.logoutTrip();
               this.renderLoginTrips();
               return;
@@ -846,6 +847,7 @@
 
             remote.sort((a, b) => (a.doNumber || "").localeCompare(b.doNumber || ""));
             this.shipments = remote.filter((shipment) => !shipment.deletedAt);
+            this.updateSyncBadges("CLOUD SYNC OK", true);
             if (this.activeShipmentId && !this.shipments.some((shipment) => shipment.id === this.activeShipmentId)) {
               this.logoutTrip();
               this.showToast("Trip ini dipindahkan ke Recycle Bin oleh Admin.", "warning");
@@ -856,7 +858,14 @@
               this.renderActiveWorkspace();
             }
           },
-          (err) => console.error("Driver shipments listener error:", err)
+          (err) => {
+            console.error("Driver shipments listener error:", err);
+            this.updateSyncBadges("SYNC GAGAL", false);
+            this.showToast(
+              `Trip gagal dimuat dari Firebase (${err.code || "kode tidak tersedia"}). Periksa role Driver dan Firestore Rules.`,
+              "error"
+            );
+          }
         );
 
         // 2. Fleet Listener
@@ -941,7 +950,10 @@
         countEl.textContent = `${this.shipments.length} Trip`;
 
         if (this.shipments.length === 0) {
-          listEl.innerHTML = '<p class="py-4 text-center text-xs text-slate-400">Belum ada pengiriman yang ditugaskan ke akun ini.</p>';
+          const emptyMessage = document.createElement("p");
+          emptyMessage.className = "py-4 text-center text-xs text-slate-400";
+          emptyMessage.textContent = `Belum ada DO tersimpan untuk akun Driver "${this.driverName}". Admin harus menyimpan DO dengan nama Supir yang sama persis dengan role akun ini.`;
+          listEl.replaceChildren(emptyMessage);
           return;
         }
 
@@ -991,7 +1003,10 @@
         );
 
         if (!found) {
-          this.showToast(`Kode Trip "${raw}" tidak ditemukan. Periksa kembali DO dari Admin.`, "error");
+          const message = this.shipments.length
+            ? `Kode Trip "${raw}" tidak ditemukan pada DO yang ditugaskan ke akun Driver "${this.driverName}".`
+            : `Belum ada DO tersimpan untuk akun Driver "${this.driverName}". Pastikan Admin sudah menyimpan DO dan nama Supir cocok dengan role akun.`;
+          this.showToast(message, "error");
           return;
         }
 

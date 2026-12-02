@@ -1262,7 +1262,7 @@
           </div>
           <div>
             <h3 class="text-base font-extrabold">Buat Pengiriman & Surat Jalan (DO) Baru</h3>
-            <p class="text-xs text-slate-300">Otomatis menghasilkan Kode Trip untuk sinkronisasi ke HP Supir</p>
+            <p class="text-xs text-slate-300">Kode Trip tersinkron ke Driver setelah DO berhasil disimpan. Nama Supir pada DO harus sama persis dengan role akun Driver.</p>
           </div>
         </div>
         <button onclick="window.app.closeModal('modal-create-order')" class="text-slate-400 hover:text-white p-1.5">
@@ -4136,32 +4136,52 @@
           syncNote.textContent = `Tersinkronisasi • ${s.epod.signedAt || "Baru saja"}`;
           syncNote.className = "text-[11px] font-bold text-emerald-600";
 
-          photoBox.innerHTML = `
-            <div class="w-full h-full bg-gradient-to-br from-navy-900 to-slate-800 text-white p-3 flex flex-col justify-between">
-              <div class="flex items-center justify-between text-[10px] text-emerald-400 font-mono">
-                <span><i class="fa-solid fa-circle-check"></i> FOTO TERVERIFIKASI</span>
-                <span>GPS STAMP OK</span>
-              </div>
-              <div class="my-auto text-center">
-                <i class="fa-solid fa-boxes-packing text-3xl text-sky-400 mb-1"></i>
-                <p class="text-[11px] font-semibold text-slate-200 leading-tight">${s.epod.photoNote || "Bukti Foto Bongkar Muatan"}</p>
-              </div>
-              <p class="text-[9px] font-mono text-slate-400 text-right">${Number(s.lat).toFixed(4)}, ${Number(s.lng).toFixed(4)}</p>
-            </div>
-          `;
+          photoBox.replaceChildren();
+          if (typeof s.epod.photoDataUrl === "string" && s.epod.photoDataUrl.startsWith("data:image/")) {
+            const photo = document.createElement("img");
+            photo.src = s.epod.photoDataUrl;
+            photo.alt = "Foto bukti bongkar muatan";
+            photo.className = "absolute inset-0 w-full h-full object-contain bg-slate-900";
 
-          sigBox.innerHTML = `
-            <div class="w-full h-full flex flex-col items-center justify-between py-1">
-              <svg class="w-36 h-16 text-navy-900" viewBox="0 0 180 70" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
-                <path d="M15 48 C28 15, 42 15, 45 45 C48 60, 62 25, 78 35 C92 44, 102 22, 118 38 C132 50, 148 28, 165 34" />
-                <path d="M22 56 L152 52" stroke="#0284c7" stroke-width="1.5"/>
-              </svg>
-              <div class="text-center">
-                <p class="text-[11px] font-extrabold text-navy-900">${s.epod.receiverName || s.clientPic}</p>
-                <p class="text-[10px] text-emerald-600 font-semibold">Ditandatangani Digital • ${s.epod.signedAt || "Hari Ini"}</p>
-              </div>
-            </div>
-          `;
+            const caption = document.createElement("p");
+            caption.className = "absolute inset-x-0 bottom-0 bg-slate-900/80 px-2 py-1 text-[10px] font-semibold text-white truncate";
+            caption.textContent = s.epod.photoNote || "Foto bukti bongkar muatan";
+            photoBox.append(photo, caption);
+          } else {
+            const icon = document.createElement("i");
+            icon.className = "fa-solid fa-camera text-2xl mb-1";
+            const message = document.createElement("span");
+            message.className = "px-2 text-center text-[11px]";
+            message.textContent = "File foto tidak tersedia pada data e-POD ini.";
+            photoBox.replaceChildren(icon, message);
+          }
+
+          sigBox.replaceChildren();
+          if (typeof s.epod.signatureDataUrl === "string" && s.epod.signatureDataUrl.startsWith("data:image/")) {
+            const signature = document.createElement("img");
+            signature.src = s.epod.signatureDataUrl;
+            signature.alt = "Tanda tangan digital penerima";
+            signature.className = "max-h-20 max-w-full object-contain";
+            sigBox.append(signature);
+          } else {
+            const icon = document.createElement("i");
+            icon.className = "fa-solid fa-signature text-2xl mb-1";
+            const message = document.createElement("span");
+            message.className = "text-[11px]";
+            message.textContent = "File tanda tangan tidak tersedia.";
+            sigBox.append(icon, message);
+          }
+
+          const signatureDetails = document.createElement("div");
+          signatureDetails.className = "text-center";
+          const receiver = document.createElement("p");
+          receiver.className = "text-[11px] font-extrabold text-navy-900";
+          receiver.textContent = s.epod.receiverName || s.clientPic || "";
+          const signedAt = document.createElement("p");
+          signedAt.className = "text-[10px] text-emerald-600 font-semibold";
+          signedAt.textContent = `Ditandatangani Digital • ${s.epod.signedAt || "Hari Ini"}`;
+          signatureDetails.append(receiver, signedAt);
+          sigBox.append(signatureDetails);
         } else {
           syncNote.textContent = "Menunggu unggahan dari aplikasi HP supir";
           syncNote.className = "text-[11px] font-semibold text-slate-400";
