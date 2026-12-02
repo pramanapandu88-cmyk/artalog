@@ -162,7 +162,9 @@ npm --prefix functions run set-role -- UID_KLIEN client "NAMA PERUSAHAAN"</code>
         },
         (error) => {
           console.error("Daftar perusahaan gagal dimuat:", error);
-          showStatus("Daftar perusahaan gagal dimuat. Periksa Firestore Rules dan koneksi Firebase.", "error");
+          const message = `Daftar perusahaan gagal dibaca dari Firestore (kode: ${error.code || "tidak tersedia"}). Periksa akses Admin dan Firestore Rules.`;
+          document.getElementById("company-list").textContent = message;
+          showStatus(message, "error");
         }
       );
     } catch (error) {

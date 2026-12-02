@@ -2210,8 +2210,9 @@
           },
           (error) => {
             console.error("Firestore company list listener error:", error);
-            this.showToast("Daftar perusahaan gagal dimuat. Periksa Firestore Rules.", "error");
-            this.renderCompanyDirectory("Daftar perusahaan gagal dimuat. Periksa Firestore Rules dan koneksi Firebase.");
+            const message = `Daftar perusahaan gagal dibaca dari Firestore (kode: ${error.code || "tidak tersedia"}). Periksa akses Admin dan Firestore Rules.`;
+            this.showToast(message, "error");
+            this.renderCompanyDirectory(message);
           }
         );
       }
