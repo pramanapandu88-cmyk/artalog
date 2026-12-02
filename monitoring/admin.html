@@ -2518,7 +2518,9 @@
           const company = await addClientCompany(this.db, name);
           input.value = "";
           status.className = "mt-2 min-h-4 text-xs font-semibold text-emerald-700";
-          status.textContent = `Perusahaan ${name} tersimpan di Firestore: ${company.collectionPath}/${company.id}.`;
+          status.textContent = company.restored
+            ? `Perusahaan ${name} dipulihkan dari Recycle Bin dan tersedia untuk DO.`
+            : `Perusahaan ${name} tersimpan di Firestore: ${company.collectionPath}/${company.id}.`;
         } catch (error) {
           console.error("Penambahan perusahaan gagal:", error);
           const messages = {

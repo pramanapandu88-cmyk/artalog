@@ -121,7 +121,12 @@ npm --prefix functions run set-role -- UID_KLIEN client "NAMA PERUSAHAAN"</code>
       try {
         const company = await addClientCompany(adminDb, name);
         companyNameInput.value = "";
-        showStatus(`Perusahaan ${name} tersimpan di Firestore: ${company.collectionPath}/${company.id}.`, "success");
+        showStatus(
+          company.restored
+            ? `Perusahaan ${name} dipulihkan dari Recycle Bin dan kini dapat dipilih.`
+            : `Perusahaan ${name} tersimpan di Firestore: ${company.collectionPath}/${company.id}.`,
+          "success"
+        );
       } catch (error) {
         console.error("Penambahan perusahaan gagal:", error);
         const messages = {
