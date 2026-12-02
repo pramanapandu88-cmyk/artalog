@@ -63,7 +63,7 @@
         <div class="notice"><strong>Tidak perlu Cloud Functions atau upgrade Blaze.</strong> Firebase Authentication dan Firestore tetap memakai batas pemakaian gratis Spark. Periksa kuota Spark proyek secara berkala.</div>
         <ol class="steps">
           <li>Di Firebase Console proyek <strong>artalog-33305</strong>, buka <strong>Authentication → Users → Add user</strong>. Buat akun Email/Password dengan password awal minimal 12 karakter, lalu salin UID-nya.</li>
-          <li>Untuk akun Klien, pastikan nama perusahaan sudah terdaftar di Fleet Command dan gunakan ejaan yang sama persis. Nama Driver juga harus sama dengan data pengiriman.</li>
+          <li>Untuk akun Klien, pastikan nama perusahaan sudah terdaftar di Fleet Command dan gunakan ejaan yang sama persis. Nama pada role Driver hanya nama tampilan; akses tugas memakai kode Trip.</li>
           <li>Di komputer tepercaya, dari root repository jalankan PowerShell berikut. Ganti path service-account dan nilai UID/nama. Service account harus memiliki izin <strong>Firebase Authentication Admin</strong>; jangan unggah atau commit key tersebut.</li>
         </ol>
         <pre><code>Set-Location .\monitoring

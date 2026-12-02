@@ -17,10 +17,30 @@ service cloud.firestore {
       return signedIn() && request.auth.token.role == "client";
     }
 
+    function tripCodePath(appId, tripCode) {
+      return /databases/$(database)/documents/artifacts/$(appId)/public/data/artalog_trip_codes/$(tripCode);
+    }
+
+    function driverHasClaimedTrip(appId, shipmentId, tripCode) {
+      return isDriver()
+        && appId == "artalog-ops-v1"
+        && tripCode is string
+        && tripCode.matches("^TRIP-[A-HJ-NP-Z2-9]{16}$")
+        && exists(tripCodePath(appId, tripCode))
+        && get(tripCodePath(appId, tripCode)).data.shipmentId == shipmentId
+        && get(tripCodePath(appId, tripCode)).data.claimedByUid == request.auth.uid;
+    }
+
     match /artifacts/{appId}/public/data/artalog_shipments/{shipmentId} {
-      allow read: if appId == "artalog-ops-v1"
+      allow get: if appId == "artalog-ops-v1"
         && (isAdmin()
-          || (isDriver() && resource.data.driverName == request.auth.token.driverName)
+          || (isDriver()
+            && !("deletedAt" in resource.data)
+            && driverHasClaimedTrip(appId, shipmentId, resource.data.tripCode))
+          || (isClient() && resource.data.clientName == request.auth.token.clientName));
+
+      allow list: if appId == "artalog-ops-v1"
+        && (isAdmin()
           || (isClient() && resource.data.clientName == request.auth.token.clientName));
 
       allow create, delete: if appId == "artalog-ops-v1" && isAdmin();
@@ -28,7 +48,9 @@ service cloud.firestore {
       allow update: if appId == "artalog-ops-v1" && (isAdmin()
         || (
           isDriver()
-          && resource.data.driverName == request.auth.token.driverName
+          && !("deletedAt" in resource.data)
+          && driverHasClaimedTrip(appId, shipmentId, resource.data.tripCode)
+          && request.resource.data.tripCode == resource.data.tripCode
           && request.resource.data.driverName == resource.data.driverName
           && request.resource.data.clientName == resource.data.clientName
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
@@ -38,19 +60,30 @@ service cloud.firestore {
         ));
     }
 
-    match /artifacts/{appId}/public/data/artalog_fleet/{fleetId} {
-      allow read: if appId == "artalog-ops-v1"
-        && (isAdmin() || (isDriver() && resource.data.driver == request.auth.token.driverName));
+    match /artifacts/{appId}/public/data/artalog_trip_codes/{tripCode} {
+      allow get: if appId == "artalog-ops-v1"
+        && (isAdmin()
+          || (isDriver() && tripCode.matches("^TRIP-[A-HJ-NP-Z2-9]{16}$")));
+
+      allow list: if appId == "artalog-ops-v1" && isAdmin();
       allow create, delete: if appId == "artalog-ops-v1" && isAdmin();
-      allow update: if appId == "artalog-ops-v1" && (isAdmin()
-        || (
-          isDriver()
-          && resource.data.driver == request.auth.token.driverName
-          && request.resource.data.driver == resource.data.driver
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            "status", "lat", "lng", "speed", "heading", "lastUpdated"
-          ])
-        ));
+
+      allow update: if appId == "artalog-ops-v1"
+        && isDriver()
+        && tripCode.matches("^TRIP-[A-HJ-NP-Z2-9]{16}$")
+        && request.resource.data.shipmentId == resource.data.shipmentId
+        && request.resource.data.claimedByUid == request.auth.uid
+        && request.resource.data.claimedAt == request.time
+        && request.resource.data.keys().hasOnly(["shipmentId", "claimedByUid", "claimedAt"])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["claimedByUid", "claimedAt"])
+        && (
+          !("claimedByUid" in resource.data)
+          || resource.data.claimedByUid == request.auth.uid
+        );
+    }
+
+    match /artifacts/{appId}/public/data/artalog_fleet/{fleetId} {
+      allow read, create, update, delete: if appId == "artalog-ops-v1" && isAdmin();
     }
 
     match /artifacts/{appId}/public/data/artalog_client_companies/{companyId} {
@@ -76,9 +109,16 @@ service cloud.firestore {
 
     match /artifacts/{appId}/public/data/artalog_alerts/{alertId} {
       allow read: if appId == "artalog-ops-v1"
-        && (isAdmin() || (isDriver() && resource.data.driver == request.auth.token.driverName));
+        && (isAdmin() || (isDriver() && resource.data.ownerUid == request.auth.uid));
       allow create: if appId == "artalog-ops-v1"
-        && (isAdmin() || (isDriver() && request.resource.data.driver == request.auth.token.driverName));
+        && (isAdmin()
+          || (isDriver()
+            && request.resource.data.ownerUid == request.auth.uid
+            && driverHasClaimedTrip(
+              appId,
+              request.resource.data.shipmentId,
+              request.resource.data.tripCode
+            )));
       allow update, delete: if appId == "artalog-ops-v1" && isAdmin();
     }
   }

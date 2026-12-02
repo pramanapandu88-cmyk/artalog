@@ -11,7 +11,7 @@ Folder ini berisi aplikasi monitoring berbasis browser:
 
 ## Menjalankan
 
-Buka situs utama melalui hosting HTTPS, lalu klik **Fleet Monitoring** untuk membuka modal login di halaman yang sama. `monitoring/login.html` tetap dapat dipakai sebagai akses langsung/fallback. Konfigurasi Web App untuk proyek ARTALOG sudah disertakan; portal dan halaman login tidak menyediakan editor konfigurasi. Akun akan diarahkan ke Fleet Command, Driver, atau Client Portal sesuai role. Driver memilih trip dan mengizinkan GPS HP. Setelah izin lokasi diberikan, posisi tersinkron otomatis ke peta Admin dan Klien melalui Firestore; sesi berikutnya melanjutkan otomatis bila izin masih aktif. Pengguna tetap dapat menghentikan pelacakan dari tombol GPS.
+Buka situs utama melalui hosting HTTPS, lalu klik **Fleet Monitoring** untuk membuka modal login di halaman yang sama. `monitoring/login.html` tetap dapat dipakai sebagai akses langsung/fallback. Konfigurasi Web App untuk proyek ARTALOG sudah disertakan; portal dan halaman login tidak menyediakan editor konfigurasi. Akun akan diarahkan ke Fleet Command, Driver, atau Client Portal sesuai role. Driver masuk dengan akun Driver, memasukkan kode Trip yang diberikan Admin, lalu mengizinkan GPS HP. Setelah izin lokasi diberikan, posisi tersinkron otomatis ke peta Admin dan Klien melalui Firestore; sesi berikutnya melanjutkan otomatis bila izin masih aktif. Pengguna tetap dapat menghentikan pelacakan dari tombol GPS.
 
 Pada situs utama, tautan **Fleet Monitoring** membuka modal login tanpa meninggalkan halaman. Pilih role, lalu masuk dengan email dan password; pengguna diarahkan ke aplikasi sesuai role. Halaman `monitoring/login.html` tetap tersedia sebagai akses langsung/fallback.
 
@@ -46,8 +46,8 @@ Di Fleet Command, pilih **Dokumen A4** untuk membuka generator formulir. Templat
 5. Setelah Rules berhasil dideploy, masuk sebagai Admin di Fleet Command. Buka **Perusahaan** pada menu kiri untuk menambahkan nama perusahaan dan membuka monitoring khusus perusahaan. Penambahan perusahaan di halaman Admin memakai Firestore Rules dan tidak memerlukan Cloud Functions.
 6. Untuk membuat akun Driver:
    - Buka **Buat Akun** dari Fleet Command untuk melihat panduan, lalu buat akun melalui Firebase Console > Authentication > Users > Add user.
-   - Jalankan skrip `set-role` dengan UID akun, role `driver`, dan nama Driver yang persis sama dengan data pengiriman/DO.
-   - Berikan email dan password awal kepada Driver melalui jalur aman. Driver masuk dari halaman login dengan role **Driver**.
+   - Jalankan skrip `set-role` dengan UID akun, role `driver`, dan nama tampilan Driver. Nama ini tidak harus sama dengan nama di DO atau data armada.
+   - Berikan email dan password awal kepada Driver melalui jalur aman. Setelah login, Driver memasukkan kode Trip yang dibagikan Admin untuk membuka satu tugas.
 7. Untuk membuat akun Klien:
    - Pastikan perusahaan sudah ditambahkan pada menu kiri **Perusahaan**.
    - Buat akun melalui Firebase Console, lalu jalankan `set-role` dengan UID akun, role `client`, dan nama perusahaan yang sama persis.
@@ -60,15 +60,21 @@ Di Fleet Command, pilih **Dokumen A4** untuk membuka generator formulir. Templat
 
 ## Backup data dan batas Spark
 
-Tombol **Backup Data** di Fleet Command mengunduh satu file JSON berisi semua dokumen Firestore aplikasi: pengiriman termasuk item Recycle Bin dan e-POD, armada, peringatan, serta perusahaan. Timestamp ditandai sebagai nilai Firestore di dalam JSON. Backup hanya dilakukan saat tombol ditekan.
+Tombol **Backup Data** di Fleet Command mengunduh satu file JSON berisi semua dokumen Firestore aplikasi: pengiriman termasuk item Recycle Bin dan e-POD, armada, peringatan, perusahaan, serta indeks kode Trip dan klaim akun Driver. Timestamp ditandai sebagai nilai Firestore di dalam JSON. Backup hanya dilakukan saat tombol ditekan.
 
-Backup memakai kuota pembacaan Firestore dan disimpan ke perangkat melalui unduhan browser; file tidak otomatis disimpan ke cloud. Ekspor ini tidak mencakup akun Firebase Authentication, password, atau preferensi bahasa lokal. File memuat data sensitif seperti foto, tanda tangan, dan lokasi; simpan secara aman. Belum ada fitur impor/pemulihan otomatis dari file JSON.
+Backup memakai kuota pembacaan Firestore dan disimpan ke perangkat melalui unduhan browser; file tidak otomatis disimpan ke cloud. Ekspor ini tidak mencakup akun Firebase Authentication, password, atau preferensi bahasa lokal. File memuat data sensitif seperti foto, tanda tangan, lokasi, dan hubungan kode Trip dengan UID Driver; simpan secara aman. Belum ada fitur impor/pemulihan otomatis dari file JSON.
 
 Firestore Spark tidak menghapus data otomatis ketika kuota penuh. Data lama tetap ada, tetapi penulisan baru dapat gagal jika batas penyimpanan atau kuota tercapai. Untuk mengosongkan ruang, buat dan simpan backup terlebih dahulu, lalu hapus data yang memang tidak diperlukan secara permanen dari **Recycle Bin**; tindakan itu tidak dapat dibatalkan. Pantau **Firebase Console → Firestore → Usage**. Backup terkelola/PITR memerlukan billing.
 
 ## Menambah armada
 
-Masuk sebagai Admin, buka **Data Armada & Supir → Tambah Armada**, lalu isi nomor polisi, jenis armada, data supir, kapasitas, odometer, serta tanggal berlaku KIR dan STNK. Unit baru disimpan ke Firestore dengan status **Standby Pool**. Nama supir harus sama persis dengan nama pada role akun Driver agar unit dapat terlihat oleh akun tersebut.
+Masuk sebagai Admin, buka **Data Armada & Supir → Tambah Armada**, lalu isi nomor polisi, jenis armada, data supir, kapasitas, odometer, serta tanggal berlaku KIR dan STNK. Unit baru disimpan ke Firestore dengan status **Standby Pool**. Untuk memperbarui data, pilih **Edit Data Armada** pada kartu unit dan simpan perubahan. Perubahan nomor polisi memindahkan dokumen armada ke ID baru; status serta koordinat GPS terakhir tetap dipertahankan. Penugasan Driver ke DO menggunakan kode Trip, bukan kecocokan nama pada data armada.
+
+## Kode Trip Driver
+
+Admin membuat kode Trip saat menerbitkan DO. Kode merupakan kredensial akses untuk satu trip: bagikan hanya kepada Driver yang ditugaskan melalui jalur aman. Driver tetap harus login memakai akun Firebase ber-role Driver. Saat pertama kali dipakai, kode terikat ke UID akun tersebut dan tidak dapat diklaim oleh akun lain. Jika salah dibagikan atau perlu dipindahkan, Admin dapat memilih tombol bergambar kunci pada baris DO aktif untuk mengganti kode. Kode lama langsung tidak berlaku dan Driver yang sedang membuka trip tersebut perlu memasukkan kode baru.
+
+Saat Admin pertama kali membuka dashboard setelah pembaruan ini, kode lama pada semua DO aktif akan diganti otomatis dengan kode acak yang lebih kuat. Admin harus membagikan kode baru kepada Driver; kode lama tidak lagi membuka trip. Trip yang sudah selesai dan riwayatnya tidak diubah. Jangan kirim atau tampilkan kode Trip di kanal publik.
 
 ## Tujuan custom dan titik muat/bongkar
 
@@ -84,7 +90,7 @@ Recycle Bin menyimpan soft delete tanpa batas waktu otomatis. Admin dapat memuli
 
 ## Batasan penting sebelum operasional
 
-Kode lokal tidak berarti perubahan sudah terbit. Sebelum dipakai, deploy Firestore Rules ke proyek Firebase yang benar, terbitkan situs ke hosting, lalu uji login setiap role serta batas baca/tulis di Firebase Emulator atau proyek staging. Proyek Spark ini tidak menggunakan Cloud Functions. Akun Driver hanya membaca dan memperbarui trip yang cocok dengan nama driver; akun Klien hanya membaca pengiriman perusahaan yang ditetapkan dan tidak memiliki akses tulis. Daftar perusahaan hanya dapat dibaca, ditambah, diarsipkan, atau dihapus permanen oleh Admin. Pengarsipan perusahaan tidak menghapus akun Klien atau pengiriman lama. Pengiriman yang diarsipkan disembunyikan dari portal Driver dan Klien; pengiriman berstatus selesai tetap tersedia di riwayat yang sesuai. Password awal dibagikan oleh admin; pengguna dapat meminta reset password melalui email. Sebelum operasional produksi, validasi alur pada perangkat nyata dan tinjau retensi lokasi, audit log, validasi lokasi dan data, serta kebijakan keamanan akun.
+Kode lokal tidak berarti perubahan sudah terbit. Sebelum dipakai, deploy Firestore Rules ke proyek Firebase yang benar, terbitkan situs ke hosting, lalu uji login setiap role serta batas baca/tulis di Firebase Emulator atau proyek staging. Proyek Spark ini tidak menggunakan Cloud Functions. Driver hanya dapat membaca dan memperbarui satu trip setelah kode diklaim oleh akun Firebase Driver miliknya; kode Trip tidak menggantikan login. Akun Klien hanya membaca pengiriman perusahaan yang ditetapkan dan tidak memiliki akses tulis. Daftar perusahaan hanya dapat dibaca, ditambah, diarsipkan, atau dihapus permanen oleh Admin. Pengarsipan perusahaan tidak menghapus akun Klien atau pengiriman lama. Pengiriman yang diarsipkan disembunyikan dari portal Driver dan Klien; pengiriman berstatus selesai tetap tersedia di riwayat yang sesuai. Password awal dibagikan oleh admin; pengguna dapat meminta reset password melalui email. Sebelum operasional produksi, validasi alur pada perangkat nyata dan tinjau retensi lokasi, audit log, validasi lokasi dan data, serta kebijakan keamanan akun.
 
 Browser ponsel juga dapat menangguhkan pembaruan lokasi saat layar terkunci atau aplikasi di latar belakang. Untuk pelacakan berkelanjutan, uji perangkat dan kebijakan OS; pertimbangkan aplikasi native dengan foreground location service. Browser memerlukan HTTPS dan izin lokasi.
 

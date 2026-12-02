@@ -169,7 +169,7 @@
         </div>
 
         <p class="text-xs text-slate-300 leading-relaxed">
-          Masukkan <strong class="text-orange-400">Kode Trip</strong> dari Surat Jalan (DO) Admin atau pilih tugas armada aktif Anda di bawah ini untuk mulai pelacakan GPS.
+          Masuk menggunakan akun Driver, lalu masukkan <strong class="text-orange-400">Kode Trip</strong> yang diberikan Admin. Kode ini membuka satu tugas dan tidak memerlukan kecocokan nama Driver.
         </p>
 
         <!-- Trip Code Input Form -->
@@ -185,11 +185,11 @@
         </form>
       </div>
 
-      <!-- Active Trips / Fleet List from Real-Time Firestore -->
+      <!-- Trip access information -->
       <div class="p-5 flex-1 space-y-3">
         <div class="flex items-center justify-between">
           <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">
-            <i class="fa-solid fa-truck-fast text-orange-400 mr-1.5"></i>Daftar Trip / Armada Aktif
+            <i class="fa-solid fa-truck-fast text-orange-400 mr-1.5"></i>Akses Trip
           </h2>
           <span id="login-trip-count" class="text-[11px] font-mono text-slate-400">0 Trip</span>
         </div>
@@ -711,7 +711,7 @@
   <!-- ======================================================================= -->
   <script type="module">
     import { requireRole, signOutToLogin } from "./auth.js";
-    import { doc, setDoc, updateDoc, onSnapshot, collection, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { doc, getDoc, setDoc, updateDoc, onSnapshot, collection, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const HUB_COORDS = [-6.449, 106.918]; // 6°26'56.4"S 106°55'04.8"E
 
@@ -721,9 +721,10 @@
     class ArtalogDriverApp {
       constructor() {
         this.shipments = [];
-        this.fleet = [];
         this.alerts = [];
         this.activeShipmentId = null;
+        this.unsubscribeShipment = null;
+        this.unsubscribeAlerts = null;
 
         // Device GPS state
         this.hasDeviceFix = false;
@@ -749,7 +750,6 @@
         this.db = null;
         this.auth = null;
         this.user = null;
-        this.driverName = "";
         this.lastSyncFailureNotice = 0;
         this.appId = "artalog-ops-v1";
       }
@@ -757,8 +757,6 @@
       async init() {
         await this.initFirebase();
         if (!this.user) return;
-        this.shipments = this.shipments.filter((shipment) => shipment.driverName === this.driverName);
-        this.fleet = this.fleet.filter((vehicle) => vehicle.driver === this.driverName);
         this.renderLoginTrips();
         this.setupSignatureCanvas();
       }
@@ -773,15 +771,7 @@
           this.auth = context.auth;
           this.db = context.db;
           this.user = context.user;
-          this.driverName = context.claims.driverName;
-          if (!this.driverName) {
-            this.user = null;
-            window.location.replace("./login.html?reason=auth-required");
-            return;
-          }
-
-          this.updateSyncBadges("CLOUD SYNC OK", true);
-          this.subscribeFirestore();
+          this.updateSyncBadges("MASUKKAN KODE TRIP", true);
         } catch (err) {
           console.error("Driver gagal mengautentikasi akun:", err);
           this.updateSyncBadges("AKSES GAGAL", false);
@@ -804,93 +794,58 @@
         }
       }
 
-      subscribeFirestore() {
-        if (!this.db || !this.user) return;
+      deserializeShipment(docSnap) {
+        const data = docSnap.data();
+        return {
+          ...data,
+          id: docSnap.id,
+          waypoints: data.waypointsJson ? JSON.parse(data.waypointsJson) : (data.waypoints || [HUB_COORDS]),
+          stops: data.stopsJson ? JSON.parse(data.stopsJson) : (data.stops || []),
+          timeline: data.timelineJson ? JSON.parse(data.timelineJson) : (data.timeline || []),
+          epod: data.epodJson ? JSON.parse(data.epodJson) : (data.epod || null)
+        };
+      }
 
-        const shipmentsCol = query(
-          collection(this.db, "artifacts", this.appId, "public", "data", "artalog_shipments"),
-          where("driverName", "==", this.driverName)
-        );
-        const fleetCol = query(
-          collection(this.db, "artifacts", this.appId, "public", "data", "artalog_fleet"),
-          where("driver", "==", this.driverName)
-        );
-        const alertsCol = query(
-          collection(this.db, "artifacts", this.appId, "public", "data", "artalog_alerts"),
-          where("driver", "==", this.driverName)
-        );
-
-        // 1. Shipments Listener
-        onSnapshot(
-          shipmentsCol,
-          async (snapshot) => {
-            if (snapshot.empty) {
-              this.shipments = [];
-              this.updateSyncBadges("CLOUD SYNC OK", true);
-              if (this.activeShipmentId) this.logoutTrip();
-              this.renderLoginTrips();
+      subscribeTrip(shipmentRef) {
+        if (this.unsubscribeShipment) this.unsubscribeShipment();
+        this.unsubscribeShipment = onSnapshot(
+          shipmentRef,
+          (snapshot) => {
+            if (!snapshot.exists() || snapshot.data().deletedAt) {
+              this.logoutTrip();
+              this.showToast("DO ini tidak lagi tersedia. Minta kode aktif terbaru kepada Admin.", "warning");
               return;
             }
-
-            const remote = [];
-            snapshot.forEach((docSnap) => {
-              const d = docSnap.data();
-              remote.push({
-                ...d,
-                id: docSnap.id,
-                waypoints: d.waypointsJson ? JSON.parse(d.waypointsJson) : (d.waypoints || [HUB_COORDS]),
-                stops: d.stopsJson ? JSON.parse(d.stopsJson) : (d.stops || []),
-                timeline: d.timelineJson ? JSON.parse(d.timelineJson) : (d.timeline || []),
-                epod: d.epodJson ? JSON.parse(d.epodJson) : (d.epod || null)
-              });
-            });
-
-            remote.sort((a, b) => (a.doNumber || "").localeCompare(b.doNumber || ""));
-            this.shipments = remote.filter((shipment) => !shipment.deletedAt);
+            this.shipments = [this.deserializeShipment(snapshot)];
             this.updateSyncBadges("CLOUD SYNC OK", true);
-            if (this.activeShipmentId && !this.shipments.some((shipment) => shipment.id === this.activeShipmentId)) {
-              this.logoutTrip();
-              this.showToast("Trip ini dipindahkan ke Recycle Bin oleh Admin.", "warning");
-            }
-            this.renderLoginTrips();
-
-            if (this.activeShipmentId) {
-              this.renderActiveWorkspace();
-            }
+            if (this.activeShipmentId) this.renderActiveWorkspace();
           },
-          (err) => {
-            console.error("Driver shipments listener error:", err);
-            this.updateSyncBadges("SYNC GAGAL", false);
-            this.showToast(
-              `Trip gagal dimuat dari Firebase (${err.code || "kode tidak tersedia"}). Periksa role Driver dan Firestore Rules.`,
-              "error"
-            );
+          (error) => {
+            console.error("Driver trip listener error:", error);
+            this.logoutTrip();
+            this.reportSyncFailure(error);
           }
         );
+      }
 
-        // 2. Fleet Listener
-        onSnapshot(
-          fleetCol,
-          (snapshot) => {
-            const remoteFleet = [];
-            snapshot.forEach((docSnap) => remoteFleet.push({ ...docSnap.data(), id: docSnap.id }));
-            this.fleet = remoteFleet;
-          },
-          (err) => console.error("Driver fleet listener error:", err)
+      subscribeDriverAlerts() {
+        if (!this.db || !this.user) return;
+        const alertsCol = query(
+          collection(this.db, "artifacts", this.appId, "public", "data", "artalog_alerts"),
+          where("ownerUid", "==", this.user.uid)
         );
-
-        // 3. Alerts Listener
-        onSnapshot(
+        if (this.unsubscribeAlerts) this.unsubscribeAlerts();
+        this.unsubscribeAlerts = onSnapshot(
           alertsCol,
           (snapshot) => {
-            const remoteAlerts = [];
-            snapshot.forEach((docSnap) => remoteAlerts.push({ ...docSnap.data(), id: docSnap.id }));
-            this.alerts = remoteAlerts;
-            if (this.activeShipmentId) {
-              this.renderSosHistory();
-            }
+            this.alerts = [];
+            snapshot.forEach((docSnap) => this.alerts.push({ ...docSnap.data(), id: docSnap.id }));
+            if (this.activeShipmentId) this.renderSosHistory();
           },
-          (err) => console.error("Driver alerts listener error:", err)
+          (error) => {
+            console.error("Driver alerts listener error:", error);
+            this.showToast("Riwayat laporan kendala gagal dimuat dari Firebase.", "warning");
+          }
         );
       }
 
@@ -909,19 +864,6 @@
           delete payload.epod;
           await setDoc(doc(this.db, "artifacts", this.appId, "public", "data", "artalog_shipments", shipment.id), payload, { merge: true });
 
-          // Also update matching vehicle record in artalog_fleet
-          const matchingFleet = this.fleet.find((f) => f.nopol === shipment.nopol);
-          if (matchingFleet) {
-            const fleetStatus = shipment.status === "Selesai" ? "Standby Pool" : "Beroperasi";
-            await updateDoc(doc(this.db, "artifacts", this.appId, "public", "data", "artalog_fleet", matchingFleet.id), {
-              status: fleetStatus,
-              lat: shipment.lat,
-              lng: shipment.lng,
-              speed: shipment.speed,
-              heading: shipment.heading || 0,
-              lastUpdated: new Date().toISOString()
-            });
-          }
           this.updateSyncBadges("CLOUD SYNC OK", true);
           return true;
         } catch (err) {
@@ -947,70 +889,81 @@
         const countEl = document.getElementById("login-trip-count");
         if (!listEl) return;
 
-        countEl.textContent = `${this.shipments.length} Trip`;
-
-        if (this.shipments.length === 0) {
-          const emptyMessage = document.createElement("p");
-          emptyMessage.className = "py-4 text-center text-xs text-slate-400";
-          emptyMessage.textContent = `Belum ada DO tersimpan untuk akun Driver "${this.driverName}". Admin harus menyimpan DO dengan nama Supir yang sama persis dengan role akun ini.`;
-          listEl.replaceChildren(emptyMessage);
-          return;
-        }
-
-        listEl.innerHTML = this.shipments
-          .map((s) => {
-            const isDone = s.status === "Selesai";
-            return `
-              <button onclick="window.driverApp.selectTripAndEnter('${s.id}')" class="w-full text-left p-3.5 rounded-2xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/90 hover:border-orange-500/60 transition group">
-                <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2">
-                    <span class="px-2 py-0.5 rounded-lg bg-orange-500/20 text-orange-400 border border-orange-500/30 font-mono text-[11px] font-extrabold">
-                      ${s.tripCode}
-                    </span>
-                    <span class="font-mono text-xs font-extrabold text-white">${s.nopol}</span>
-                    <span class="text-[10px] text-slate-400">(${s.vehicleType})</span>
-                  </div>
-                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                    isDone ? "bg-slate-700 text-slate-300" : "bg-emerald-500/20 text-emerald-300"
-                  }">
-                    ${s.status}
-                  </span>
-                </div>
-                <p class="text-xs font-bold text-slate-100 mt-2 truncate group-hover:text-orange-300 transition">${s.destination}</p>
-                <div class="flex items-center justify-between text-[11px] text-slate-400 mt-1">
-                  <span><i class="fa-solid fa-user-tie mr-1"></i>${s.driverName}</span>
-                  <span class="font-mono text-[10px]">${s.doNumber}</span>
-                </div>
-              </button>
-            `;
-          })
-          .join("");
+        if (countEl) countEl.textContent = "Kode diperlukan";
+        const message = document.createElement("p");
+        message.className = "py-4 text-center text-xs leading-relaxed text-slate-400";
+        message.textContent = "Trip tidak dimuat dalam daftar. Masukkan kode rahasia yang diberikan Admin untuk membuka tugas.";
+        listEl.replaceChildren(message);
       }
 
-      handleTripCodeLogin(e) {
+      async handleTripCodeLogin(e) {
         e.preventDefault();
-        const raw = document.getElementById("input-trip-code").value.trim().toUpperCase();
-        if (!raw) {
-          this.showToast("Masukkan kode dari Surat Jalan atau pilih pengiriman aktif Anda.", "warning");
+        const tripCode = document.getElementById("input-trip-code").value.trim().toUpperCase().replace(/\s+/g, "");
+        if (!/^TRIP-[A-HJ-NP-Z2-9]{16}$/.test(tripCode)) {
+          this.showToast("Masukkan kode Trip aktif dari Admin. Periksa huruf dan angka pada kode.", "warning");
+          return;
+        }
+        if (!this.db || !this.user) {
+          this.showToast("Sesi akun Driver tidak tersedia. Masuk kembali lalu coba lagi.", "warning");
           return;
         }
 
-        const found = this.shipments.find(
-          (s) =>
-            (s.tripCode || "").toUpperCase() === raw ||
-            (s.doNumber || "").toUpperCase() === raw ||
-            (s.nopol || "").toUpperCase().replace(/\s+/g, "") === raw.replace(/\s+/g, "")
-        );
+        const submitButton = e.currentTarget.querySelector('button[type="submit"]');
+        submitButton.disabled = true;
+        try {
+          const codeRef = doc(this.db, "artifacts", this.appId, "public", "data", "artalog_trip_codes", tripCode);
+          const codeSnapshot = await getDoc(codeRef);
+          if (!codeSnapshot.exists()) throw new Error("TRIP_CODE_NOT_FOUND");
 
-        if (!found) {
-          const message = this.shipments.length
-            ? `Kode Trip "${raw}" tidak ditemukan pada DO yang ditugaskan ke akun Driver "${this.driverName}".`
-            : `Belum ada DO tersimpan untuk akun Driver "${this.driverName}". Pastikan Admin sudah menyimpan DO dan nama Supir cocok dengan role akun.`;
-          this.showToast(message, "error");
-          return;
+          const codeRecord = codeSnapshot.data();
+          if (codeRecord.claimedByUid && codeRecord.claimedByUid !== this.user.uid) {
+            throw new Error("TRIP_CODE_ALREADY_CLAIMED");
+          }
+          if (!codeRecord.claimedByUid) {
+            await updateDoc(codeRef, {
+              claimedByUid: this.user.uid,
+              claimedAt: serverTimestamp()
+            });
+          }
+          if (typeof codeRecord.shipmentId !== "string" || !codeRecord.shipmentId) {
+            throw new Error("TRIP_CODE_INVALID");
+          }
+
+          const shipmentRef = doc(
+            this.db,
+            "artifacts",
+            this.appId,
+            "public",
+            "data",
+            "artalog_shipments",
+            codeRecord.shipmentId
+          );
+          const shipmentSnapshot = await getDoc(shipmentRef);
+          if (!shipmentSnapshot.exists()) throw new Error("TRIP_NOT_FOUND");
+          const shipment = this.deserializeShipment(shipmentSnapshot);
+          if (shipment.deletedAt || shipment.tripCode !== tripCode) throw new Error("TRIP_NOT_ACTIVE");
+
+          this.shipments = [shipment];
+          this.activeShipmentId = shipment.id;
+          this.subscribeTrip(shipmentRef);
+          this.subscribeDriverAlerts();
+          this.selectTripAndEnter(shipment.id);
+        } catch (error) {
+          console.error("Kode Trip gagal dibuka:", error);
+          const messages = {
+            TRIP_CODE_NOT_FOUND: "Kode tidak ditemukan atau sudah diganti. Minta Admin membagikan kode terbaru.",
+            TRIP_CODE_ALREADY_CLAIMED: "Kode ini sudah terhubung ke akun Driver lain. Hubungi Admin jika perlu dipindahkan.",
+            TRIP_CODE_INVALID: "Kode Trip tidak valid. Hubungi Admin untuk mendapatkan kode baru.",
+            TRIP_NOT_FOUND: "DO terkait kode ini tidak ditemukan di Firebase.",
+            TRIP_NOT_ACTIVE: "Trip ini sudah diarsipkan atau kodenya sudah diganti."
+          };
+          this.showToast(
+            messages[error.message] || `Trip gagal dimuat dari Firebase (${error.code || "periksa Firestore Rules"}).`,
+            "error"
+          );
+        } finally {
+          submitButton.disabled = false;
         }
-
-        this.selectTripAndEnter(found.id);
       }
 
       selectTripAndEnter(shipmentId) {
@@ -1034,10 +987,21 @@
       logoutTrip() {
         this.stopDeviceGps();
         this.hasDeviceFix = false;
+        if (this.unsubscribeShipment) {
+          this.unsubscribeShipment();
+          this.unsubscribeShipment = null;
+        }
+        if (this.unsubscribeAlerts) {
+          this.unsubscribeAlerts();
+          this.unsubscribeAlerts = null;
+        }
         this.activeShipmentId = null;
+        this.shipments = [];
+        this.alerts = [];
         document.getElementById("screen-main").classList.add("hidden");
         document.getElementById("screen-main").classList.remove("flex");
         document.getElementById("screen-login").classList.remove("hidden");
+        this.renderLoginTrips();
       }
 
       getActiveShipment() {
@@ -1711,6 +1675,9 @@
 
         const newAlert = {
           id: alertId,
+          shipmentId: s.id,
+          tripCode: s.tripCode,
+          ownerUid: this.user.uid,
           severity: isSos ? "critical" : "warning",
           nopol: s.nopol,
           doNumber: s.doNumber,

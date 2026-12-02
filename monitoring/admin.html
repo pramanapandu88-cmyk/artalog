@@ -1265,7 +1265,7 @@
           </div>
           <div>
             <h3 class="text-base font-extrabold">Buat Pengiriman & Surat Jalan (DO) Baru</h3>
-            <p class="text-xs text-slate-300">Kode Trip tersinkron ke Driver setelah DO berhasil disimpan. Nama Supir pada DO harus sama persis dengan role akun Driver.</p>
+            <p class="text-xs text-slate-300">Kode Trip menjadi akses ke DO setelah tersimpan. Bagikan kode rahasia ini hanya kepada supir yang bertugas.</p>
           </div>
         </div>
         <button onclick="window.app.closeModal('modal-create-order')" class="text-slate-400 hover:text-white p-1.5">
@@ -1414,8 +1414,8 @@
     <div class="my-6 w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
       <div class="flex items-center justify-between bg-navy-900 px-6 py-4 text-white">
         <div>
-          <h3 class="text-base font-extrabold">Tambah Armada</h3>
-          <p class="mt-0.5 text-xs text-slate-300">Data akan disimpan ke Firebase dan muncul di daftar armada.</p>
+          <h3 id="fleet-form-title" class="text-base font-extrabold">Tambah Armada</h3>
+          <p id="fleet-form-description" class="mt-0.5 text-xs text-slate-300">Data akan disimpan ke Firebase dan muncul di daftar armada.</p>
         </div>
         <button type="button" onclick="window.app.closeModal('modal-create-fleet')" class="rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white" aria-label="Tutup form tambah armada">
           <i class="fa-solid fa-xmark text-lg"></i>
@@ -1437,7 +1437,7 @@
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label for="fleet-create-driver" class="mb-1 block font-bold text-slate-700">Nama Supir *</label>
-            <input id="fleet-create-driver" name="driver" type="text" required maxlength="120" placeholder="Harus sama persis dengan nama role akun Driver" class="w-full rounded-xl border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <input id="fleet-create-driver" name="driver" type="text" required maxlength="120" placeholder="Nama pengemudi" class="w-full rounded-xl border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
           </div>
           <div>
             <label for="fleet-create-phone" class="mb-1 block font-bold text-slate-700">No. HP / WhatsApp Supir *</label>
@@ -1468,14 +1468,14 @@
         </div>
 
         <p class="rounded-lg bg-blue-50 px-3 py-2 text-[11px] leading-relaxed text-blue-800">
-          Armada baru dibuat dengan status <strong>Standby Pool</strong>. Nama Supir harus cocok persis agar Driver dapat melihat unitnya.
+          Armada baru dibuat dengan status <strong>Standby Pool</strong>. Pengemudi mengakses tugas melalui kode Trip, tidak bergantung pada kecocokan nama armada.
         </p>
 
         <div class="flex justify-end gap-2 border-t border-slate-200 pt-3">
           <button type="button" onclick="window.app.closeModal('modal-create-fleet')" class="rounded-xl px-4 py-2.5 font-semibold text-slate-600 transition hover:bg-slate-100">Batal</button>
           <button type="submit" class="flex items-center gap-2 rounded-xl bg-sky-600 px-5 py-2.5 font-bold text-white shadow-md transition hover:bg-sky-700 disabled:cursor-wait disabled:opacity-60">
             <i class="fa-solid fa-floppy-disk"></i>
-            <span>Simpan Armada</span>
+            <span id="fleet-form-submit-label">Simpan Armada</span>
           </button>
         </div>
       </form>
@@ -1939,7 +1939,7 @@
     import { addClientCompany } from "./companies.js";
 
     const HUB_COORDS = [-6.449, 106.918]; // 6°26'56.4"S 106°55'04.8"E
-    const BACKUP_COLLECTIONS = ["artalog_shipments", "artalog_fleet", "artalog_alerts", "artalog_client_companies"];
+    const BACKUP_COLLECTIONS = ["artalog_shipments", "artalog_fleet", "artalog_alerts", "artalog_client_companies", "artalog_trip_codes"];
 
     function serializeFirestoreValue(value) {
       if (value instanceof Timestamp) {
@@ -2089,6 +2089,9 @@
         this.clientCompanyRecords = [];
         this.deletedCompanies = [];
         this.selectedCompanyName = "";
+        this.tripCodeMigrationsInProgress = new Set();
+        this.tripCodeMigrationFailures = new Set();
+        this.editingFleetId = null;
 
         this.selectedShipmentId = null;
         this.currentDocumentType = "po";
@@ -2205,6 +2208,7 @@
             remoteShipments.sort((a, b) => (a.doNumber || "").localeCompare(b.doNumber || ""));
             this.shipments = remoteShipments.filter((shipment) => !shipment.deletedAt);
             this.deletedShipments = remoteShipments.filter((shipment) => Boolean(shipment.deletedAt));
+            void this.ensureActiveTripCodes(this.shipments);
 
             if (!this.shipments.find((s) => s.id === this.selectedShipmentId)) {
               this.selectedShipmentId = this.getActiveShipments()[0]?.id || null;
@@ -2526,6 +2530,9 @@
             doc(this.db, "artifacts", this.appId, "public", "data", "artalog_shipments", shipment.id),
             { deletedAt: deleteField(), deletedBy: deleteField() }
           );
+          if (this.isSecureTripCode(shipment.tripCode)) {
+            await this.ensureTripCodeIndex(shipment);
+          }
           this.showToast(`DO ${shipment.doNumber || shipment.id} berhasil dipulihkan.`, "success");
         } catch (error) {
           console.error("Pemulihan DO gagal:", error);
@@ -2553,7 +2560,15 @@
         );
         if (!confirmed) return;
         try {
-          await deleteDoc(doc(this.db, "artifacts", this.appId, "public", "data", "artalog_shipments", shipment.id));
+          const shipmentRef = doc(this.db, "artifacts", this.appId, "public", "data", "artalog_shipments", shipment.id);
+          const codeRef = shipment.tripCode ? this.tripCodeRef(shipment.tripCode) : null;
+          await runTransaction(this.db, async (transaction) => {
+            const codeSnapshot = codeRef ? await transaction.get(codeRef) : null;
+            transaction.delete(shipmentRef);
+            if (codeSnapshot?.exists() && codeSnapshot.data().shipmentId === shipment.id) {
+              transaction.delete(codeRef);
+            }
+          });
           this.showToast(`DO ${shipment.doNumber || shipment.id} dihapus permanen.`, "success");
         } catch (error) {
           console.error("Penghapusan permanen DO gagal:", error);
@@ -2862,6 +2877,159 @@
         }
       }
 
+      isSecureTripCode(code) {
+        return typeof code === "string" && /^TRIP-[A-HJ-NP-Z2-9]{16}$/.test(code);
+      }
+
+      generateTripCode() {
+        if (!window.crypto || typeof window.crypto.getRandomValues !== "function") {
+          throw new Error("Browser ini tidak mendukung generator kode trip yang aman.");
+        }
+        const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        const randomValues = window.crypto.getRandomValues(new Uint8Array(16));
+        const suffix = Array.from(randomValues, (value) => alphabet[value % alphabet.length]).join("");
+        return `TRIP-${suffix}`;
+      }
+
+      tripCodeRef(code) {
+        return doc(this.db, "artifacts", this.appId, "public", "data", "artalog_trip_codes", code);
+      }
+
+      async ensureTripCodeIndex(shipment) {
+        const shipmentRef = doc(this.db, "artifacts", this.appId, "public", "data", "artalog_shipments", shipment.id);
+        const codeRef = this.tripCodeRef(shipment.tripCode);
+        await runTransaction(this.db, async (transaction) => {
+          const currentShipment = await transaction.get(shipmentRef);
+          const existing = await transaction.get(codeRef);
+          if (!currentShipment.exists()) throw new Error("TRIP_NOT_FOUND");
+          if (currentShipment.data().tripCode !== shipment.tripCode) throw new Error("TRIP_CODE_CHANGED");
+          if (existing.exists()) {
+            if (existing.data().shipmentId !== shipment.id) throw new Error("TRIP_CODE_TAKEN");
+            return;
+          }
+          transaction.set(codeRef, { shipmentId: shipment.id });
+        });
+      }
+
+      async rotateActiveTripCode(shipment) {
+        const shipmentRef = doc(this.db, "artifacts", this.appId, "public", "data", "artalog_shipments", shipment.id);
+        const oldCodeRef = shipment.tripCode ? this.tripCodeRef(shipment.tripCode) : null;
+        const oldCode = shipment.tripCode || "";
+
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          const newCode = this.generateTripCode();
+          const newCodeRef = this.tripCodeRef(newCode);
+          let updatedTimeline = [];
+
+          try {
+            await runTransaction(this.db, async (transaction) => {
+              const shipmentSnapshot = await transaction.get(shipmentRef);
+              const newCodeSnapshot = await transaction.get(newCodeRef);
+              const oldCodeSnapshot = oldCodeRef ? await transaction.get(oldCodeRef) : null;
+              if (!shipmentSnapshot.exists()) throw new Error("TRIP_NOT_FOUND");
+              const currentShipment = shipmentSnapshot.data();
+              if ((currentShipment.tripCode || "") !== oldCode) throw new Error("TRIP_CODE_CHANGED");
+              if (newCodeSnapshot.exists()) throw new Error("TRIP_CODE_TAKEN");
+
+              const currentTimeline = currentShipment.timelineJson
+                ? JSON.parse(currentShipment.timelineJson)
+                : (currentShipment.timeline || shipment.timeline || []);
+              updatedTimeline = currentTimeline.map((step) => ({
+                ...step,
+                desc: oldCode && typeof step.desc === "string" ? step.desc.split(oldCode).join(newCode) : step.desc
+              }));
+              transaction.update(shipmentRef, {
+                tripCode: newCode,
+                timelineJson: JSON.stringify(updatedTimeline)
+              });
+              transaction.set(newCodeRef, { shipmentId: shipment.id });
+              if (oldCodeSnapshot?.exists() && oldCodeSnapshot.data().shipmentId === shipment.id) {
+                transaction.delete(oldCodeRef);
+              }
+            });
+            shipment.tripCode = newCode;
+            shipment.timeline = updatedTimeline;
+            return;
+          } catch (error) {
+            if (error.message !== "TRIP_CODE_TAKEN" || attempt === 2) throw error;
+          }
+        }
+      }
+
+      async ensureActiveTripCodes(shipments) {
+        if (!this.db || !this.user) return;
+        let migratedCount = 0;
+
+        for (const shipment of shipments) {
+          if (
+            shipment.status === "Selesai"
+            || shipment.deletedAt
+            || this.tripCodeMigrationsInProgress.has(shipment.id)
+            || this.tripCodeMigrationFailures.has(shipment.id)
+          ) {
+            continue;
+          }
+          this.tripCodeMigrationsInProgress.add(shipment.id);
+          try {
+            if (!this.isSecureTripCode(shipment.tripCode)) {
+              await this.rotateActiveTripCode(shipment);
+              migratedCount += 1;
+            } else {
+              try {
+                await this.ensureTripCodeIndex(shipment);
+              } catch (error) {
+                if (error.message !== "TRIP_CODE_TAKEN") throw error;
+                await this.rotateActiveTripCode(shipment);
+                migratedCount += 1;
+              }
+            }
+          } catch (error) {
+            if (error.message === "TRIP_CODE_CHANGED" || error.message === "TRIP_NOT_FOUND") continue;
+            this.tripCodeMigrationFailures.add(shipment.id);
+            console.error(`Gagal memperbarui kode trip DO ${shipment.doNumber || shipment.id}:`, error);
+            this.showToast(`Kode akses DO ${shipment.doNumber || shipment.id} gagal diperbarui. Periksa koneksi dan Firestore Rules.`, "warning");
+          } finally {
+            this.tripCodeMigrationsInProgress.delete(shipment.id);
+          }
+        }
+
+        if (migratedCount) {
+          this.renderAll();
+          this.showToast(
+            `${migratedCount} kode Trip aktif diperbarui. Bagikan kode baru kepada supir yang bertugas.`,
+            "warning"
+          );
+        }
+      }
+
+      async regenerateTripCode(shipmentId) {
+        const shipment = this.shipments.find((item) => item.id === shipmentId);
+        if (!shipment || shipment.deletedAt || shipment.status === "Selesai") {
+          this.showToast("Hanya kode Trip pengiriman aktif yang dapat diganti.", "warning");
+          return;
+        }
+        const confirmed = window.confirm(
+          `Ganti kode akses Driver untuk DO ${shipment.doNumber || shipment.id}?\n\nKode lama langsung tidak berlaku. Driver yang sedang membuka trip ini akan terputus dan harus memasukkan kode baru.`
+        );
+        if (!confirmed) return;
+
+        try {
+          await this.rotateActiveTripCode(shipment);
+          this.renderAll();
+          this.showToast(`Kode Trip DO ${shipment.doNumber || shipment.id} berhasil diganti. Bagikan kode baru kepada Driver.`, "success");
+        } catch (error) {
+          console.error(`Gagal mengganti kode Trip DO ${shipment.doNumber || shipment.id}:`, error);
+          if (error.message === "TRIP_CODE_CHANGED" || error.message === "TRIP_NOT_FOUND") {
+            this.showToast("Kode Trip sudah berubah atau DO tidak lagi tersedia. Muat ulang dashboard sebelum mencoba lagi.", "warning");
+            return;
+          }
+          this.showToast(
+            `Kode Trip gagal diganti (${error.code || "periksa koneksi dan Firestore Rules"}).`,
+            "error"
+          );
+        }
+      }
+
       async saveShipmentToFirestore(shipment) {
         if (!this.db || !this.user) throw new Error("Sesi Firebase Admin tidak tersedia.");
         try {
@@ -2876,7 +3044,21 @@
           delete payload.stops;
           delete payload.timeline;
           delete payload.epod;
-          await setDoc(doc(this.db, "artifacts", this.appId, "public", "data", "artalog_shipments", shipment.id), payload, { merge: true });
+          const shipmentRef = doc(this.db, "artifacts", this.appId, "public", "data", "artalog_shipments", shipment.id);
+          if (!this.isSecureTripCode(shipment.tripCode)) {
+            await setDoc(shipmentRef, payload, { merge: true });
+            return;
+          }
+
+          const codeRef = this.tripCodeRef(shipment.tripCode);
+          await runTransaction(this.db, async (transaction) => {
+            const codeSnapshot = await transaction.get(codeRef);
+            if (codeSnapshot.exists() && codeSnapshot.data().shipmentId !== shipment.id) {
+              throw new Error("TRIP_CODE_TAKEN");
+            }
+            transaction.set(shipmentRef, payload, { merge: true });
+            if (!codeSnapshot.exists()) transaction.set(codeRef, { shipmentId: shipment.id });
+          });
         } catch (err) {
           console.error("Gagal menyinkronkan shipment ke Firestore:", err);
           this.updateCloudBadge("SINKRONISASI GAGAL", "amber");
@@ -3374,7 +3556,7 @@
                 <td class="py-3.5 px-3">
                   <p class="font-mono font-extrabold text-navy-900">${s.doNumber}</p>
                   <span class="inline-block mt-1 px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 font-mono text-[10px] font-bold">
-                    ${s.tripCode}
+                  ${this.escapeHTML(s.tripCode)}
                   </span>
                 </td>
                 <td class="py-3.5 px-3">
@@ -3410,6 +3592,9 @@
                     <button type="button" data-delete-shipment="${this.escapeHTML(s.id)}" class="px-2.5 py-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 font-bold transition" title="Hapus DO secara permanen" aria-label="Hapus DO ${this.escapeHTML(s.doNumber)}">
                       <i class="fa-solid fa-trash-can"></i>
                     </button>
+                    <button type="button" data-regenerate-trip-code="${this.escapeHTML(s.id)}" class="px-2.5 py-1.5 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold transition" title="Ganti kode akses Driver" aria-label="Ganti kode Trip DO ${this.escapeHTML(s.doNumber)}">
+                      <i class="fa-solid fa-key"></i>
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -3419,6 +3604,11 @@
         tbody.querySelectorAll("[data-delete-shipment]").forEach((button) => {
           button.addEventListener("click", () => {
             void this.deleteShipment(button.dataset.deleteShipment);
+          });
+        });
+        tbody.querySelectorAll("[data-regenerate-trip-code]").forEach((button) => {
+          button.addEventListener("click", () => {
+            void this.regenerateTripCode(button.dataset.regenerateTripCode);
           });
         });
       }
@@ -3525,35 +3715,41 @@
               <div class="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 flex flex-col justify-between gap-3 hover:shadow-md transition">
                 <div>
                   <div class="flex items-center justify-between">
-                    <span class="px-2.5 py-1 rounded-lg bg-navy-900 text-white font-mono text-xs font-extrabold">${f.nopol}</span>
+                    <span class="px-2.5 py-1 rounded-lg bg-navy-900 text-white font-mono text-xs font-extrabold">${this.escapeHTML(f.nopol)}</span>
                     <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
                       isActive ? "bg-emerald-100 text-emerald-700" : "bg-blue-100 text-blue-700"
                     }">
-                      ${f.status}
+                      ${this.escapeHTML(f.status)}
                     </span>
                   </div>
-                  <h4 class="text-base font-extrabold text-navy-900 mt-2.5">${f.type} <span class="text-xs font-semibold text-slate-500">(Kapasitas ${f.capacityTon} Ton)</span></h4>
-                  <p class="text-xs text-slate-600 mt-1"><i class="fa-solid fa-id-card text-blue-600 mr-1.5"></i>Supir: <strong>${f.driver}</strong> (${f.phone})</p>
+                  <h4 class="text-base font-extrabold text-navy-900 mt-2.5">${this.escapeHTML(f.type)} <span class="text-xs font-semibold text-slate-500">(Kapasitas ${this.escapeHTML(f.capacityTon)} Ton)</span></h4>
+                  <p class="text-xs text-slate-600 mt-1"><i class="fa-solid fa-id-card text-blue-600 mr-1.5"></i>Supir: <strong>${this.escapeHTML(f.driver)}</strong> (${this.escapeHTML(f.phone)})</p>
                 </div>
 
                 <div class="grid grid-cols-3 gap-2 pt-3 border-t border-slate-200 text-[11px]">
                   <div>
                     <span class="text-slate-400 block">Masa KIR</span>
-                    <span class="font-mono font-bold text-emerald-700">${f.kirExpiry}</span>
+                    <span class="font-mono font-bold text-emerald-700">${this.escapeHTML(f.kirExpiry)}</span>
                   </div>
                   <div>
                     <span class="text-slate-400 block">Masa STNK</span>
-                    <span class="font-mono font-bold text-slate-700">${f.stnkExpiry}</span>
+                    <span class="font-mono font-bold text-slate-700">${this.escapeHTML(f.stnkExpiry)}</span>
                   </div>
                   <div>
                     <span class="text-slate-400 block">Odometer</span>
-                    <span class="font-mono font-bold text-slate-700">${f.odometer}</span>
+                    <span class="font-mono font-bold text-slate-700">${this.escapeHTML(f.odometer)}</span>
                   </div>
                 </div>
+                <button type="button" data-edit-fleet="${this.escapeHTML(f.id)}" class="w-full rounded-xl border border-sky-200 bg-white px-3 py-2 text-xs font-bold text-sky-700 transition hover:bg-sky-50">
+                  <i class="fa-solid fa-pen-to-square mr-1"></i>Edit Data Armada
+                </button>
               </div>
             `;
           })
           .join("");
+        grid.querySelectorAll("[data-edit-fleet]").forEach((button) => {
+          button.addEventListener("click", () => this.openEditFleetModal(button.dataset.editFleet));
+        });
       }
 
       renderCharts() {
@@ -3679,10 +3875,38 @@
         if (!modal) return;
         modal.classList.add("hidden");
         modal.classList.remove("flex");
+        if (modalId === "modal-create-fleet") this.editingFleetId = null;
       }
 
       openCreateFleetModal() {
         document.getElementById("form-create-fleet").reset();
+        this.editingFleetId = null;
+        document.getElementById("fleet-form-title").textContent = "Tambah Armada";
+        document.getElementById("fleet-form-description").textContent = "Data akan disimpan ke Firebase dan muncul di daftar armada.";
+        document.getElementById("fleet-form-submit-label").textContent = "Simpan Armada";
+        this.openModal("modal-create-fleet");
+      }
+
+      openEditFleetModal(fleetId) {
+        const vehicle = this.fleet.find((item) => item.id === fleetId);
+        if (!vehicle) {
+          this.showToast("Data armada tidak ditemukan. Muat ulang daftar dan coba lagi.", "warning");
+          return;
+        }
+        const form = document.getElementById("form-create-fleet");
+        form.reset();
+        this.editingFleetId = vehicle.id;
+        form.elements.namedItem("nopol").value = vehicle.nopol || "";
+        form.elements.namedItem("type").value = vehicle.type || "";
+        form.elements.namedItem("driver").value = vehicle.driver || "";
+        form.elements.namedItem("phone").value = vehicle.phone || "";
+        form.elements.namedItem("capacityTon").value = vehicle.capacityTon ?? "";
+        form.elements.namedItem("odometer").value = vehicle.odometer ?? 0;
+        form.elements.namedItem("kirExpiry").value = vehicle.kirExpiry || "";
+        form.elements.namedItem("stnkExpiry").value = vehicle.stnkExpiry || "";
+        document.getElementById("fleet-form-title").textContent = "Edit Data Armada";
+        document.getElementById("fleet-form-description").textContent = "Perubahan akan disimpan ke Firebase tanpa menghapus status dan data GPS terakhir.";
+        document.getElementById("fleet-form-submit-label").textContent = "Simpan Perubahan";
         this.openModal("modal-create-fleet");
       }
 
@@ -3694,6 +3918,13 @@
         }
 
         const form = event.currentTarget;
+        const editingFleet = this.editingFleetId
+          ? this.fleet.find((vehicle) => vehicle.id === this.editingFleetId)
+          : null;
+        if (this.editingFleetId && !editingFleet) {
+          this.showToast("Data armada tidak lagi tersedia. Tutup form dan muat ulang daftar.", "warning");
+          return;
+        }
         const formData = new FormData(form);
         const nopol = formData.get("nopol").toString().trim().toUpperCase().replace(/\s+/g, " ");
         const normalizedNopol = nopol.replace(/[^A-Z0-9]/g, "");
@@ -3708,6 +3939,8 @@
         }
 
         const isDuplicate = this.fleet.some((vehicle) =>
+          vehicle.id !== editingFleet?.id
+          &&
           vehicle.nopol?.toString().trim().toUpperCase().replace(/[^A-Z0-9]/g, "") === normalizedNopol
         );
         if (isDuplicate) {
@@ -3722,48 +3955,71 @@
           return;
         }
 
-        const fleetRecord = {
-          nopol,
-          type,
-          driver,
-          phone,
-          capacityTon,
-          kirExpiry,
-          stnkExpiry,
-          odometer,
-          status: "Standby Pool",
-          lat: null,
-          lng: null,
-          speed: 0,
-          heading: null,
-          lastUpdated: null
-        };
-        const fleetRef = doc(
+        const fleetRef = (id) => doc(
           this.db,
           "artifacts",
           this.appId,
           "public",
           "data",
           "artalog_fleet",
-          normalizedNopol
+          id
         );
+        const targetRef = fleetRef(normalizedNopol);
+        const sourceRef = editingFleet ? fleetRef(editingFleet.id) : null;
         const submitButton = form.querySelector('button[type="submit"]');
         submitButton.disabled = true;
 
         try {
-          await runTransaction(this.db, async (transaction) => {
-            const existing = await transaction.get(fleetRef);
-            if (existing.exists()) throw new Error("FLEET_ALREADY_EXISTS");
-            transaction.set(fleetRef, fleetRecord);
-          });
+          if (!editingFleet) {
+            const fleetRecord = {
+              nopol,
+              type,
+              driver,
+              phone,
+              capacityTon,
+              kirExpiry,
+              stnkExpiry,
+              odometer,
+              status: "Standby Pool",
+              lat: null,
+              lng: null,
+              speed: 0,
+              heading: null,
+              lastUpdated: null
+            };
+            await runTransaction(this.db, async (transaction) => {
+              const existing = await transaction.get(targetRef);
+              if (existing.exists()) throw new Error("FLEET_ALREADY_EXISTS");
+              transaction.set(targetRef, fleetRecord);
+            });
+          } else {
+            const updates = { nopol, type, driver, phone, capacityTon, kirExpiry, stnkExpiry, odometer };
+            await runTransaction(this.db, async (transaction) => {
+              const sourceSnapshot = await transaction.get(sourceRef);
+              if (!sourceSnapshot.exists()) throw new Error("FLEET_NOT_FOUND");
+              if (sourceRef.path === targetRef.path) {
+                transaction.update(sourceRef, updates);
+                return;
+              }
+              const targetSnapshot = await transaction.get(targetRef);
+              if (targetSnapshot.exists()) throw new Error("FLEET_ALREADY_EXISTS");
+              transaction.set(targetRef, { ...sourceSnapshot.data(), ...updates });
+              transaction.delete(sourceRef);
+            });
+          }
           form.reset();
           this.closeModal("modal-create-fleet");
-          this.showToast(`Armada ${nopol} berhasil ditambahkan ke Firebase.`, "success");
+          this.showToast(
+            editingFleet ? `Data armada ${nopol} berhasil diperbarui.` : `Armada ${nopol} berhasil ditambahkan ke Firebase.`,
+            "success"
+          );
         } catch (error) {
-          console.error("Gagal menambahkan armada ke Firestore:", error);
+          console.error(editingFleet ? "Gagal mengedit armada di Firestore:" : "Gagal menambahkan armada ke Firestore:", error);
           const message = error.message === "FLEET_ALREADY_EXISTS"
             ? `Nomor polisi ${nopol} sudah terdaftar.`
-            : `Armada gagal disimpan ke Firebase (${error.code || "periksa koneksi dan Firestore Rules"}).`;
+            : error.message === "FLEET_NOT_FOUND"
+              ? "Data armada sudah tidak tersedia. Muat ulang daftar dan coba lagi."
+              : `Armada gagal disimpan ke Firebase (${error.code || "periksa koneksi dan Firestore Rules"}).`;
           this.showToast(message, "warning");
         } finally {
           submitButton.disabled = false;
@@ -3975,7 +4231,14 @@
           return Number.isInteger(number) ? Math.max(maximum, number) : maximum;
         }, 0) + 1;
         const doCode = `${prefix}${String(nextNum).padStart(3, "0")}`;
-        const tripCode = `TRIP-${Math.floor(1000 + Math.random() * 9000)}`;
+        let tripCode;
+        try {
+          tripCode = this.generateTripCode();
+        } catch (error) {
+          console.error("Kode Trip aman gagal dibuat:", error);
+          this.showToast("Browser tidak dapat membuat kode Trip yang aman. Gunakan browser terbaru melalui HTTPS.", "warning");
+          return;
+        }
         document.getElementById("form-preview-do").textContent = doCode;
         document.getElementById("form-preview-trip").textContent = tripCode;
         this.openModal("modal-create-order");
