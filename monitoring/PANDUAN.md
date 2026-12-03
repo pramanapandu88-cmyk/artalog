@@ -78,9 +78,9 @@ Saat Admin pertama kali membuka dashboard setelah pembaruan ini, kode lama pada 
 
 ## Tujuan custom dan titik muat/bongkar
 
-Saat membuat DO, pilih tujuan utama dari daftar atau ketik alamat custom. Untuk alamat custom, tekan **Pilih titik tujuan di peta**, klik lokasi tujuan, lalu gunakan titik tersebut. Tambahkan titik tambahan sebanyak yang diperlukan dengan **Tambah Titik Muat** atau **Tambah Titik Bongkar**; isi alamat, pilih titiknya di peta, dan atur urutannya dengan tombol panah. Titik tambahan dilalui sebelum tujuan utama. Alamat custom tidak dikirim ke layanan geocoding; koordinat dipilih langsung oleh Admin pada peta.
+Saat membuat DO, form langsung memilih mode **Masukkan data custom secara manual** sehingga Admin dapat mengisi armada dan supir tanpa memilih unit dari direktori. Untuk memakai data tersimpan, ubah sumber data ke **Pilih dari data Armada & Supir tersimpan** dan pilih unit. Pilih titik muat melalui **Pilih titik muat di peta** dan titik tujuan melalui **Pilih titik tujuan di peta**; setiap perubahan alamat mewajibkan pemilihan ulang pin yang sesuai. Tambahkan titik tambahan sebanyak yang diperlukan dengan **Tambah Titik Muat** atau **Tambah Titik Bongkar**; isi alamat, pilih titiknya di peta, dan atur urutannya dengan tombol panah. Titik-titik rute disimpan bersama DO. Alamat custom tidak dikirim ke layanan geocoding; koordinat dipilih langsung oleh Admin pada peta.
 
-Rute dan titik singgah tersimpan pada DO. Driver dan Klien dapat melihat urutan titik muat/bongkar; peta Admin, Driver, dan Klien menampilkan jalur beserta titik tambahan.
+Driver mengaktifkan GPS HP dan memilih **Buka Rute GPS ke Titik Tujuan** pada tab Beranda. Tombol membuka Google Maps dengan lokasi GPS Driver sebagai awal, lalu titik muat, titik tambahan sesuai urutan, dan tujuan DO. Peta Admin, Driver, dan Klien tetap menampilkan jalur serta titik singgah yang tersimpan.
 
 ## Tampilan dokumen
 

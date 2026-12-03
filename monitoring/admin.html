@@ -1238,7 +1238,7 @@
       <header class="flex items-center justify-between bg-navy-900 px-4 py-3 text-white sm:px-5">
         <div>
           <h2 class="text-sm font-extrabold">Pilih Titik Lokasi</h2>
-          <p class="mt-0.5 text-[10px] text-slate-300">Geser dan perbesar peta, lalu klik lokasi tujuan yang tepat.</p>
+          <p id="shipment-location-picker-help" class="mt-0.5 text-[10px] text-slate-300">Geser dan perbesar peta, lalu klik lokasi yang tepat.</p>
         </div>
         <button type="button" onclick="window.app.closeModal('modal-location-picker')" class="rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white" aria-label="Tutup peta"><i class="fa-solid fa-xmark"></i></button>
       </header>
@@ -1309,7 +1309,15 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block font-bold text-slate-700 mb-1">Alamat Muat (Origin) *</label>
-            <input required name="origin" type="text" value="Gudang PT Artha Tama Logistik - Jl. Raya Kedep No. 02, Gunung Putri, Bogor" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+            <input required id="input-origin" name="origin" type="text" oninput="window.app.clearMainOriginCoordinates()" value="Gudang PT Artha Tama Logistik - Jl. Raya Kedep No. 02, Gunung Putri, Bogor" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+            <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+              <span id="main-origin-coordinate-label" class="text-[10px] text-slate-500">Titik muat belum dipilih pada peta.</span>
+              <input id="main-origin-lat" type="hidden">
+              <input id="main-origin-lng" type="hidden">
+              <button type="button" onclick="window.app.openShipmentLocationPicker('origin')" class="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[10px] font-bold text-blue-800 hover:bg-blue-100">
+                <i class="fa-solid fa-map-pin mr-1"></i>Pilih titik muat di peta
+              </button>
+            </div>
           </div>
           <div>
             <label class="block font-bold text-slate-700 mb-1">Tujuan Pengiriman (Destination) *</label>
@@ -1353,10 +1361,24 @@
         </section>
 
         <!-- Fleet & Driver -->
+        <div>
+          <label for="order-fleet-mode" class="mb-1 block font-bold text-slate-700">Sumber Data Armada & Supir *</label>
+          <select id="order-fleet-mode" name="fleetMode" onchange="window.app.handleOrderFleetModeChange()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-semibold text-navy-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="manual">Masukkan data custom secara manual</option>
+            <option value="existing">Pilih dari data Armada & Supir tersimpan</option>
+          </select>
+          <p class="mt-1 text-[10px] text-slate-500">Mode custom tidak memerlukan pemilihan armada dan tidak mengubah direktori armada. Pilih opsi lain jika ingin memakai data tersimpan.</p>
+        </div>
+        <div id="order-existing-fleet-fields" class="hidden">
+          <label for="order-existing-fleet" class="mb-1 block font-bold text-slate-700">Armada terdaftar *</label>
+          <select id="order-existing-fleet" name="fleetId" onchange="window.app.applySelectedOrderFleet()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-semibold text-navy-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">Pilih armada dan supir</option>
+          </select>
+        </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block font-bold text-slate-700 mb-1">Jenis Armada ARTALOG *</label>
-            <input required name="vehicleType" type="text" list="vehicle-type-options" maxlength="80" placeholder="Ketik atau pilih jenis armada" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+            <input required name="vehicleType" type="text" list="vehicle-type-options" maxlength="80" placeholder="Ketik atau pilih jenis armada" class="order-fleet-detail w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none" />
             <datalist id="vehicle-type-options">
               <option value="Wingbox / Tronton"></option>
               <option value="Fuso Long / Bak / Box"></option>
@@ -1367,18 +1389,18 @@
           </div>
           <div>
             <label class="block font-bold text-slate-700 mb-1">Nomor Polisi Armada *</label>
-            <input required name="nopol" type="text" placeholder="Contoh: B 9812 ART" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono uppercase focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+            <input required name="nopol" type="text" placeholder="Contoh: B 9812 ART" class="order-fleet-detail w-full px-3 py-2 rounded-xl border border-slate-300 font-mono uppercase focus:ring-2 focus:ring-blue-500 focus:outline-none" />
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block font-bold text-slate-700 mb-1">Nama Supir Bertugas *</label>
-            <input required name="driverName" type="text" placeholder="Contoh: Slamet Riyadi" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+            <input required name="driverName" type="text" placeholder="Contoh: Slamet Riyadi" class="order-fleet-detail w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
           </div>
           <div>
             <label class="block font-bold text-slate-700 mb-1">No. HP / WhatsApp Supir *</label>
-            <input required name="driverPhone" type="text" placeholder="0812-XXXX-XXXX" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+            <input required name="driverPhone" type="text" placeholder="0812-XXXX-XXXX" class="order-fleet-detail w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
           </div>
         </div>
 
@@ -4216,6 +4238,16 @@
       // CREATE NEW DELIVERY ORDER (DO) & TRIP CODE
       // -----------------------------------------------------------------------
       openCreateOrderModal() {
+        const form = document.getElementById("form-create-order");
+        form.reset();
+        document.getElementById("shipment-stop-list").replaceChildren();
+        document.getElementById("main-origin-lat").value = "";
+        document.getElementById("main-origin-lng").value = "";
+        document.getElementById("main-origin-coordinate-label").textContent = "Titik muat belum dipilih pada peta.";
+        document.getElementById("main-destination-lat").value = "";
+        document.getElementById("main-destination-lng").value = "";
+        document.getElementById("main-destination-coordinate-label").textContent = "Titik peta belum dipilih untuk alamat custom.";
+
         const periodParts = new Intl.DateTimeFormat("en-CA", {
           timeZone: "Asia/Jakarta",
           year: "numeric",
@@ -4239,9 +4271,49 @@
           this.showToast("Browser tidak dapat membuat kode Trip yang aman. Gunakan browser terbaru melalui HTTPS.", "warning");
           return;
         }
+        this.populateOrderFleetOptions();
+        document.getElementById("order-fleet-mode").value = "manual";
+        this.handleOrderFleetModeChange();
         document.getElementById("form-preview-do").textContent = doCode;
         document.getElementById("form-preview-trip").textContent = tripCode;
         this.openModal("modal-create-order");
+      }
+
+      populateOrderFleetOptions() {
+        const select = document.getElementById("order-existing-fleet");
+        select.replaceChildren(new Option("Pilih armada dan supir", ""));
+        this.fleet.forEach((vehicle) => {
+          const option = new Option(
+            `${vehicle.nopol || vehicle.id} • ${vehicle.type || "Jenis tidak tersedia"} • ${vehicle.driver || "Supir tidak tersedia"}`,
+            vehicle.id
+          );
+          select.appendChild(option);
+        });
+      }
+
+      handleOrderFleetModeChange() {
+        const useExisting = document.getElementById("order-fleet-mode").value === "existing";
+        const existingFields = document.getElementById("order-existing-fleet-fields");
+        const fleetSelect = document.getElementById("order-existing-fleet");
+        existingFields.classList.toggle("hidden", !useExisting);
+        fleetSelect.required = useExisting;
+        fleetSelect.disabled = !useExisting;
+        document.querySelectorAll(".order-fleet-detail").forEach((input) => {
+          input.readOnly = useExisting;
+          input.classList.toggle("bg-slate-100", useExisting);
+          input.classList.toggle("cursor-not-allowed", useExisting);
+        });
+        if (useExisting) this.applySelectedOrderFleet();
+      }
+
+      applySelectedOrderFleet() {
+        const fleetId = document.getElementById("order-existing-fleet").value;
+        const vehicle = this.fleet.find((item) => item.id === fleetId);
+        const form = document.getElementById("form-create-order");
+        form.elements.namedItem("vehicleType").value = vehicle?.type || "";
+        form.elements.namedItem("nopol").value = vehicle?.nopol || "";
+        form.elements.namedItem("driverName").value = vehicle?.driver || "";
+        form.elements.namedItem("driverPhone").value = vehicle?.phone || "";
       }
 
       applyDestinationPreset(key) {
@@ -4260,6 +4332,12 @@
         document.getElementById("main-destination-lat").value = "";
         document.getElementById("main-destination-lng").value = "";
         document.getElementById("main-destination-coordinate-label").textContent = "Alamat berubah; pilih kembali titik tujuan di peta.";
+      }
+
+      clearMainOriginCoordinates() {
+        document.getElementById("main-origin-lat").value = "";
+        document.getElementById("main-origin-lng").value = "";
+        document.getElementById("main-origin-coordinate-label").textContent = "Alamat berubah; pilih kembali titik muat di peta.";
       }
 
       addShipmentStop(type) {
@@ -4322,19 +4400,22 @@
         this.pendingLocationCoordinates = null;
         const status = document.getElementById("shipment-location-picker-status");
         let currentCoordinates = null;
-        if (targetType === "destination") {
-          const lat = Number(document.getElementById("main-destination-lat").value);
-          const lng = Number(document.getElementById("main-destination-lng").value);
-          if (Number.isFinite(lat) && Number.isFinite(lng) && document.getElementById("main-destination-lat").value) {
+        if (targetType === "destination" || targetType === "origin") {
+          const prefix = targetType === "origin" ? "main-origin" : "main-destination";
+          const lat = Number(document.getElementById(`${prefix}-lat`).value);
+          const lng = Number(document.getElementById(`${prefix}-lng`).value);
+          if (Number.isFinite(lat) && Number.isFinite(lng) && document.getElementById(`${prefix}-lat`).value) {
             currentCoordinates = [lat, lng];
           }
         } else if (stopRow?.dataset.latitude && stopRow?.dataset.longitude) {
           currentCoordinates = [Number(stopRow.dataset.latitude), Number(stopRow.dataset.longitude)];
         }
         this.pendingLocationCoordinates = currentCoordinates;
+        const targetLabel = targetType === "origin" ? "titik muat" : targetType === "destination" ? "titik tujuan" : "titik tambahan";
+        document.getElementById("shipment-location-picker-help").textContent = `Geser dan perbesar peta, lalu klik ${targetLabel} yang tepat.`;
         status.textContent = currentCoordinates
           ? `Titik terpilih: ${currentCoordinates[0].toFixed(5)}, ${currentCoordinates[1].toFixed(5)}. Klik peta untuk mengubahnya.`
-          : "Belum ada titik dipilih. Klik lokasi tujuan di peta.";
+          : `Belum ada titik dipilih. Klik ${targetLabel} di peta.`;
         this.openModal("modal-location-picker");
         setTimeout(() => {
           if (!this.locationPickerMap) this.initLocationPickerMap();
@@ -4390,6 +4471,11 @@
           document.getElementById("main-destination-lng").value = longitude;
           document.getElementById("main-destination-coordinate-label").textContent =
             `Titik tujuan terpasang (${latitude.toFixed(5)}, ${longitude.toFixed(5)}).`;
+        } else if (this.pendingLocationTarget.type === "origin") {
+          document.getElementById("main-origin-lat").value = latitude;
+          document.getElementById("main-origin-lng").value = longitude;
+          document.getElementById("main-origin-coordinate-label").textContent =
+            `Titik muat terpasang (${latitude.toFixed(5)}, ${longitude.toFixed(5)}).`;
         } else {
           const row = this.pendingLocationTarget.row;
           row.dataset.latitude = latitude;
@@ -4407,6 +4493,14 @@
 
         const doNumber = document.getElementById("form-preview-do").textContent;
         const tripCode = document.getElementById("form-preview-trip").textContent;
+        const originLatitude = Number(document.getElementById("main-origin-lat").value);
+        const originLongitude = Number(document.getElementById("main-origin-lng").value);
+        if (!document.getElementById("main-origin-lat").value
+          || !Number.isFinite(originLatitude)
+          || !Number.isFinite(originLongitude)) {
+          this.showToast("Pilih titik muat pada peta agar rute awal Driver sesuai lokasi yang ditentukan Admin.", "warning");
+          return;
+        }
         const destinationLatitude = Number(document.getElementById("main-destination-lat").value);
         const destinationLongitude = Number(document.getElementById("main-destination-lng").value);
         if (!document.getElementById("main-destination-lat").value
@@ -4426,19 +4520,35 @@
           this.showToast("Lengkapi alamat dan pilih titik peta untuk setiap titik muat/bongkar tambahan.", "warning");
           return;
         }
+        const fleetMode = fd.get("fleetMode");
+        const selectedFleet = fleetMode === "existing"
+          ? this.fleet.find((vehicle) => vehicle.id === fd.get("fleetId"))
+          : null;
+        if (fleetMode === "existing" && !selectedFleet) {
+          this.showToast("Pilih armada terdaftar yang masih tersedia, atau ubah sumber data ke input manual.", "warning");
+          return;
+        }
+        const vehicleType = fd.get("vehicleType")?.toString().trim() || "";
+        const nopol = fd.get("nopol")?.toString().trim().toUpperCase() || "";
+        const driverName = fd.get("driverName")?.toString().trim() || "";
+        const rawPhone = fd.get("driverPhone")?.toString().trim() || "";
+        if (!vehicleType || !nopol || !driverName || !rawPhone) {
+          this.showToast("Lengkapi jenis armada, nomor polisi, nama supir, dan nomor HP. Periksa data armada terpilih atau gunakan mode manual.", "warning");
+          return;
+        }
 
         const nowTime = new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" }).replace(".", ":") + " WIB";
 
-        const rawPhone = fd.get("driverPhone").toString().trim();
         const waPhone = rawPhone.startsWith("0") ? "62" + rawPhone.slice(1).replace(/[^0-9]/g, "") : rawPhone.replace(/[^0-9]/g, "");
 
         const newShipment = {
           id: doNumber,
           doNumber,
           tripCode,
-          vehicleType: fd.get("vehicleType"),
-          nopol: fd.get("nopol").toString().toUpperCase().trim(),
-          driverName: fd.get("driverName").toString().trim(),
+          fleetId: selectedFleet?.id || null,
+          vehicleType,
+          nopol,
+          driverName,
           driverPhone: waPhone,
           driverPhoneDisplay: rawPhone,
           origin: fd.get("origin").toString().trim(),
@@ -4459,7 +4569,7 @@
           lng: null,
           routeIndex: 0,
           waypoints: [
-            HUB_COORDS,
+            [originLatitude, originLongitude],
             ...stops.map((stop) => [stop.latitude, stop.longitude]),
             [destinationLatitude, destinationLongitude]
           ],
@@ -4509,6 +4619,9 @@
 
         form.reset();
         document.getElementById("shipment-stop-list").replaceChildren();
+        document.getElementById("main-origin-lat").value = "";
+        document.getElementById("main-origin-lng").value = "";
+        document.getElementById("main-origin-coordinate-label").textContent = "Titik muat belum dipilih pada peta.";
         document.getElementById("main-destination-lat").value = "";
         document.getElementById("main-destination-lng").value = "";
         document.getElementById("main-destination-coordinate-label").textContent = "Titik peta belum dipilih untuk alamat custom.";
