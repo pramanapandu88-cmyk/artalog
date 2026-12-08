@@ -125,7 +125,9 @@ function selectRole(role) {
 
 function openModal(trigger) {
   const mobileMenu = trigger.closest("#mobile-menu");
-  opener = mobileMenu ? document.getElementById("mobile-menu-btn") : trigger;
+  const operationalMenu = trigger.closest("[data-operational-menu-wrapper]");
+  const operationalMenuTrigger = operationalMenu && operationalMenu.querySelector("[data-operational-menu-toggle]");
+  opener = mobileMenu ? document.getElementById("mobile-menu-btn") : operationalMenuTrigger || trigger;
   if (mobileMenu) mobileMenu.classList.add("hidden");
   previousOverflow = document.body.style.overflow;
   modal.hidden = false;
