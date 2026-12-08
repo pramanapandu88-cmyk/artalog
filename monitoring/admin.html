@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+  <script src="./routing.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ARTALOG Fleet Command — PT Artha Tama Logistik</title>
@@ -2134,6 +2135,7 @@
         this.routeCompletedLine = null;
         this.routeRemainingLine = null;
         this.destPinMarker = null;
+  this.originPinMarker = null;
 
         // Chart.js instances
         this.tonnageChart = null;
@@ -2741,7 +2743,7 @@
       formatStops(stops) {
         if (!Array.isArray(stops) || !stops.length) return "";
         return stops.map((stop, index) =>
-          `${index + 1}. ${stop.type === "muat" ? "Muat tambahan" : "Bongkar tambahan"}: ${stop.address || "Alamat belum tersedia"}`
+          `${index + 2}. ${stop.type === "muat" ? "Muat tambahan" : "Bongkar tambahan"}: ${stop.address || "Alamat belum tersedia"}`
         ).join(" | ");
       }
 
@@ -2784,6 +2786,8 @@
 
         if (!this.companyMap) return;
         this.companyRouteLines.forEach((line) => this.companyMap.removeLayer(line));
+        const routeRenderId = (this.companyRouteRenderId || 0) + 1;
+        this.companyRouteRenderId = routeRenderId;
         this.companyRouteLines = [];
         const liveIds = new Set(liveShipments.map((shipment) => shipment.id));
         Object.keys(this.companyMapMarkers).forEach((id) => {
@@ -2799,13 +2803,16 @@
               .map((point) => [Number(point[0]), Number(point[1])])
             : [];
           if (route.length < 2) return;
-          const line = L.polyline([[Number(shipment.lat), Number(shipment.lng)], ...route.slice(1)], {
-            color: this.getStatusTheme(shipment.status).hex,
-            weight: 3,
-            opacity: 0.65,
-            dashArray: "7, 7"
-          }).addTo(this.companyMap);
-          this.companyRouteLines.push(line);
+          window.getTruckRouteGeometry(route).then((geometry) => {
+            if (this.companyRouteRenderId !== routeRenderId || !this.companyMap) return;
+            const line = L.polyline(geometry, {
+              color: this.getStatusTheme(shipment.status).hex,
+              weight: 3,
+              opacity: 0.65,
+              dashArray: "7, 7"
+            }).addTo(this.companyMap);
+            this.companyRouteLines.push(line);
+          }).catch((error) => console.warn("Truck route unavailable", error));
         });
         liveShipments.forEach((shipment) => {
           const theme = this.getStatusTheme(shipment.status);
@@ -2826,15 +2833,27 @@
         this.companyStopMarkers.forEach((marker) => this.companyMap.removeLayer(marker));
         this.companyStopMarkers = [];
         shipments.forEach((shipment) => {
-          (Array.isArray(shipment.stops) ? shipment.stops : []).forEach((stop, index) => {
+          const waypoints = Array.isArray(shipment.waypoints) ? shipment.waypoints : [];
+          const stops = Array.isArray(shipment.stops) ? shipment.stops : [];
+          if (waypoints.length > 1) {
+            const originMarker = L.marker(waypoints[0], {
+              icon: window.createRoutePointIcon(1, "muat")
+            }).addTo(this.companyMap).bindPopup(`<strong>1. Titik muat utama</strong><br>${this.escapeHTML(shipment.origin || "")}`);
+            const destinationNumber = stops.length + 2;
+            const destinationMarker = L.marker(waypoints[waypoints.length - 1], {
+              icon: window.createRoutePointIcon(destinationNumber, "tujuan")
+            }).addTo(this.companyMap).bindPopup(`<strong>${destinationNumber}. Tujuan utama</strong><br>${this.escapeHTML(shipment.destination || "")}`);
+            this.companyStopMarkers.push(originMarker, destinationMarker);
+          }
+          stops.forEach((stop, index) => {
             const latitude = Number(stop.latitude);
             const longitude = Number(stop.longitude);
             if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
             const isLoading = stop.type === "muat";
             const label = isLoading ? "Muat tambahan" : "Bongkar tambahan";
-            const marker = L.circleMarker([latitude, longitude], {
-              radius: 7, color: "#fff", weight: 2, fillColor: isLoading ? "#2563eb" : "#e97816", fillOpacity: 1
-            }).addTo(this.companyMap).bindPopup(`<strong>${index + 1}. ${label}</strong><br>${this.escapeHTML(stop.address || "")}`);
+            const marker = L.marker([latitude, longitude], {
+              icon: window.createRoutePointIcon(index + 2, isLoading ? "muat" : "bongkar")
+            }).addTo(this.companyMap).bindPopup(`<strong>${index + 2}. ${label}</strong><br>${this.escapeHTML(stop.address || "")}`);
             this.companyStopMarkers.push(marker);
           });
         });
@@ -3260,30 +3279,30 @@
         if (this.routeCompletedLine) this.map.removeLayer(this.routeCompletedLine);
         if (this.routeRemainingLine) this.map.removeLayer(this.routeRemainingLine);
         if (this.destPinMarker) this.map.removeLayer(this.destPinMarker);
+        if (this.originPinMarker) this.map.removeLayer(this.originPinMarker);
+        this.originPinMarker = null;
         this.routeStopMarkers.forEach((marker) => this.map.removeLayer(marker));
         this.routeStopMarkers = [];
 
         const s = this.shipments.find((item) => item.id === this.selectedShipmentId);
         if (!s || !this.hasLivePosition(s) || !s.waypoints || s.waypoints.length < 2) return;
 
-        const idx = Math.min(Math.max(s.routeIndex || 0, 0), s.waypoints.length - 1);
-        const completedPts = [...s.waypoints.slice(0, idx + 1), [s.lat, s.lng]];
-        const remainingPts = [[s.lat, s.lng], ...s.waypoints.slice(idx + 1)];
+        const stops = Array.isArray(s.stops) ? s.stops : [];
+        const originCoords = s.waypoints[0];
+        this.originPinMarker = L.marker(originCoords, {
+          icon: window.createRoutePointIcon(1, "muat")
+        }).addTo(this.map).bindPopup(`<strong>1. Titik muat utama</strong><br>${this.escapeHTML(s.origin || "")}`);
 
-        // Completed segment: Solid Electric Blue
-        this.routeCompletedLine = L.polyline(completedPts, {
-          color: "#2563EB",
-          weight: 5,
-          opacity: 0.9
-        }).addTo(this.map);
-
-        // Remaining segment: Dashed Logistics Orange
-        this.routeRemainingLine = L.polyline(remainingPts, {
-          color: "#F97316",
-          weight: 4,
-          dashArray: "8, 8",
-          opacity: 0.9
-        }).addTo(this.map);
+        const routeRenderId = (this.selectedRouteRenderId || 0) + 1;
+        this.selectedRouteRenderId = routeRenderId;
+        window.getTruckRouteGeometry(s.waypoints).then((geometry) => {
+          if (this.selectedRouteRenderId !== routeRenderId || this.selectedShipmentId !== s.id || !this.map) return;
+          this.routeRemainingLine = L.polyline(geometry, {
+            color: "#F97316",
+            weight: 5,
+            opacity: 0.9
+          }).addTo(this.map);
+        }).catch((error) => console.warn("Truck route unavailable", error));
 
         (Array.isArray(s.stops) ? s.stops : []).forEach((stop, index) => {
           const latitude = Number(stop.latitude);
@@ -3291,30 +3310,18 @@
           if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
           const isLoading = stop.type === "muat";
           const label = isLoading ? "Muat tambahan" : "Bongkar tambahan";
-          const marker = L.circleMarker([latitude, longitude], {
-            radius: 7, color: "#fff", weight: 2, fillColor: isLoading ? "#2563eb" : "#e97816", fillOpacity: 1
-          }).addTo(this.map).bindPopup(`<strong>${index + 1}. ${label}</strong><br>${this.escapeHTML(stop.address || "")}`);
+          const marker = L.marker([latitude, longitude], {
+            icon: window.createRoutePointIcon(index + 2, isLoading ? "muat" : "bongkar")
+          }).addTo(this.map).bindPopup(`<strong>${index + 2}. ${label}</strong><br>${this.escapeHTML(stop.address || "")}`);
           this.routeStopMarkers.push(marker);
         });
 
         // Destination Target Marker
         const destCoords = s.waypoints[s.waypoints.length - 1];
-        const destIcon = L.divIcon({
-          className: "custom-truck-marker",
-          html: `
-            <div class="truck-pin-wrapper">
-              <div class="px-2 py-0.5 rounded bg-orange-600 text-white text-[10px] font-bold shadow border border-white whitespace-nowrap mb-1">
-                TUJUAN: ${s.clientName}
-              </div>
-              <div class="w-6 h-6 rounded-full bg-orange-500 text-white flex items-center justify-center border-2 border-white shadow">
-                <i class="fa-solid fa-flag-checkered text-[10px]"></i>
-              </div>
-            </div>
-          `,
-          iconSize: [0, 0]
-        });
-
-        this.destPinMarker = L.marker(destCoords, { icon: destIcon }).addTo(this.map);
+        const destinationNumber = stops.length + 2;
+        this.destPinMarker = L.marker(destCoords, {
+          icon: window.createRoutePointIcon(destinationNumber, "tujuan")
+        }).addTo(this.map).bindPopup(`<strong>${destinationNumber}. Tujuan utama</strong><br>${this.escapeHTML(s.destination || s.clientName || "")}`);
       }
 
       selectShipment(id, panMap = false) {
@@ -4382,7 +4389,7 @@
 
       renumberShipmentStops() {
         document.querySelectorAll(".shipment-stop-row").forEach((row, index) => {
-          row.querySelector(".shipment-stop-number").textContent = `Titik tambahan ${index + 1}`;
+          row.querySelector(".shipment-stop-number").textContent = `${index + 2}. Titik tambahan`;
         });
       }
 
@@ -4649,7 +4656,7 @@
         stopContainer.replaceChildren();
         (Array.isArray(s.stops) ? s.stops : []).forEach((stop, index) => {
           const item = document.createElement("p");
-          item.textContent = `${index + 1}. ${stop.type === "muat" ? "Muat tambahan" : "Bongkar tambahan"}: ${stop.address || "Alamat belum tersedia"}`;
+          item.textContent = `${index + 2}. ${stop.type === "muat" ? "Muat tambahan" : "Bongkar tambahan"}: ${stop.address || "Alamat belum tersedia"}`;
           stopContainer.appendChild(item);
         });
         document.getElementById("sj-vehicle-type").textContent = s.vehicleType;

@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="id">
 <head>
+  <script src="./routing.js"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0f172a">
@@ -13,6 +14,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
   <style>
     html:not(.auth-ready) body{visibility:hidden}
     :root{font-family:Inter,"Segoe UI",Arial,sans-serif;color:#14243a;background:#f8fafc;font-synthesis:none}
@@ -65,6 +67,15 @@
     .details{padding:16px 18px 18px}
     .empty{padding:28px 18px;color:#77879a;text-align:center;font-size:12px;line-height:1.6}
     .detail-do{font-size:12px;font-weight:800;color:#1c5f9a}
+    .client-shipment-indicator{display:none;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:#0f172a;color:#fff}
+    .client-shipment-indicator.visible{display:flex}
+    .client-indicator-main{display:flex;align-items:center;gap:10px;min-width:0}
+    .client-indicator-icon{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:8px;background:#2563eb;color:#fff;font-size:13px}
+    .client-indicator-copy{min-width:0}
+    .client-indicator-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .client-indicator-plate{font-family:"JetBrains Mono",monospace;font-size:13px;font-weight:800;color:#fff}
+    .client-indicator-subtitle{margin:3px 0 0;color:#cbd5e1;font-size:10px;line-height:1.4}
+    .client-readonly{display:inline-flex;align-items:center;gap:6px;flex:none;padding:6px 9px;border:1px solid #475569;border-radius:999px;color:#cbd5e1;font-size:9px;font-weight:800;white-space:nowrap}
     .detail-title{margin:8px 0 12px;color:#162c45;font-size:17px;line-height:1.35}
     .detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
     .detail-cell{padding:10px;border-radius:10px;background:#f5f8fb}
@@ -141,6 +152,7 @@
 
         <section class="panel" aria-label="Detail pengiriman">
           <div class="panel-head"><div><h2>Detail perjalanan</h2><p>Status dan riwayat pembaruan</p></div></div>
+          <div id="client-shipment-indicator" class="client-shipment-indicator" role="status" aria-label="Indikator pengiriman, hanya baca"></div>
           <div id="shipment-details" class="empty">Pilih pengiriman pada daftar untuk melihat detail perjalanannya.</div>
         </section>
       </div>
@@ -163,6 +175,7 @@
     const activeShipmentsList = document.getElementById("active-shipment-list");
     const historyShipmentsList = document.getElementById("history-shipment-list");
     const shipmentDetails = document.getElementById("shipment-details");
+    const clientShipmentIndicator = document.getElementById("client-shipment-indicator");
     const shipmentCount = document.getElementById("shipment-count");
     const mapCaption = document.getElementById("map-caption");
     const clientCompany = document.getElementById("client-company");
@@ -170,6 +183,7 @@
     let selectedShipmentId = "";
     let clientName = "";
     let marker = null;
+      let originMarker = null;
     let routeLine = null;
     let destinationMarker = null;
     let stopMarkers = [];
@@ -266,23 +280,35 @@
 
     function renderDetails(shipment) {
       if (!shipment) {
+        clientShipmentIndicator.classList.remove("visible");
         shipmentDetails.className = "empty";
         shipmentDetails.textContent = "Belum ada pengiriman yang dapat ditampilkan.";
         return;
       }
 
       shipmentDetails.className = "details";
+            clientShipmentIndicator.classList.add("visible");
+            clientShipmentIndicator.innerHTML = `
+              <div class="client-indicator-main">
+                <span class="client-indicator-icon" aria-hidden="true"><i class="fa-solid fa-truck"></i></span>
+                <div class="client-indicator-copy">
+                  <div class="client-indicator-line">
+                    <strong class="client-indicator-plate">${escapeHtml(shipment.nopol || "Armada")}</strong>
+                    <span class="status ${statusClass(shipment.status)}">${escapeHtml(shipment.status || "Status belum tersedia")}</span>
+                  </div>
+                  <p class="client-indicator-subtitle">${escapeHtml(shipment.doNumber || shipment.id)} · ${escapeHtml(shipment.vehicleType || "Jenis armada belum tersedia")}</p>
+                </div>
+              </div>
+              <span class="client-readonly"><i class="fa-solid fa-eye" aria-hidden="true"></i>Hanya pantau</span>
+            `;
       const timeline = Array.isArray(shipment.timeline) ? shipment.timeline : [];
       const epodSummary = shipment.epod
         ? (shipment.epod.verified ? "Bukti serah-terima terverifikasi" : "Bukti serah-terima diterima")
         : "Menunggu bukti serah-terima";
       shipmentDetails.innerHTML = `
-        <div class="detail-do">${escapeHtml(shipment.doNumber || shipment.id)}</div>
         <h3 class="detail-title">${escapeHtml(shipment.destination || "Tujuan belum tersedia")}</h3>
-        <span class="status ${statusClass(shipment.status)}">${escapeHtml(shipment.status || "Status belum tersedia")}</span>
         <div class="detail-grid">
           <div class="detail-cell"><span>Estimasi tiba</span><strong>${escapeHtml(shipment.eta || "Belum tersedia")}</strong></div>
-          <div class="detail-cell"><span>Kendaraan</span><strong>${escapeHtml(shipment.vehicleType || "Armada")} · ${escapeHtml(shipment.nopol || "-")}</strong></div>
           <div class="detail-cell"><span>Asal</span><strong>${escapeHtml(shipment.origin || "Belum tersedia")}</strong></div>
           <div class="detail-cell"><span>Muatan</span><strong>${escapeHtml(shipment.cargoDesc || "Belum tersedia")}</strong></div>
           <div class="detail-cell"><span>Berat</span><strong>${Number.isFinite(Number(shipment.weightKg)) ? `${(Number(shipment.weightKg) / 1000).toLocaleString("id-ID", { maximumFractionDigits: 1 })} ton` : "Belum tersedia"}</strong></div>
@@ -292,7 +318,7 @@
           <div class="timeline">
             <h3>TITIK MUAT / BONGKAR TAMBAHAN</h3>
             <ul class="timeline-list">${shipment.stops.map((stop, index) => `
-              <li><strong>${index + 1}. ${stop.type === "muat" ? "Muat tambahan" : "Bongkar tambahan"}</strong>${escapeHtml(stop.address || "Alamat belum tersedia")}</li>
+              <li><strong>${index + 2}. ${stop.type === "muat" ? "Muat tambahan" : "Bongkar tambahan"}</strong>${escapeHtml(stop.address || "Alamat belum tersedia")}</li>
             `).join("")}</ul>
           </div>
         ` : ""}
@@ -311,11 +337,13 @@
     function renderMap(shipment) {
       if (marker) map.removeLayer(marker);
       if (routeLine) map.removeLayer(routeLine);
+      if (originMarker) map.removeLayer(originMarker);
       if (destinationMarker) map.removeLayer(destinationMarker);
       stopMarkers.forEach((stopMarker) => map.removeLayer(stopMarker));
       stopMarkers = [];
       marker = null;
       routeLine = null;
+      originMarker = null;
       destinationMarker = null;
 
       if (!shipment || shipment.lat == null || shipment.lng == null
@@ -341,25 +369,34 @@
       const isHistory = shipment.status === "Selesai";
       marker = L.marker(position, { icon }).addTo(map)
         .bindPopup(`<strong>${escapeHtml(shipment.doNumber || shipment.id)}</strong><br>${escapeHtml(shipment.status || "Status belum tersedia")}${isHistory ? "<br>Posisi GPS terakhir (bukan live)" : ""}`);
+      if (points.length > 1) {
+        originMarker = L.marker(points[0], { icon: createRoutePointIcon(1, "muat") }).addTo(map)
+          .bindPopup(`<strong>1. Titik muat utama</strong><br>${escapeHtml(shipment.origin || "")}`);
+      }
       (Array.isArray(shipment.stops) ? shipment.stops : []).forEach((stop, index) => {
         const latitude = Number(stop.latitude);
         const longitude = Number(stop.longitude);
         if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
         const isLoading = stop.type === "muat";
         const label = isLoading ? "Muat tambahan" : "Bongkar tambahan";
-        const stopMarker = L.circleMarker([latitude, longitude], {
-          radius: 7, color: "#fff", weight: 2, fillColor: isLoading ? "#2563eb" : "#e97816", fillOpacity: 1
-        }).addTo(map).bindPopup(`<strong>${index + 1}. ${label}</strong><br>${escapeHtml(stop.address || "")}`);
+        const stopMarker = L.marker([latitude, longitude], {
+          icon: createRoutePointIcon(index + 2, isLoading ? "muat" : "bongkar")
+        }).addTo(map).bindPopup(`<strong>${index + 2}. ${label}</strong><br>${escapeHtml(stop.address || "")}`);
         stopMarkers.push(stopMarker);
       });
 
-      const routePoints = points.length ? [...points.slice(0, -1), position, ...(destination ? [destination] : [])] : [];
-      if (routePoints.length > 1) {
-        routeLine = L.polyline(routePoints, { color: "#3785c3", weight: 4, opacity: 0.75, dashArray: "7 7" }).addTo(map);
-        destinationMarker = L.circleMarker(destination, {
-          radius: 7, color: "#fff", weight: 2, fillColor: "#e97816", fillOpacity: 1
-        }).addTo(map).bindPopup(`<strong>Tujuan</strong><br>${escapeHtml(shipment.destination || "")}`);
-        map.fitBounds(L.latLngBounds(routePoints), { padding: [36, 36], maxZoom: 10 });
+      if (points.length > 1) {
+        const routeRequestId = (renderMap.routeRequestId || 0) + 1;
+        renderMap.routeRequestId = routeRequestId;
+        getTruckRouteGeometry(points).then((geometry) => {
+          if (renderMap.routeRequestId !== routeRequestId || selectedShipmentId !== shipment.id) return;
+          routeLine = L.polyline(geometry, { color: "#3785c3", weight: 4, opacity: 0.75, dashArray: "7 7" }).addTo(map);
+          map.fitBounds(L.latLngBounds(geometry), { padding: [36, 36], maxZoom: 10 });
+        }).catch((error) => console.warn("Truck route unavailable", error));
+        const destinationNumber = (Array.isArray(shipment.stops) ? shipment.stops.length : 0) + 2;
+        destinationMarker = L.marker(destination, {
+          icon: createRoutePointIcon(destinationNumber, "tujuan")
+        }).addTo(map).bindPopup(`<strong>${destinationNumber}. Tujuan utama</strong><br>${escapeHtml(shipment.destination || "")}`);
       } else {
         map.setView(position, 11);
       }

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+  <script src="./routing.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>ARTALOG Driver — Aplikasi GPS & Operasional Supir</title>
@@ -739,6 +740,7 @@
         this.map = null;
         this.truckMarker = null;
         this.destMarker = null;
+        this.originMarker = null;
         this.stopMarkers = [];
         this.completedLine = null;
         this.remainingLine = null;
@@ -1088,6 +1090,8 @@
           if (this.completedLine) this.map.removeLayer(this.completedLine);
           if (this.remainingLine) this.map.removeLayer(this.remainingLine);
           if (this.destMarker) this.map.removeLayer(this.destMarker);
+          if (this.originMarker) this.map.removeLayer(this.originMarker);
+          this.originMarker = null;
           this.stopMarkers.forEach((marker) => this.map.removeLayer(marker));
           this.stopMarkers = [];
           this.truckMarker = null;
@@ -1123,36 +1127,40 @@
         if (this.completedLine) this.map.removeLayer(this.completedLine);
         if (this.remainingLine) this.map.removeLayer(this.remainingLine);
         if (this.destMarker) this.map.removeLayer(this.destMarker);
+        if (this.originMarker) this.map.removeLayer(this.originMarker);
+        this.originMarker = null;
         this.stopMarkers.forEach((marker) => this.map.removeLayer(marker));
         this.stopMarkers = [];
 
         if (s.waypoints && s.waypoints.length >= 2) {
-          const idx = Math.min(Math.max(s.routeIndex || 0, 0), s.waypoints.length - 1);
-          const donePts = [...s.waypoints.slice(0, idx + 1), pos];
-          const leftPts = [pos, ...s.waypoints.slice(idx + 1)];
-
-          this.completedLine = L.polyline(donePts, { color: "#2563EB", weight: 5 }).addTo(this.map);
-          this.remainingLine = L.polyline(leftPts, { color: "#0284C7", weight: 4, dashArray: "7, 7" }).addTo(this.map);
+          const routeRenderId = (this.routeRenderId || 0) + 1;
+          this.routeRenderId = routeRenderId;
+          window.getTruckRouteGeometry(s.waypoints).then((geometry) => {
+            if (this.routeRenderId !== routeRenderId || this.getActiveShipment()?.id !== s.id || !this.map) return;
+            this.remainingLine = L.polyline(geometry, { color: "#0284C7", weight: 5 }).addTo(this.map);
+          }).catch((error) => console.warn("Truck route unavailable", error));
 
           const destPos = s.waypoints[s.waypoints.length - 1];
-          const destIcon = L.divIcon({
-            className: "driver-map-marker",
-            html: `<div class="w-7 h-7 -translate-x-1/2 -translate-y-1/2 rounded-full bg-orange-600 text-white border-2 border-white shadow flex items-center justify-center"><i class="fa-solid fa-flag-checkered text-[11px]"></i></div>`,
-            iconSize: [0, 0]
-          });
-          this.destMarker = L.marker(destPos, { icon: destIcon }).addTo(this.map);
+          const routeStops = Array.isArray(s.stops) ? s.stops : [];
+          this.originMarker = L.marker(s.waypoints[0], {
+            icon: window.createRoutePointIcon(1, "muat")
+          }).addTo(this.map).bindPopup("1. Titik muat utama");
+          const destinationNumber = routeStops.length + 2;
+          this.destMarker = L.marker(destPos, {
+            icon: window.createRoutePointIcon(destinationNumber, "tujuan")
+          }).addTo(this.map).bindPopup(`${destinationNumber}. Tujuan utama`);
           (Array.isArray(s.stops) ? s.stops : []).forEach((stop, index) => {
             const latitude = Number(stop.latitude);
             const longitude = Number(stop.longitude);
             if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
             const isLoading = stop.type === "muat";
             const label = isLoading ? "Muat tambahan" : "Bongkar tambahan";
-            const marker = L.circleMarker([latitude, longitude], {
-              radius: 7, color: "#fff", weight: 2, fillColor: isLoading ? "#2563eb" : "#e97816", fillOpacity: 1
+            const marker = L.marker([latitude, longitude], {
+              icon: window.createRoutePointIcon(index + 2, isLoading ? "muat" : "bongkar")
             }).addTo(this.map);
             const popup = document.createElement("div");
             const title = document.createElement("strong");
-            title.textContent = `${index + 1}. ${label}`;
+            title.textContent = `${index + 2}. ${label}`;
             const address = document.createElement("p");
             address.textContent = stop.address || "";
             popup.append(title, address);
@@ -1379,7 +1387,7 @@
           const row = document.createElement("p");
           row.className = "text-[11px] leading-relaxed text-slate-600";
           const kind = stop.type === "muat" ? "Muat tambahan" : "Bongkar tambahan";
-          row.textContent = `${index + 1}. ${kind}: ${stop.address || "Alamat belum tersedia"}`;
+          row.textContent = `${index + 2}. ${kind}: ${stop.address || "Alamat belum tersedia"}`;
           container.appendChild(row);
         });
       }
