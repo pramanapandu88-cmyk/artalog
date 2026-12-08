@@ -239,13 +239,13 @@
                 </div>
 
                 <!-- Desktop Menu -->
-                <div class="hidden md:flex items-center space-x-4 lg:space-x-6">
+                <div class="hidden md:flex items-center space-x-2 lg:space-x-4">
                     <button onclick="navigateTo('view-home')" data-i18n="nav.home" class="nav-link text-white font-medium hover:text-brand-accent transition-colors">Home</button>
                     <button onclick="navigateTo('view-about')" data-i18n="nav.about" class="nav-link text-white font-medium hover:text-brand-accent transition-colors">About Us</button>
                     <button onclick="navigateTo('view-services')" data-i18n="nav.services" class="nav-link text-white font-medium hover:text-brand-accent transition-colors">Services</button>
                     <button onclick="navigateTo('view-partners')" data-i18n="nav.partners" class="nav-link text-white font-medium hover:text-brand-accent transition-colors">Clients &amp; Partners</button>
                     <a href="./monitoring/login.html" data-fleet-login-open data-i18n="nav.fleetMonitoring" class="nav-link text-white font-medium hover:text-brand-accent transition-colors">Fleet Monitoring</a>
-                                        <a href="http://222.165.219.187:8088/artalog/" target="_blank" rel="noopener noreferrer" class="nav-link text-white font-medium hover:text-brand-accent transition-colors">Warehouse Management</a>
+                    <a href="http://222.165.219.187:8088/artalog/" target="_blank" rel="noopener noreferrer" data-i18n="nav.warehouseManagement" class="nav-link whitespace-nowrap text-white font-medium hover:text-brand-accent transition-colors">Warehouse Management</a>
                     <button onclick="navigateTo('view-contact')" data-i18n="nav.contact" class="px-5 py-2.5 bg-brand-accent text-white font-semibold rounded-full hover:bg-sky-600 transition-all shadow-lg hover:shadow-sky-500/30 transform hover:-translate-y-0.5">Contact Us</button>
                     
                     <!-- Top-Right Language Dropdown Button with Label -->
@@ -324,7 +324,7 @@
                 <button onclick="navigateTo('view-services')" data-i18n="nav.services" class="w-full text-left block px-3 py-3 text-slate-700 font-medium hover:bg-brand-gray rounded-md mobile-link">Services</button>
                 <button onclick="navigateTo('view-partners')" data-i18n="nav.partners" class="w-full text-left block px-3 py-3 text-slate-700 font-medium hover:bg-brand-gray rounded-md mobile-link">Clients &amp; Partners</button>
                 <a href="./monitoring/login.html" data-fleet-login-open data-i18n="nav.fleetMonitoring" class="w-full text-left block px-3 py-3 text-brand-blue font-bold hover:bg-blue-50 rounded-md mobile-link">Fleet Monitoring</a>
-                                <a href="http://222.165.219.187:8088/artalog/" target="_blank" rel="noopener noreferrer" class="w-full text-left block px-3 py-3 text-brand-blue font-bold hover:bg-blue-50 rounded-md mobile-link">Warehouse Management</a>
+                <a href="http://222.165.219.187:8088/artalog/" target="_blank" rel="noopener noreferrer" data-i18n="nav.warehouseManagement" class="w-full text-left block px-3 py-3 text-brand-blue font-bold hover:bg-blue-50 rounded-md mobile-link">Warehouse Management</a>
                 <button onclick="navigateTo('view-contact')" data-i18n="nav.contact" class="w-full text-left block px-3 py-3 text-brand-accent font-bold hover:bg-sky-50 rounded-md mobile-link">Contact Us</button>
                 <div class="pt-3 mt-2 border-t border-slate-100 px-3 flex flex-wrap items-center justify-between gap-2">
                     <span class="text-xs font-semibold text-slate-500 flex items-center gap-1.5"><i class="fa-solid fa-globe text-brand-accent"></i> <span data-i18n="hero.langPrompt">Language:</span></span>
@@ -1518,6 +1518,7 @@
                 'nav.services': 'Services',
                 'nav.partners': 'Clients &amp; Partners',
                 'nav.fleetMonitoring': 'Fleet Monitoring',
+                                'nav.warehouseManagement': 'Warehouse Management',
                 'nav.contact': 'Contact Us',
                 'nav.langLabel': 'Select Language',
                 'nav.topLocations': 'Nationwide Service Coverage',
@@ -1753,6 +1754,7 @@
                 'nav.services': 'Layanan',
                 'nav.partners': 'Klien &amp; Mitra',
                 'nav.fleetMonitoring': 'Monitoring Armada',
+                                'nav.warehouseManagement': 'Manajemen Gudang',
                 'nav.contact': 'Hubungi Kami',
                 'nav.langLabel': 'Pilihan Bahasa',
                 'nav.topLocations': 'Seluruh Indonesia',
@@ -1988,6 +1990,7 @@
                 'nav.services': '事業内容',
                 'nav.partners': '主要顧客・パートナー',
                 'nav.fleetMonitoring': '車両モニタリング',
+                                'nav.warehouseManagement': '倉庫管理',
                 'nav.contact': 'お問い合わせ',
                 'nav.langLabel': '言語選択',
                 'nav.topLocations': 'インドネシア全土対応',
@@ -2223,6 +2226,7 @@
                 'nav.services': '核心服务',
                 'nav.partners': '客户与合作伙伴',
                 'nav.fleetMonitoring': '车队监控',
+                                'nav.warehouseManagement': '仓储管理',
                 'nav.contact': '联系我们',
                 'nav.langLabel': '选择语言',
                 'nav.topLocations': '覆盖印度尼西亚全国',
