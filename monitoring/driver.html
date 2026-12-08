@@ -744,6 +744,11 @@
         this.stopMarkers = [];
         this.completedLine = null;
         this.remainingLine = null;
+        this.routeRequestPending = false;
+        this.routeRenderId = 0;
+        this.lastRoutedPosition = null;
+        this.lastRoutedContext = "";
+        this.lastRouteRequestAt = 0;
 
         // e-POD State
         this.epodPhotoDataUrl = null;
@@ -1066,7 +1071,9 @@
         }
 
         const s = this.getActiveShipment();
-        const startCoords = this.hasLivePosition(s) ? [Number(s.lat), Number(s.lng)] : HUB_COORDS;
+        const startCoords = this.hasDeviceFix && this.hasLivePosition(s)
+          ? [Number(s.lat), Number(s.lng)]
+          : (Array.isArray(s?.waypoints?.[0]) ? s.waypoints[0] : HUB_COORDS);
 
         this.map = L.map("driver-leaflet-map", {
           zoomControl: false,
@@ -1085,23 +1092,8 @@
         if (!this.map) return;
         const s = this.getActiveShipment();
         if (!s) return;
-        if (!this.hasLivePosition(s)) {
-          if (this.truckMarker) this.map.removeLayer(this.truckMarker);
-          if (this.completedLine) this.map.removeLayer(this.completedLine);
-          if (this.remainingLine) this.map.removeLayer(this.remainingLine);
-          if (this.destMarker) this.map.removeLayer(this.destMarker);
-          if (this.originMarker) this.map.removeLayer(this.originMarker);
-          this.originMarker = null;
-          this.stopMarkers.forEach((marker) => this.map.removeLayer(marker));
-          this.stopMarkers = [];
-          this.truckMarker = null;
-          this.completedLine = null;
-          this.remainingLine = null;
-          this.destMarker = null;
-          return;
-        }
-
-        const pos = [Number(s.lat), Number(s.lng)];
+        const hasGpsFix = this.hasDeviceFix && this.hasLivePosition(s);
+        const pos = hasGpsFix ? [Number(s.lat), Number(s.lng)] : null;
 
         const truckHtml = `
           <div class="driver-truck-pin">
@@ -1117,32 +1109,78 @@
           iconSize: [0, 0]
         });
 
-        if (!this.truckMarker) {
-          this.truckMarker = L.marker(pos, { icon }).addTo(this.map);
-        } else {
-          this.truckMarker.setLatLng(pos);
-          this.truckMarker.setIcon(icon);
+        if (hasGpsFix) {
+          if (!this.truckMarker) {
+            this.truckMarker = L.marker(pos, { icon }).addTo(this.map);
+          } else {
+            this.truckMarker.setLatLng(pos);
+            this.truckMarker.setIcon(icon);
+          }
+        } else if (this.truckMarker) {
+          this.map.removeLayer(this.truckMarker);
+          this.truckMarker = null;
         }
 
         if (this.completedLine) this.map.removeLayer(this.completedLine);
-        if (this.remainingLine) this.map.removeLayer(this.remainingLine);
         if (this.destMarker) this.map.removeLayer(this.destMarker);
         if (this.originMarker) this.map.removeLayer(this.originMarker);
         this.originMarker = null;
         this.stopMarkers.forEach((marker) => this.map.removeLayer(marker));
         this.stopMarkers = [];
 
-        if (s.waypoints && s.waypoints.length >= 2) {
-          const routeRenderId = (this.routeRenderId || 0) + 1;
-          this.routeRenderId = routeRenderId;
-          window.getTruckRouteGeometry(s.waypoints).then((geometry) => {
-            if (this.routeRenderId !== routeRenderId || this.getActiveShipment()?.id !== s.id || !this.map) return;
-            this.remainingLine = L.polyline(geometry, { color: "#0284C7", weight: 5 }).addTo(this.map);
-          }).catch((error) => console.warn("Truck route unavailable", error));
+        const waypoints = Array.isArray(s.waypoints) ? s.waypoints : [];
+        const lastWaypointIndex = waypoints.length - 1;
+        const routeIndex = Math.min(Math.max(Number(s.routeIndex) || 0, 0), Math.max(lastWaypointIndex, 0));
+        const routePoints = hasGpsFix
+          ? [pos, ...waypoints.slice(routeIndex + 1)]
+          : waypoints.slice(routeIndex);
 
-          const destPos = s.waypoints[s.waypoints.length - 1];
+        if (routePoints.length >= 2) {
+          const routeContext = `${s.id}|${hasGpsFix}|${routeIndex}|${waypoints.map((point) => point.join(",")).join(";")}`;
+          let movedMeters = 0;
+          if (hasGpsFix && this.lastRoutedPosition) {
+            const latitudeDelta = (pos[0] - this.lastRoutedPosition[0]) * 111320;
+            const longitudeDelta = (pos[1] - this.lastRoutedPosition[1]) * 111320
+              * Math.cos((pos[0] * Math.PI) / 180);
+            movedMeters = Math.hypot(latitudeDelta, longitudeDelta);
+          }
+          const contextChanged = routeContext !== this.lastRoutedContext;
+          const retryDue = Date.now() - this.lastRouteRequestAt >= 30000;
+          const shouldRefreshRoute = contextChanged || movedMeters >= 150
+            || (retryDue && (hasGpsFix || !this.remainingLine));
+
+          if (shouldRefreshRoute && (!this.routeRequestPending || contextChanged)) {
+            if (contextChanged && this.remainingLine) {
+              this.map.removeLayer(this.remainingLine);
+              this.remainingLine = null;
+            }
+            const routeRenderId = ++this.routeRenderId;
+            this.routeRequestPending = true;
+            this.lastRoutedContext = routeContext;
+            this.lastRoutedPosition = hasGpsFix ? pos : null;
+            this.lastRouteRequestAt = Date.now();
+            window.getTruckRouteGeometry(routePoints).then((geometry) => {
+              if (this.routeRenderId !== routeRenderId || this.getActiveShipment()?.id !== s.id || !this.map) return;
+              if (this.remainingLine) this.map.removeLayer(this.remainingLine);
+              this.remainingLine = L.polyline(geometry, { color: "#0284C7", weight: 5 }).addTo(this.map);
+              if (recenter && !hasGpsFix) {
+                this.map.fitBounds(L.latLngBounds(geometry), { padding: [36, 36], maxZoom: 12 });
+              }
+            }).catch((error) => console.warn("Truck route unavailable", error)).finally(() => {
+              if (this.routeRenderId === routeRenderId) this.routeRequestPending = false;
+            });
+          }
+        } else {
+          if (this.remainingLine) this.map.removeLayer(this.remainingLine);
+          this.remainingLine = null;
+          if (this.routeRequestPending) {
+            this.routeRenderId += 1;
+            this.routeRequestPending = false;
+          }
+
+          const destPos = waypoints[waypoints.length - 1];
           const routeStops = Array.isArray(s.stops) ? s.stops : [];
-          this.originMarker = L.marker(s.waypoints[0], {
+          this.originMarker = L.marker(waypoints[0], {
             icon: window.createRoutePointIcon(1, "muat")
           }).addTo(this.map).bindPopup("1. Titik muat utama");
           const destinationNumber = routeStops.length + 2;
@@ -1169,15 +1207,20 @@
           });
         }
 
-        if (recenter) {
+        if (recenter && hasGpsFix) {
           this.map.setView(pos, 10);
+        } else if (recenter && routePoints.length < 2) {
+          this.map.setView(waypoints[routeIndex] || HUB_COORDS, 10);
         }
       }
 
       recenterMap() {
         const s = this.getActiveShipment();
-        if (this.map && this.hasLivePosition(s)) {
+        if (this.map && this.hasDeviceFix && this.hasLivePosition(s)) {
           this.map.flyTo([s.lat, s.lng], 11, { duration: 0.7 });
+        } else if (this.map && Array.isArray(s?.waypoints) && s.waypoints.length) {
+          const routeIndex = Math.min(Math.max(Number(s.routeIndex) || 0, 0), s.waypoints.length - 1);
+          this.map.flyTo(s.waypoints[routeIndex], 11, { duration: 0.7 });
         }
       }
 
@@ -1217,10 +1260,18 @@
         pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${isActive ? "bg-emerald-400 animate-ping" : "bg-amber-400"}"></span><span>${label}</span>`;
       }
 
-      startDeviceGps() {
-        if (this.watchId !== null) return;
+      async startDeviceGps() {
+        if (this.watchId !== null || this.gpsPermissionCheckPending) return;
         if (!this.getActiveShipment()) {
           this.showToast("Pilih pengiriman aktif sebelum mengaktifkan GPS.", "warning");
+          return;
+        }
+        this.hasDeviceFix = false;
+        this.updateMapVisuals(true);
+        if (!window.isSecureContext) {
+          document.getElementById("gps-mode-title").textContent = "GPS perlu koneksi aman";
+          this.setGpsBadge("KONTEKS TIDAK AMAN", false);
+          this.showToast("Browser hanya mengizinkan GPS melalui HTTPS atau localhost. Buka aplikasi dari alamat HTTPS.", "warning");
           return;
         }
         if (!("geolocation" in navigator)) {
@@ -1230,7 +1281,23 @@
           return;
         }
 
-        this.hasDeviceFix = false;
+        this.gpsPermissionCheckPending = true;
+        try {
+          if (navigator.permissions && typeof navigator.permissions.query === "function") {
+            const permission = await navigator.permissions.query({ name: "geolocation" });
+            if (permission.state === "denied") {
+              document.getElementById("gps-mode-title").textContent = "Izin lokasi ditolak";
+              this.setGpsBadge("IZIN LOKASI DITOLAK", false);
+              this.showToast("Izin lokasi browser ditolak. Ubah izin Lokasi untuk situs ini di pengaturan browser, lalu coba lagi.", "warning");
+              return;
+            }
+          }
+        } catch (error) {
+          console.warn("Could not check the location permission:", error);
+        } finally {
+          this.gpsPermissionCheckPending = false;
+        }
+
         this.showToast("Meminta izin lokasi satelit GPS HP...", "info");
         this.watchId = navigator.geolocation.watchPosition(
           async (pos) => {
@@ -1252,11 +1319,19 @@
           (err) => {
             console.warn("Geolocation error:", err);
             this.stopDeviceGps();
-            document.getElementById("gps-mode-title").textContent = "GPS belum tersedia";
+            const errorMessages = {
+              1: "Izin lokasi ditolak browser. Izinkan akses Lokasi untuk situs ini di pengaturan browser, lalu coba lagi.",
+              2: "Perangkat belum dapat menentukan lokasi. Nyalakan Layanan Lokasi/GPS dan periksa sinyal perangkat.",
+              3: "GPS belum mendapat posisi setelah 30 detik. Coba di area terbuka; rute terencana tetap tersedia."
+            };
+            const message = errorMessages[err.code] || "Lokasi tidak dapat diakses. Periksa izin lokasi dan layanan GPS perangkat.";
+            document.getElementById("gps-mode-title").textContent = err.code === 1
+              ? "Izin lokasi ditolak"
+              : err.code === 3 ? "GPS belum mendapat posisi" : "GPS belum tersedia";
             this.setGpsBadge("GPS TIDAK TERSEDIA", false);
-            this.showToast("Lokasi tidak dapat diakses. Periksa izin lokasi dan pastikan aplikasi dibuka melalui HTTPS.", "warning");
+            this.showToast(message, "warning");
           },
-          { enableHighAccuracy: true, maximumAge: 3000, timeout: 10000 }
+          { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 }
         );
         this.setGpsButtonState(true);
       }
@@ -1428,14 +1503,38 @@
           };
         }
         if (s.status === "Dalam Perjalanan") {
+          const waypoints = Array.isArray(s.waypoints) ? s.waypoints : [];
+          const lastWaypointIndex = waypoints.length - 1;
+          const currentWaypointIndex = Math.min(
+            Math.max(Number(s.routeIndex) || 0, 0),
+            Math.max(lastWaypointIndex, 0)
+          );
+          const nextWaypointIndex = currentWaypointIndex + 1;
+          if (lastWaypointIndex > 1 && nextWaypointIndex < lastWaypointIndex) {
+            const stop = Array.isArray(s.stops) ? s.stops[nextWaypointIndex - 1] : null;
+            const isLoading = stop?.type === "muat";
+            const action = isLoading ? "muat" : "bongkar";
+            const routeNumber = nextWaypointIndex + 1;
+            const pointDescription = stop?.address || `titik ${routeNumber}`;
+            return {
+              step: 3,
+              label: `Konfirmasi ${action} di titik ${routeNumber}`,
+              icon: "fa-location-dot",
+              btnClass: "from-orange-500 to-orange-600 shadow-orange-500/25",
+              nextStatus: "Dalam Perjalanan",
+              routeIndex: nextWaypointIndex,
+              logTitle: `Konfirmasi ${action} di titik ${routeNumber}`,
+              logDesc: `${isLoading ? "Pemuatan" : "Pembongkaran"} tambahan di ${pointDescription}`
+            };
+          }
           return {
             step: 3,
-            label: "Tiba di Lokasi Tujuan",
+            label: lastWaypointIndex > 1 ? `Tiba di tujuan utama (titik ${lastWaypointIndex + 1})` : "Tiba di Lokasi Tujuan",
             icon: "fa-location-dot",
             btnClass: "from-orange-500 to-orange-600 shadow-orange-500/25",
             nextStatus: "Proses Bongkar",
-            logTitle: "Tiba di Lokasi Tujuan",
-            logDesc: `Armada tiba di ${s.destination}`
+            logTitle: lastWaypointIndex > 1 ? `Tiba di tujuan utama (titik ${lastWaypointIndex + 1})` : "Tiba di Lokasi Tujuan",
+            logDesc: `Armada tiba di tujuan utama: ${s.destination}`
           };
         }
         // Standby Pool
@@ -1474,6 +1573,7 @@
       }
 
       async triggerNextCheckpoint() {
+        if (this.checkpointPending) return;
         const s = this.getActiveShipment();
         if (!s) return;
 
@@ -1483,29 +1583,56 @@
           return;
         }
 
-        const nowTime = new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" }).replace(".", ":") + " WIB";
+        const previous = {
+          status: s.status,
+          routeIndex: s.routeIndex,
+          speed: s.speed,
+          engineStatus: s.engineStatus,
+          timelineLength: Array.isArray(s.timeline) ? s.timeline.length : 0
+        };
+        const button = document.getElementById("btn-primary-checkpoint");
+        this.checkpointPending = true;
+        if (button) button.disabled = true;
 
-        s.status = stage.nextStatus;
-        if (stage.nextStatus === "Dalam Perjalanan") {
-          s.engineStatus = "ON • Normal";
-        } else if (stage.nextStatus === "Proses Bongkar") {
-          s.speed = 0;
-          s.engineStatus = "IDLE • Bongkar di Lokasi";
+        try {
+          const nowTime = new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" }).replace(".", ":") + " WIB";
+
+          s.status = stage.nextStatus;
+          if (Number.isInteger(stage.routeIndex)) s.routeIndex = stage.routeIndex;
+          if (stage.nextStatus === "Dalam Perjalanan") {
+            s.engineStatus = "ON • Normal";
+          } else if (stage.nextStatus === "Proses Bongkar") {
+            s.speed = 0;
+            s.engineStatus = "IDLE • Bongkar di Lokasi";
+          }
+
+          const locationNote = this.hasLivePosition(s)
+            ? `GPS: ${Number(s.lat).toFixed(4)}, ${Number(s.lng).toFixed(4)}`
+            : "Lokasi GPS belum tersedia";
+          s.timeline.push({
+            time: nowTime,
+            title: stage.logTitle,
+            desc: `${stage.logDesc} (${locationNote})`,
+            done: true
+          });
+
+          const saved = await this.pushShipmentToFirestore(s);
+          if (!saved) {
+            s.status = previous.status;
+            s.routeIndex = previous.routeIndex;
+            s.speed = previous.speed;
+            s.engineStatus = previous.engineStatus;
+            s.timeline.length = previous.timelineLength;
+            this.renderActiveWorkspace();
+            return;
+          }
+
+          this.renderActiveWorkspace();
+          this.showToast(`Checkpoint "${stage.logTitle}" terkirim ke Admin!`, "success");
+        } finally {
+          this.checkpointPending = false;
+          if (button) button.disabled = false;
         }
-
-        const locationNote = this.hasLivePosition(s)
-          ? `GPS: ${Number(s.lat).toFixed(4)}, ${Number(s.lng).toFixed(4)}`
-          : "Lokasi GPS belum tersedia";
-        s.timeline.push({
-          time: nowTime,
-          title: stage.logTitle,
-          desc: `${stage.logDesc} (${locationNote})`,
-          done: true
-        });
-
-        await this.pushShipmentToFirestore(s);
-        this.renderActiveWorkspace();
-        this.showToast(`Checkpoint "${stage.logTitle}" terkirim ke Admin!`, "success");
       }
 
       renderTimeline(s) {
