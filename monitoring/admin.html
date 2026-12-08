@@ -170,6 +170,101 @@
       box-shadow: 0 12px 35px rgba(15, 23, 42, .16);
       font-family: Arial, sans-serif;
     }
+    .document-a4-page[data-layout="letter-quotation"] {
+      padding: 12.7mm;
+      font-family: Arial, sans-serif;
+    }
+    .document-a4-page[data-layout="letter-quotation"] .document-a4-title {
+      margin: 4mm 0 2mm;
+      font-size: 10pt;
+      text-align: left;
+    }
+    .document-a4-page[data-layout="letter-quotation"] .document-a4-company-name { font-size: 14pt; }
+    .document-a4-page[data-layout="letter-quotation"] .document-a4-company-contact { font-size: 8pt; }
+    .document-a4-page[data-layout="shipment-quotation"] {
+      padding: 13.3mm 8.82mm;
+      font-family: Arial, sans-serif;
+    }
+    .document-a4-page[data-layout="shipment-quotation"] .document-a4-title {
+      margin: 1mm 0 2mm;
+      font-size: 18pt;
+      text-align: center;
+    }
+    .document-a4-page[data-layout="invoice"] {
+      padding: 33.9mm 27.5mm 4.94mm 20mm;
+      font-family: Arial, sans-serif;
+    }
+    .document-a4-page[data-layout="invoice"] .document-a4-title {
+      margin: 5mm 0 2mm;
+      font-size: 14pt;
+      text-align: center;
+    }
+    .document-a4-page[data-layout="agreement"] {
+      padding: 21.6mm 24.15mm;
+      font-family: Calibri, Arial, sans-serif;
+      font-size: 10.5pt;
+    }
+    .document-a4-page[data-layout="agreement"] .document-a4-title {
+      margin: 0 0 3mm;
+      font-family: Calibri, Arial, sans-serif;
+      font-size: 14pt;
+      text-align: center;
+    }
+    .document-a4-page[data-layout="operational"] {
+      padding: 15mm;
+      font-family: Arial, sans-serif;
+    }
+    .document-a4-table-wrap {
+      margin: 5mm 0;
+      font-family: inherit;
+    }
+    .document-a4-table-title {
+      margin: 0;
+      padding: 2mm;
+      color: #0f4c81;
+      font-size: 11pt;
+      font-weight: 700;
+      text-align: center;
+      text-transform: uppercase;
+    }
+    .document-a4-data-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      color: #111827;
+      font-size: 8pt;
+    }
+    .document-a4-data-table th {
+      padding: 2mm 1.5mm;
+      border: .3mm solid #0f4c81;
+      background: #0f4c81;
+      color: #fff;
+      font-size: 7.5pt;
+      font-weight: 700;
+      text-align: center;
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
+    }
+    .document-a4-data-table td {
+      min-height: 7mm;
+      padding: 2mm 1.5mm;
+      border: .25mm solid #94a3b8;
+      font-size: 8pt;
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+      vertical-align: top;
+    }
+    .document-a4-page[data-layout="operational"] .document-a4-data-table th {
+      background: #e2e8f0;
+      color: #0f172a;
+      border-color: #64748b;
+    }
+    .document-a4-page[data-layout="letter-quotation"] .document-a4-footer,
+    .document-a4-page[data-layout="shipment-quotation"] .document-a4-footer,
+    .document-a4-page[data-layout="invoice"] .document-a4-footer,
+    .document-a4-page[data-layout="agreement"] .document-a4-footer {
+      display: none;
+    }
     .document-a4-header {
       display: flex;
       align-items: flex-start;
@@ -423,6 +518,29 @@
         box-shadow: none !important;
         border: none !important;
       }
+      body.printing-document-generator #generated-document-page[data-layout="letter-quotation"] {
+        padding: 12.7mm !important;
+        font-family: Arial, sans-serif !important;
+      }
+      body.printing-document-generator #generated-document-page[data-layout="shipment-quotation"] {
+        padding: 13.3mm 8.82mm !important;
+        font-family: Arial, sans-serif !important;
+      }
+      body.printing-document-generator #generated-document-page[data-layout="invoice"] {
+        padding: 33.9mm 27.5mm 4.94mm 20mm !important;
+        font-family: Arial, sans-serif !important;
+      }
+      body.printing-document-generator #generated-document-page[data-layout="agreement"] {
+        position: static !important;
+        height: auto !important;
+        min-height: 297mm !important;
+        padding: 21.6mm 24.15mm !important;
+        overflow: visible !important;
+        font-family: Calibri, Arial, sans-serif !important;
+        font-size: 10.5pt !important;
+      }
+      body.printing-document-generator #generated-document-page[data-layout="agreement"] .document-a4-footer { display: none !important; }
+      body.printing-document-generator .document-preview-viewport { overflow: visible !important; padding: 0 !important; }
       body.printing-document-generator .document-a4-header {
         margin: 0 0 5mm !important;
         padding: 0 0 3mm !important;
@@ -1868,6 +1986,8 @@
             <option value="invoice">Invoice / Tagihan</option>
             <option value="bast">Berita Acara Serah Terima (BAST)</option>
             <option value="tanda-terima">Tanda Terima Barang</option>
+            <optgroup label="Dokumen Komersial ARTALOG" data-document-template-group="commercial"></optgroup>
+            <optgroup label="Form Operasional ARTALOG" data-document-template-group="operational"></optgroup>
           </select>
 
           <label for="document-number" class="mb-1.5 block text-xs font-extrabold text-slate-700">Nomor dokumen</label>
@@ -1924,6 +2044,7 @@
               <h1 id="document-preview-title" class="document-a4-title"></h1>
               <p id="document-preview-number" class="document-a4-number"></p>
               <dl id="document-preview-fields" class="document-a4-fields"></dl>
+              <div id="document-preview-table" class="document-a4-table-wrap"></div>
               <div class="document-a4-notes">
                 <strong>Catatan / Syarat</strong>
                 <p id="document-preview-notes"></p>
@@ -1991,7 +2112,240 @@
       surabaya: { label: "Kawasan Industri Rungkut SIER, Surabaya", coords: [-7.3268, 112.7618] }
     };
 
-    const DOCUMENT_TEMPLATES = {
+    const DOCUMENT_TEMPLATES = {};
+    const DOCUMENT_LAYOUTS = {
+      "quotation-umum": "letter-quotation",
+      "quotation-gudang": "letter-quotation",
+      "quotation-pengiriman": "shipment-quotation",
+      "quotation-handling": "letter-quotation",
+      "daftar-harga-gudang": "letter-quotation",
+      "invoice-gudang": "invoice",
+      "mou-logistik": "agreement",
+      "sewa-gudang": "agreement",
+      "checklist-muat-bongkar": "operational",
+      "inventori-gudang": "operational"
+    };
+    const DOCUMENT_TABLES = {
+      "quotation-gudang": { key: "serviceRows", title: "WAREHOUSE RENTAL & HANDLING PRICE LIST", columns: ["Services", "Rate IDR", "Unit", "Keterangan"] },
+      "quotation-pengiriman": { key: "serviceRows", title: "RINCIAN LAYANAN PENGIRIMAN", columns: ["Service Code", "Description of Services", "Unit Quantity", "Unit Type", "Price (IDR)", "Amount (IDR)"] },
+      "quotation-handling": { key: "serviceRows", title: "HANDLING & TRUCKING SERVICE RATES", columns: ["Services", "Rate (IDR)", "Unit"] },
+      "daftar-harga-gudang": { key: "serviceRows", title: "DAFTAR HARGA LAYANAN", columns: ["Produk / Layanan", "Harga (Rp)", "Satuan", "Keterangan"] },
+      "invoice-gudang": { key: "serviceRows", title: "RINCIAN TAGIHAN", columns: ["Deskripsi", "Jumlah", "Satuan", "Nilai (Rp)"] },
+      "checklist-muat-bongkar": { key: "checklistRows", title: "RINCIAN AKTUAL BARANG", columns: ["No. Dokumen", "Tipe", "Tanggal", "Nomor", "Qty", "I", "II", "III", "IV", "V", "Rincian Aktual", "Total", "Sisa"] },
+      "inventori-gudang": { key: "inventoryRows", title: "DAFTAR INVENTORI", columns: ["No", "Kode Barang", "Deskripsi", "Masuk", "Keluar", "Saldo", "Volume (m³)", "Kondisi"] }
+    };
+    const addDocumentTemplate = (key, optionLabel, label, prefix, group, fields) => {
+      DOCUMENT_TEMPLATES[key] = {
+        label,
+        prefix,
+        layout: DOCUMENT_LAYOUTS[key] || (group === "operational" ? "operational" : "standard"),
+        table: DOCUMENT_TABLES[key] || null,
+        fields: fields.map(([fieldKey, fieldLabel, type, notes, hint]) => ({
+          key: fieldKey,
+          label: fieldLabel,
+          ...(type ? { type } : {}),
+          ...(notes ? { notes: true } : {}),
+          ...(hint ? { hint } : {})
+        }))
+      };
+      const optionGroup = document.querySelector(`[data-document-template-group="${group}"]`);
+      optionGroup.appendChild(new Option(optionLabel, key));
+    };
+
+    addDocumentTemplate("quotation-umum", "Template Penawaran Harga", "PENAWARAN HARGA", "QTN", "commercial", [
+      ["issuedDate", "Tanggal penawaran", "date", false], ["validUntil", "Berlaku sampai", "date", false],
+      ["customer", "Ditujukan kepada"], ["customerAddress", "Alamat pelanggan", "textarea"],
+      ["service", "Jenis layanan", "textarea"], ["quantity", "Jumlah / satuan"], ["rate", "Harga satuan"],
+      ["total", "Total penawaran"], ["paymentTerms", "Syarat pembayaran", "textarea"], ["notes", "Catatan", "textarea", true]
+    ]);
+    addDocumentTemplate("quotation-gudang", "Penawaran Sewa Gudang & Handling", "PENAWARAN SEWA GUDANG & HANDLING", "QWH", "commercial", [
+      ["issuedDate", "Tanggal penawaran", "date", false], ["customer", "Pelanggan"], ["warehouseLocation", "Lokasi gudang", "textarea"],
+      ["warehouseType", "Jenis gudang"], ["area", "Luas / kapasitas"], ["rentalPeriod", "Periode sewa"],
+      ["serviceRows", "Rincian tarif (Layanan | Tarif | Satuan | Keterangan)", "textarea", false, "Satu layanan per baris, pisahkan kolom dengan tanda |."],
+      ["tax", "Pajak / biaya lain"], ["terms", "Syarat penawaran", "textarea", true]
+    ]);
+    addDocumentTemplate("quotation-pengiriman", "Penawaran Jasa Pengiriman", "PENAWARAN JASA PENGIRIMAN", "QSP", "commercial", [
+      ["issuedDate", "Tanggal penawaran", "date", false], ["customer", "Pelanggan"], ["customerAddress", "Alamat pelanggan", "textarea"],
+      ["pickupLocations", "Lokasi penjemputan", "textarea"], ["destination", "Alamat tujuan", "textarea"],
+      ["dispatchMethod", "Moda pengiriman"], ["cargo", "Jenis barang", "textarea"], ["quantity", "Jumlah koli"],
+      ["weightVolume", "Berat / volume"],
+      ["serviceRows", "Rincian layanan (Kode | Deskripsi | Qty | Satuan | Harga | Jumlah)", "textarea", false, "Satu layanan per baris, pisahkan kolom dengan tanda |."],
+      ["total", "Total penawaran"], ["terms", "Syarat & catatan", "textarea", true]
+    ]);
+    addDocumentTemplate("quotation-handling", "Penawaran Handling & Trucking", "PENAWARAN HANDLING & TRUCKING", "QHT", "commercial", [
+      ["issuedDate", "Tanggal penawaran", "date", false], ["customer", "Pelanggan"], ["serviceLocation", "Lokasi layanan", "textarea"],
+      ["truckingRoute", "Rute trucking", "textarea"], ["vehicleType", "Jenis armada"],
+      ["serviceRows", "Rincian tarif (Layanan | Tarif | Satuan)", "textarea", false, "Satu layanan per baris, pisahkan kolom dengan tanda |."],
+      ["total", "Total penawaran"], ["terms", "Syarat & catatan", "textarea", true]
+    ]);
+    addDocumentTemplate("daftar-harga-gudang", "Daftar Harga Gudang & Handling", "DAFTAR HARGA GUDANG & HANDLING", "DHT", "commercial", [
+      ["issuedDate", "Tanggal berlaku", "date", false], ["warehouseLocation", "Lokasi layanan"], ["warehouseType", "Jenis gudang"],
+      ["serviceRows", "Daftar harga (Produk | Harga | Satuan | Keterangan)", "textarea", false, "Satu produk/layanan per baris, pisahkan kolom dengan tanda |."],
+      ["minimumRental", "Minimum sewa / volume"],
+      ["tax", "Pajak dan biaya tambahan"], ["notes", "Keterangan", "textarea", true]
+    ]);
+    addDocumentTemplate("invoice-gudang", "Invoice Sewa Gudang", "INVOICE SEWA GUDANG & LAYANAN", "IVW", "commercial", [
+      ["issuedDate", "Tanggal invoice", "date", false], ["dueDate", "Jatuh tempo", "date", false],
+      ["billTo", "Ditagihkan kepada"], ["poNumber", "Nomor PO"], ["warehouseLocation", "Lokasi gudang", "textarea"],
+      ["rentalPeriod", "Periode sewa"], ["area", "Luas terpakai"],
+      ["serviceRows", "Rincian tagihan (Deskripsi | Jumlah | Satuan | Nilai)", "textarea", false, "Satu baris per rincian, pisahkan kolom dengan tanda |."],
+      ["amount", "Jumlah tagihan"], ["tax", "Pajak"], ["payment", "Informasi pembayaran", "textarea"], ["notes", "Catatan", "textarea", true]
+    ]);
+    addDocumentTemplate("mou-logistik", "MOU Kerja Sama Logistik", "PERJANJIAN KERJA SAMA LOGISTIK", "PKS", "commercial", [
+      ["agreementDate", "Tanggal perjanjian", "date", false], ["agreementLocation", "Tempat perjanjian"],
+      ["clientParty", "Pihak klien"], ["clientAddress", "Alamat pihak klien", "textarea"],
+      ["serviceScope", "Ruang lingkup layanan", "textarea"], ["coverage", "Lokasi / cakupan layanan", "textarea"],
+      ["term", "Jangka waktu"], ["rates", "Tarif dan pembayaran", "textarea"],
+      ["responsibilities", "Hak dan kewajiban", "textarea"], ["termination", "Pengakhiran / penyelesaian sengketa", "textarea", true]
+    ]);
+    addDocumentTemplate("sewa-gudang", "Perjanjian Sewa Gudang", "PERJANJIAN SEWA GUDANG", "PSG", "commercial", [
+      ["agreementDate", "Tanggal perjanjian", "date", false], ["tenant", "Penyewa"], ["tenantAddress", "Alamat penyewa", "textarea"],
+      ["warehouseLocation", "Lokasi dan deskripsi gudang", "textarea"], ["area", "Luas gudang"],
+      ["rentalPeriod", "Masa sewa"], ["rentalFee", "Nilai sewa"], ["deposit", "Deposit / jaminan"],
+      ["utilities", "Utilitas dan biaya terkait", "textarea"], ["obligations", "Ketentuan dan kewajiban para pihak", "textarea", true]
+    ]);
+    addDocumentTemplate("checklist-muat-bongkar", "Checklist Muat / Bongkar", "CHECKLIST MUAT / BONGKAR", "CLB", "commercial", [
+      ["issuedDate", "Tanggal", "date", false], ["branch", "Cabang / lokasi"], ["activity", "Jenis kegiatan", "Muat atau bongkar"],
+      ["transporter", "Transporter / jenis truk"], ["vehicle", "Nomor polisi / nama sopir"],
+      ["containerSeal", "Nomor kontainer / segel"], ["startTime", "Jam mulai"], ["endTime", "Jam selesai"],
+      ["documentRefs", "Referensi dokumen", "textarea"],
+      ["checklistRows", "Rincian aktual (No Dok | Tipe | Tanggal | Nomor | Qty | I | II | III | IV | V | Rincian | Total | Sisa)", "textarea", false, "Satu barang per baris, pisahkan kolom dengan tanda |."],
+      ["checker", "Checker / pemeriksa"], ["notes", "Keterangan dan paraf", "textarea", true]
+    ]);
+    addDocumentTemplate("inventori-gudang", "Lampiran Inventori Gudang", "DAFTAR INVENTORI GUDANG", "INV-GDG", "commercial", [
+      ["period", "Periode inventori"], ["warehouseLocation", "Lokasi gudang"], ["customer", "Pemilik barang"],
+      ["documentRef", "Nomor dokumen / transaksi"],
+      ["inventoryRows", "Rincian inventori (Kode | Deskripsi | Masuk | Keluar | Saldo | Volume | Kondisi)", "textarea", false, "Satu barang per baris, pisahkan kolom dengan tanda |."],
+      ["checkedBy", "Diperiksa oleh", "", true]
+    ]);
+
+    addDocumentTemplate("fm-cr-01", "FM-CR-01 · Surat Permohonan", "SURAT PERMOHONAN", "FM-CR-01", "operational", [
+      ["issuedDate", "Tanggal permohonan", "date", false], ["documentNo", "Nomor formulir"], ["division", "Cabang / divisi"],
+      ["requester", "Nama pemohon"], ["subject", "Perihal"], ["request", "Uraian permohonan", "textarea"],
+      ["neededBy", "Tanggal diperlukan", "date"], ["approval", "Persetujuan", "textarea"], ["notes", "Catatan", "textarea", true]
+    ]);
+    addDocumentTemplate("fm-cr-03", "FM-CR-03 · Seleksi Supplier / Vendor", "SELEKSI SUPPLIER / VENDOR", "FM-CR-03", "operational", [
+      ["issuedDate", "Tanggal seleksi", "date", false], ["supplier", "Nama supplier"], ["address", "Alamat", "textarea"],
+      ["contactPerson", "Contact person"], ["phone", "Telepon"], ["faxEmail", "Fax / email / web"],
+      ["mainSupply", "Produk / layanan utama", "textarea"], ["criteria", "Hasil evaluasi dan kriteria", "textarea"], ["decision", "Keputusan / status", "textarea", true]
+    ]);
+    addDocumentTemplate("fm-cr-04", "FM-CR-04 · Permohonan Perbaikan Kendaraan", "PERMOHONAN PERBAIKAN KENDARAAN", "FM-CR-04", "operational", [
+      ["issuedDate", "Tanggal permohonan", "date", false], ["branch", "Cabang"], ["plate", "Nomor polisi"],
+      ["vehicleType", "Jenis kendaraan"], ["vehicleYear", "Tahun kendaraan"], ["driver", "Pengemudi"],
+      ["problem", "Keluhan / kerusakan", "textarea"], ["repairAction", "Tindakan perbaikan", "textarea"],
+      ["estimatedCost", "Estimasi biaya"], ["approval", "Persetujuan / catatan", "textarea", true]
+    ]);
+    addDocumentTemplate("fm-cr-05", "FM-CR-05 · Perbaikan Sarana & Prasarana", "PERMOHONAN PERBAIKAN SARANA & PRASARANA", "FM-CR-05", "operational", [
+      ["issuedDate", "Tanggal permohonan", "date", false], ["branch", "Cabang"], ["assetNo", "Nomor aset"],
+      ["itemType", "Jenis barang / fasilitas"], ["location", "Lokasi"], ["damage", "Kerusakan", "textarea"],
+      ["repairRequest", "Permohonan perbaikan", "textarea"], ["urgency", "Prioritas"], ["estimatedCost", "Estimasi biaya"],
+      ["approval", "Persetujuan / catatan", "textarea", true]
+    ]);
+    addDocumentTemplate("fm-cr-06", "FM-CR-06 · Rekap Biaya Maintenance Kendaraan", "KARTU KONTROL & REKAP BIAYA MAINTENANCE KENDARAAN", "FM-CR-06", "operational", [
+      ["period", "Periode"], ["plate", "Nomor polisi"], ["vehicleType", "Jenis kendaraan"], ["branch", "Cabang"],
+      ["serviceDate", "Tanggal perawatan", "date"], ["maintenanceWork", "Jenis pekerjaan / suku cadang", "textarea"],
+      ["workshop", "Bengkel / vendor"], ["cost", "Biaya"], ["odometer", "Kilometer kendaraan"], ["notes", "Keterangan", "textarea", true]
+    ]);
+    addDocumentTemplate("fm-cr-07", "FM-CR-07 · Request for Authorization", "REQUEST FOR AUTHORIZATION", "FM-CR-07", "operational", [
+      ["issuedDate", "Tanggal pengajuan", "date", false], ["division", "Divisi"], ["requester", "Pemohon"],
+      ["authorizationType", "Jenis persetujuan"], ["amount", "Nilai pengajuan"], ["purpose", "Tujuan / uraian", "textarea"],
+      ["justification", "Alasan pengajuan", "textarea"], ["supportingDocs", "Dokumen pendukung"], ["approvedBy", "Pemberi persetujuan"], ["notes", "Catatan", "textarea", true]
+    ]);
+    addDocumentTemplate("fm-cr-08", "FM-CR-08 · Penyelesaian Biaya Dinas", "PENYELESAIAN BIAYA DINAS", "FM-CR-08", "operational", [
+      ["issuedDate", "Tanggal laporan", "date", false], ["employee", "Nama pelaksana"], ["position", "Jabatan / divisi"],
+      ["tripPurpose", "Tujuan perjalanan dinas", "textarea"], ["destination", "Rute / tujuan"], ["tripPeriod", "Tanggal perjalanan"],
+      ["transport", "Transportasi"], ["expenseBreakdown", "Rincian biaya (BBM, tol, makan, dll.)", "textarea"],
+      ["advance", "Uang muka"], ["settlement", "Total pengeluaran / selisih"], ["approval", "Persetujuan / catatan", "textarea", true]
+    ]);
+    addDocumentTemplate("fm-cr-10", "FM-CR-10 · Peminjaman Kendaraan", "PERMOHONAN PEMINJAMAN KENDARAAN", "FM-CR-10", "operational", [
+      ["issuedDate", "Tanggal permohonan", "date", false], ["requester", "Nama pemohon"], ["division", "Bagian / divisi"],
+      ["plate", "Nomor polisi (jika ditentukan)"], ["purpose", "Keperluan", "textarea"], ["usageStart", "Tanggal mulai", "date"],
+      ["usageEnd", "Tanggal selesai", "date"], ["destination", "Tujuan perjalanan", "textarea"], ["approvedBy", "Persetujuan"], ["notes", "Catatan", "textarea", true]
+    ]);
+    addDocumentTemplate("fm-cr-11", "FM-CR-11 · Daftar Supplier Disetujui", "DAFTAR SUPPLIER / VENDOR YANG DISETUJUI", "FM-CR-11", "operational", [
+      ["evaluationPeriod", "Periode penilaian"], ["approvedDate", "Tanggal ditetapkan", "date"],
+      ["supplierList", "Nama, produk, alamat, kontak, referensi, dan status supplier", "textarea"],
+      ["statusLegend", "Keterangan status (U / C / E)"], ["preparedBy", "Disiapkan oleh"], ["approvedBy", "Disetujui oleh"], ["notes", "Keterangan", "textarea", true]
+    ]);
+    addDocumentTemplate("fm-cr-12", "FM-CR-12 · Evaluasi Kinerja Supplier", "EVALUASI / LAPORAN KINERJA SUPPLIER / VENDOR", "FM-CR-12", "operational", [
+      ["supplier", "Nama supplier"], ["service", "Barang / jasa"], ["period", "Periode penilaian"],
+      ["evaluationDate", "Tanggal evaluasi", "date"], ["poNumber", "Nomor PO"], ["deliveryCount", "Jumlah pengiriman"],
+      ["nonconformities", "Jumlah ketidaksesuaian"], ["qualityIndex", "Indeks kesesuaian kualitas"],
+      ["deliveryIndex", "Indeks ketepatan pengiriman"], ["evaluator", "Penilai"], ["recommendation", "Rekomendasi", "textarea", true]
+    ]);
+    addDocumentTemplate("fm-cr-13", "FM-CR-13 · Analisa Kinerja Supplier", "ANALISA KINERJA SUPPLIER / VENDOR", "FM-CR-13", "operational", [
+      ["supplier", "Nama supplier"], ["product", "Bahan / barang"], ["period", "Periode analisa"],
+      ["problemAreas", "Permasalahan / area perbaikan", "textarea"], ["rootCause", "Analisa penyebab", "textarea"],
+      ["correctiveAction", "Tindakan perbaikan", "textarea"], ["owner", "Penanggung jawab"], ["dueDate", "Target penyelesaian", "date"], ["notes", "Kesimpulan / catatan", "textarea", true]
+    ]);
+    addDocumentTemplate("fm-cr-14", "FM-CR-14 · Jadwal Pemeliharaan Fasilitas", "JADWAL PEMELIHARAAN SARANA & FASILITAS KERJA", "FM-CR-14", "operational", [
+      ["year", "Tahun"], ["facilityType", "Jenis fasilitas"], ["responsible", "Penanggung jawab"],
+      ["facilityList", "Nama fasilitas, kode inventaris, dan frekuensi", "textarea"],
+      ["monthlySchedule", "Jadwal pemeliharaan per bulan", "textarea"], ["performedBy", "Pelaksana"], ["notes", "Keterangan", "textarea", true]
+    ]);
+    addDocumentTemplate("fm-cr-15", "FM-CR-15 · Checklist Invoice", "CHECKLIST INVOICE", "FM-CR-15", "operational", [
+      ["invoiceNo", "Nomor invoice"], ["supplier", "Supplier / vendor"], ["invoiceDate", "Tanggal invoice", "date"],
+      ["poNumber", "Nomor PO"], ["doNumber", "Nomor DO / surat jalan"], ["taxInvoice", "Faktur pajak"],
+      ["supportingDocs", "Checklist dokumen pendukung", "textarea"], ["amount", "Jumlah tagihan"],
+      ["verifiedBy", "Diperiksa oleh"], ["verificationDate", "Tanggal pemeriksaan", "date"], ["notes", "Catatan", "textarea", true]
+    ]);
+    addDocumentTemplate("fm-cr-16", "FM-CR-16 · Berita Acara Kejadian", "BERITA ACARA KEJADIAN", "FM-CR-16", "operational", [
+      ["issuedDate", "Tanggal laporan", "date", false], ["reporter", "Nama pelapor"], ["position", "Jabatan"],
+      ["division", "Cabang / divisi"], ["incidentDate", "Waktu kejadian"], ["location", "Tempat kejadian"],
+      ["incident", "Uraian kejadian", "textarea"], ["impact", "Dampak / kerusakan", "textarea"],
+      ["actionTaken", "Tindakan yang dilakukan", "textarea"], ["witnesses", "Saksi"], ["notes", "Catatan", "textarea", true]
+    ]);
+    addDocumentTemplate("fm-cr-17", "FM-CR-17 · Peminjaman Aset", "PERMOHONAN PEMINJAMAN ASET", "FM-CR-17", "operational", [
+      ["issuedDate", "Tanggal permohonan", "date", false], ["requester", "Nama pemohon"], ["division", "Bagian / divisi"],
+      ["assetType", "Jenis barang"], ["assetNo", "Nomor inventaris aset"], ["purpose", "Keperluan", "textarea"],
+      ["usageStart", "Tanggal mulai digunakan", "date"], ["usageEnd", "Tanggal pengembalian", "date"],
+      ["assetCondition", "Kondisi saat dipinjam / dikembalikan", "textarea"], ["approval", "Persetujuan / catatan", "textarea", true]
+    ]);
+    addDocumentTemplate("fm-cr-18", "FM-CR-18 · Permintaan ATK & Cetakan", "PERMOHONAN PERMINTAAN ATK & CETAKAN", "FM-CR-18", "operational", [
+      ["issuedDate", "Tanggal permintaan", "date", false], ["requester", "Nama pemohon"], ["division", "Divisi"],
+      ["department", "Departemen / cabang"], ["items", "Nama barang / cetakan", "textarea"],
+      ["quantity", "Jumlah / satuan"], ["purpose", "Keperluan", "textarea"], ["neededBy", "Tanggal diperlukan", "date"],
+      ["approvedBy", "Persetujuan"], ["notes", "Catatan", "textarea", true]
+    ]);
+    addDocumentTemplate("fm-cr-19", "FM-CR-19 · Jadwal Kalibrasi", "JADWAL KALIBRASI PERALATAN UKUR", "FM-CR-19", "operational", [
+      ["year", "Tahun"], ["unit", "Bagian / unit"], ["equipment", "Nama peralatan"],
+      ["equipmentId", "Nomor / identifikasi"], ["interval", "Interval kalibrasi"], ["lastCalibration", "Kalibrasi terakhir", "date"],
+      ["plannedDate", "Rencana kalibrasi", "date"], ["actualDate", "Realisasi kalibrasi", "date"], ["notes", "Hasil / keterangan", "textarea", true]
+    ]);
+    addDocumentTemplate("fm-cr-20", "FM-CR-20 · Permohonan Penambahan Pulsa", "PERMOHONAN PENAMBAHAN PULSA", "FM-CR-20", "operational", [
+      ["issuedDate", "Tanggal permohonan", "date", false], ["requester", "Nama pemohon"], ["division", "Divisi"],
+      ["department", "Departemen / cabang"], ["users", "Nama pemakai dan nomor identitas / alias", "textarea"],
+      ["amount", "Jumlah pulsa"], ["reason", "Keperluan", "textarea"], ["approvedBy", "Persetujuan"], ["notes", "Keterangan", "textarea", true]
+    ]);
+    addDocumentTemplate("fm-cr-21", "FM-CR-21 · Rekapitulasi Penambahan Pulsa", "REKAPITULASI PENAMBAHAN PULSA", "FM-CR-21", "operational", [
+      ["period", "Periode"], ["transactions", "Tanggal, nama pemakai, identitas / alias, dan jumlah", "textarea"],
+      ["totalAmount", "Total jumlah pulsa"], ["preparedBy", "Disiapkan oleh"], ["approvedBy", "Disetujui oleh"], ["notes", "Keterangan", "textarea", true]
+    ]);
+    addDocumentTemplate("fm-cr-22", "FM-CR-22 · Nota Persetujuan", "NOTA PERSETUJUAN", "FM-CR-22", "operational", [
+      ["issuedDate", "Tanggal nota", "date", false], ["documentNo", "Nomor nota"], ["approvalType", "Jenis persetujuan"],
+      ["unit", "Nama unit / divisi"], ["description", "Uraian pengajuan", "textarea"], ["amount", "Nilai pengajuan"],
+      ["justification", "Pertimbangan", "textarea"], ["decision", "Keputusan"], ["approvedBy", "Pejabat yang menyetujui"], ["notes", "Catatan", "textarea", true]
+    ]);
+    addDocumentTemplate("fm-cr-23", "FM-CR-23 · Permintaan Office Equipment / IT", "PERMOHONAN OFFICE EQUIPMENT, COMPUTER HARDWARE & SOFTWARE", "FM-CR-23", "operational", [
+      ["issuedDate", "Tanggal permintaan", "date", false], ["requester", "Nama pemohon"], ["division", "Divisi"],
+      ["department", "Departemen / cabang"], ["equipment", "Peralatan kantor / hardware / software", "textarea"],
+      ["specification", "Spesifikasi" , "textarea"], ["quantity", "Jumlah"], ["purpose", "Alasan kebutuhan", "textarea"],
+      ["approvedBy", "Persetujuan"], ["notes", "Catatan", "textarea", true]
+    ]);
+    addDocumentTemplate("fm-cr-24", "FM-CR-24 · Berita Acara Pemusnahan", "BERITA ACARA PEMUSNAHAN", "FM-CR-24", "operational", [
+      ["issuedDate", "Tanggal berita acara", "date", false], ["name", "Nama"], ["position", "Jabatan"],
+      ["division", "Cabang / divisi"], ["items", "Barang yang dimusnahkan", "textarea"],
+      ["assetNo", "Nomor inventaris"], ["quantity", "Jumlah"], ["reason", "Alasan pemusnahan", "textarea"],
+      ["method", "Metode pemusnahan"], ["witnesses", "Saksi"], ["notes", "Catatan", "textarea", true]
+    ]);
+    addDocumentTemplate("fm-cr-25", "FM-CR-25 · Kasbon Operasional", "KASBON OPERASIONAL", "FM-CR-25", "operational", [
+      ["issuedDate", "Hari / tanggal", "date", false], ["recipient", "Diajukan kepada"], ["bankAccount", "Bank / nomor rekening"],
+      ["amount", "Jumlah kasbon"], ["amountWords", "Terbilang"], ["purpose", "Keperluan", "textarea"],
+      ["expenseBreakdown", "Rincian penggunaan dana", "textarea"], ["settlementDate", "Tanggal pertanggungjawaban", "date"],
+      ["preparedBy", "Pemohon"], ["approvedBy", "Disetujui oleh"], ["notes", "Catatan", "textarea", true]
+    ]);
+
+    Object.assign(DOCUMENT_TEMPLATES, {
       po: {
         label: "PURCHASE ORDER (PO)",
         prefix: "PO",
@@ -2096,7 +2450,7 @@
           { key: "notes", label: "Catatan", type: "textarea", notes: true }
         ]
       }
-    };
+    });
 
     // =========================================================================
     // 2. APPLICATION STATE & FIREBASE INITIALIZATION
@@ -4126,6 +4480,12 @@
           control.addEventListener("input", () => this.updateGeneratedDocument());
 
           label.append(labelText, control);
+          if (field.hint) {
+            const hint = document.createElement("small");
+            hint.className = "mt-1 block text-[10px] leading-relaxed text-slate-500";
+            hint.textContent = field.hint;
+            label.appendChild(hint);
+          }
           fieldsContainer.appendChild(label);
         });
 
@@ -4200,9 +4560,11 @@
         const title = document.getElementById("document-preview-title");
         const number = document.getElementById("document-preview-number");
         const rows = document.getElementById("document-preview-fields");
+        const tableContainer = document.getElementById("document-preview-table");
         const notes = document.getElementById("document-preview-notes");
         const numberInput = document.getElementById("document-number");
-        if (!template || !title || !number || !rows || !notes || !numberInput) return;
+        const page = document.getElementById("generated-document-page");
+        if (!template || !title || !number || !rows || !tableContainer || !notes || !numberInput || !page) return;
 
         const formatValue = (value, type) => {
           if (!value) return "________________________________";
@@ -4223,7 +4585,9 @@
 
         title.textContent = template.label;
         number.textContent = `Nomor: ${numberInput.value || "—"}`;
+        page.dataset.layout = template.layout || "standard";
         rows.replaceChildren();
+        tableContainer.replaceChildren();
 
         const inputs = Array.from(document.querySelectorAll("#document-fields [data-document-field]"));
         let notesValue = "";
@@ -4234,8 +4598,51 @@
             notesValue = input.value.trim();
             return;
           }
+          if (template.table && field.key === template.table.key) return;
           appendField(field.label, input.value.trim(), field.type);
         });
+
+        if (template.table) {
+          const tableInput = inputs.find((item) => item.dataset.documentField === template.table.key);
+          const tableWrap = document.createElement("section");
+          tableWrap.className = "document-a4-table-section";
+          if (template.table.title) {
+            const tableTitle = document.createElement("h2");
+            tableTitle.className = "document-a4-table-title";
+            tableTitle.textContent = template.table.title;
+            tableWrap.appendChild(tableTitle);
+          }
+          const dataTable = document.createElement("table");
+          dataTable.className = "document-a4-data-table";
+          const thead = document.createElement("thead");
+          const headerRow = document.createElement("tr");
+          template.table.columns.forEach((column) => {
+            const cell = document.createElement("th");
+            cell.textContent = column;
+            headerRow.appendChild(cell);
+          });
+          thead.appendChild(headerRow);
+          dataTable.appendChild(thead);
+          const tbody = document.createElement("tbody");
+          const lineRows = String(tableInput?.value || "")
+            .split(/\r?\n/)
+            .map((line) => line.trim())
+            .filter(Boolean)
+            .map((line) => line.split(/\s*[|;\t]\s*/));
+          const displayRows = lineRows.length ? lineRows : Array.from({ length: 3 }, () => []);
+          displayRows.forEach((values) => {
+            const row = document.createElement("tr");
+            template.table.columns.forEach((_, index) => {
+              const cell = document.createElement("td");
+              cell.textContent = values[index] || "";
+              row.appendChild(cell);
+            });
+            tbody.appendChild(row);
+          });
+          dataTable.appendChild(tbody);
+          tableWrap.appendChild(dataTable);
+          tableContainer.appendChild(tableWrap);
+        }
 
         this.documentCustomFields.forEach((field) => {
           const label = field.label.trim();
