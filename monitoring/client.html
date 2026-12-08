@@ -76,6 +76,40 @@
     .client-indicator-plate{font-family:"JetBrains Mono",monospace;font-size:13px;font-weight:800;color:#fff}
     .client-indicator-subtitle{margin:3px 0 0;color:#cbd5e1;font-size:10px;line-height:1.4}
     .client-readonly{display:inline-flex;align-items:center;gap:6px;flex:none;padding:6px 9px;border:1px solid #475569;border-radius:999px;color:#cbd5e1;font-size:9px;font-weight:800;white-space:nowrap}
+        .client-doc-actions{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+        .client-doc-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:8px 11px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#28445f;font-size:11px;font-weight:800;cursor:pointer}
+        .client-doc-button.primary{border-color:#0f4c81;background:#0f4c81;color:#fff}
+        .client-modal{position:fixed;inset:0;z-index:1000;align-items:center;justify-content:center;padding:18px;background:#0f172acc}
+        .client-modal:not([hidden]){display:flex}
+        .client-modal-card{width:min(760px,100%);max-height:min(90vh,900px);overflow:auto;border-radius:12px;background:#fff;box-shadow:0 24px 70px #0005}
+        .client-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 18px;border-bottom:1px solid #e2e8f0}
+        .client-modal-head h2{margin:0;color:#142b45;font-size:15px}
+        .client-modal-close{display:grid;place-items:center;width:34px;height:34px;border:1px solid #d6e0e9;border-radius:8px;background:#fff;color:#52647a;cursor:pointer}
+        .client-epod-body{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:18px}
+        .client-epod-proof{min-width:0;padding:12px;border:1px solid #e2e8f0;border-radius:8px}
+        .client-epod-proof h3{margin:0 0 10px;color:#52647a;font-size:10px;text-transform:uppercase}
+        .client-epod-image{display:grid;place-items:center;min-height:150px;max-height:300px;overflow:hidden;background:#f1f5f9;color:#64748b}
+        .client-epod-image img{max-width:100%;max-height:280px;object-fit:contain}
+        .client-epod-meta{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+        .client-epod-meta div{padding:10px;border-radius:8px;background:#f5f8fb}
+        .client-epod-meta span{display:block;color:#8291a2;font-size:9px;font-weight:800;text-transform:uppercase}
+        .client-epod-meta strong{display:block;margin-top:4px;color:#2c4158;font-size:11px;line-height:1.5;white-space:pre-wrap}
+        .client-print-sheet{display:none}
+        .client-print-sheet h1{margin:20px 0 8px;font-size:22px;letter-spacing:0}
+        .client-print-sheet h2{margin:18px 0 8px;font-size:13px}
+        .client-print-sheet table{width:100%;border-collapse:collapse}
+        .client-print-sheet th,.client-print-sheet td{padding:8px;border:1px solid #cbd5e1;text-align:left;vertical-align:top}
+        .client-print-sheet th{width:28%;background:#f1f5f9}
+        .client-print-stops{padding-left:22px;line-height:1.8}
+        .client-print-signatures{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:50px;text-align:center}
+        .client-print-signatures div{padding-top:55px;border-bottom:1px solid #64748b}
+        @media(max-width:520px){.client-epod-body{grid-template-columns:1fr}.client-epod-meta{grid-template-columns:1fr}}
+        @media print{
+          @page{size:A4;margin:14mm}
+          body *{visibility:hidden!important}
+          #client-print-sheet{position:absolute;inset:0;display:block!important;width:100%;visibility:visible!important;color:#111;font-family:Arial,sans-serif;font-size:11px}
+          #client-print-sheet *{visibility:visible!important}
+        }
     .detail-title{margin:8px 0 12px;color:#162c45;font-size:17px;line-height:1.35}
     .detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
     .detail-cell{padding:10px;border-radius:10px;background:#f5f8fb}
@@ -163,6 +197,17 @@
     </footer>
   </div>
 
+  <div id="client-print-sheet" class="client-print-sheet" aria-hidden="true"></div>
+  <div id="client-epod-modal" class="client-modal" hidden>
+    <section class="client-modal-card" role="dialog" aria-modal="true" aria-labelledby="client-epod-title">
+      <header class="client-modal-head">
+        <h2 id="client-epod-title">Bukti Pengiriman Elektronik (e-POD)</h2>
+        <button type="button" class="client-modal-close" data-close-epod aria-label="Tutup e-POD"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+      </header>
+      <div id="client-epod-content" class="client-epod-body"></div>
+    </section>
+  </div>
+
   <script type="module">
     import { requireRole, signOutToLogin } from "./auth.js";
     import { onSnapshot, collection, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
@@ -176,6 +221,8 @@
     const historyShipmentsList = document.getElementById("history-shipment-list");
     const shipmentDetails = document.getElementById("shipment-details");
     const clientShipmentIndicator = document.getElementById("client-shipment-indicator");
+    const clientEpodModal = document.getElementById("client-epod-modal");
+    const clientEpodContent = document.getElementById("client-epod-content");
     const shipmentCount = document.getElementById("shipment-count");
     const mapCaption = document.getElementById("map-caption");
     const clientCompany = document.getElementById("client-company");
@@ -306,6 +353,10 @@
         ? (shipment.epod.verified ? "Bukti serah-terima terverifikasi" : "Bukti serah-terima diterima")
         : "Menunggu bukti serah-terima";
       shipmentDetails.innerHTML = `
+        <div class="client-doc-actions">
+          <button type="button" class="client-doc-button primary" data-client-action="print"><i class="fa-solid fa-print" aria-hidden="true"></i>Cetak surat jalan</button>
+          <button type="button" class="client-doc-button" data-client-action="epod"><i class="fa-solid fa-file-shield" aria-hidden="true"></i>Lihat e-POD</button>
+        </div>
         <h3 class="detail-title">${escapeHtml(shipment.destination || "Tujuan belum tersedia")}</h3>
         <div class="detail-grid">
           <div class="detail-cell"><span>Estimasi tiba</span><strong>${escapeHtml(shipment.eta || "Belum tersedia")}</strong></div>
@@ -334,7 +385,74 @@
       `;
     }
 
+    function printClientWaybill(shipment) {
+      if (!shipment) return;
+      const stops = Array.isArray(shipment.stops) ? shipment.stops : [];
+      const weight = Number.isFinite(Number(shipment.weightKg))
+        ? `${Number(shipment.weightKg).toLocaleString("id-ID")} kg`
+        : "Belum tersedia";
+      const printSheet = document.getElementById("client-print-sheet");
+      printSheet.innerHTML = `
+        <article>
+          <header style="display:flex;align-items:center;gap:14px;padding-bottom:14px;border-bottom:2px solid #0f172a">
+            <img src="./artalog-logo.png" alt="ARTALOG" style="width:52px;height:52px;object-fit:contain">
+            <div><strong style="font-size:16px">PT ARTHA TAMA LOGISTIK</strong><br><span>Salinan surat jalan untuk klien</span></div>
+          </header>
+          <h1>SURAT JALAN / DELIVERY ORDER</h1>
+          <table><tbody>
+            <tr><th>Nomor DO</th><td>${escapeHtml(shipment.doNumber || shipment.id)}</td></tr>
+            <tr><th>Tanggal cetak</th><td>${new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</td></tr>
+            <tr><th>Klien</th><td>${escapeHtml(shipment.clientName || clientName || "-")}</td></tr>
+            <tr><th>PIC penerima</th><td>${escapeHtml(shipment.clientPic || "-")}</td></tr>
+            <tr><th>Asal muat</th><td>${escapeHtml(shipment.origin || "Belum tersedia")}</td></tr>
+            <tr><th>Tujuan</th><td>${escapeHtml(shipment.destination || "Belum tersedia")}</td></tr>
+            <tr><th>Armada</th><td>${escapeHtml(shipment.vehicleType || "Belum tersedia")} · ${escapeHtml(shipment.nopol || "-")}</td></tr>
+            <tr><th>Muatan</th><td>${escapeHtml(shipment.cargoDesc || "Belum tersedia")}</td></tr>
+            <tr><th>Berat</th><td>${weight}</td></tr>
+            <tr><th>Status</th><td>${escapeHtml(shipment.status || "Belum tersedia")}</td></tr>
+          </tbody></table>
+          <h2>Urutan titik perjalanan</h2>
+          <ol class="client-print-stops">
+            <li>Titik muat utama: ${escapeHtml(shipment.origin || "Belum tersedia")}</li>
+            ${stops.map((stop, index) => `<li>${escapeHtml(stop.type === "muat" ? "Muat tambahan" : "Bongkar tambahan")}: ${escapeHtml(stop.address || "Alamat belum tersedia")}</li>`).join("")}
+            <li>Tujuan utama: ${escapeHtml(shipment.destination || "Belum tersedia")}</li>
+          </ol>
+          <div class="client-print-signatures"><div>ARTALOG / Pengirim</div><div>Penerima / Klien</div></div>
+        </article>
+      `;
+      window.print();
+    }
+
+    function openClientEpod(shipment) {
+      if (!shipment) return;
+      const epod = shipment.epod;
+      if (!epod) {
+        clientEpodContent.innerHTML = '<p class="empty" style="grid-column:1/-1">e-POD belum diunggah untuk pengiriman ini.</p>';
+      } else {
+        const photo = typeof epod.photoDataUrl === "string" && epod.photoDataUrl.startsWith("data:image/")
+          ? `<img src="${escapeHtml(epod.photoDataUrl)}" alt="Foto bukti serah-terima">`
+          : '<span>Foto bukti tidak tersedia.</span>';
+        const signature = typeof epod.signatureDataUrl === "string" && epod.signatureDataUrl.startsWith("data:image/")
+          ? `<img src="${escapeHtml(epod.signatureDataUrl)}" alt="Tanda tangan penerima">`
+          : '<span>Tanda tangan tidak tersedia.</span>';
+        clientEpodContent.innerHTML = `
+          <section class="client-epod-proof"><h3>Foto bukti bongkar</h3><div class="client-epod-image">${photo}</div></section>
+          <section class="client-epod-proof"><h3>Tanda tangan penerima</h3><div class="client-epod-image">${signature}</div></section>
+          <div class="client-epod-meta">
+            <div><span>Penerima</span><strong>${escapeHtml(epod.receiverName || "Belum tersedia")}</strong></div>
+            <div><span>Waktu serah-terima</span><strong>${escapeHtml(epod.signedAt || "Belum tersedia")}</strong></div>
+            <div><span>Kondisi</span><strong>${escapeHtml(epod.condition || "Belum tersedia")}</strong></div>
+            <div><span>Catatan</span><strong>${escapeHtml(epod.notes || epod.photoNote || "Tidak ada catatan")}</strong></div>
+            <div><span>Verifikasi</span><strong>${epod.verified ? "Terverifikasi" : "Belum diverifikasi"}</strong></div>
+          </div>
+        `;
+      }
+      clientEpodModal.hidden = false;
+    }
+
     function renderMap(shipment) {
+      const routeRequestId = (renderMap.routeRequestId || 0) + 1;
+      renderMap.routeRequestId = routeRequestId;
       if (marker) map.removeLayer(marker);
       if (routeLine) map.removeLayer(routeLine);
       if (originMarker) map.removeLayer(originMarker);
@@ -346,19 +464,27 @@
       originMarker = null;
       destinationMarker = null;
 
-      if (!shipment || shipment.lat == null || shipment.lng == null
-        || !Number.isFinite(Number(shipment.lat)) || !Number.isFinite(Number(shipment.lng))) {
-        mapCaption.textContent = shipment ? "Lokasi pengiriman belum tersedia." : "Belum ada posisi untuk ditampilkan.";
+      if (!shipment) {
+        mapCaption.textContent = "Belum ada posisi atau rute untuk ditampilkan.";
         map.setView(hubCoords, 7);
         return;
       }
 
-      const position = [Number(shipment.lat), Number(shipment.lng)];
+      const hasGpsFix = shipment.lat != null && shipment.lng != null
+        && Number.isFinite(Number(shipment.lat)) && Number.isFinite(Number(shipment.lng));
+      const position = hasGpsFix ? [Number(shipment.lat), Number(shipment.lng)] : null;
       const points = Array.isArray(shipment.waypoints)
         ? shipment.waypoints.filter((point) => Array.isArray(point) && point.length === 2 && point.every((coordinate) => Number.isFinite(Number(coordinate))))
           .map((point) => [Number(point[0]), Number(point[1])])
         : [];
       const destination = points.length > 1 ? points[points.length - 1] : null;
+      const isHistory = shipment.status === "Selesai";
+      const routeIndex = Math.min(Math.max(Number(shipment.routeIndex) || 0, 0), Math.max(points.length - 1, 0));
+      const routePoints = isHistory
+        ? points
+        : hasGpsFix
+          ? [position, ...points.slice(routeIndex + 1)]
+          : points.slice(routeIndex);
       const colorClass = statusClass(shipment.status);
       const icon = L.divIcon({
         className: "",
@@ -366,9 +492,10 @@
         iconSize: [34, 34],
         iconAnchor: [17, 17]
       });
-      const isHistory = shipment.status === "Selesai";
-      marker = L.marker(position, { icon }).addTo(map)
-        .bindPopup(`<strong>${escapeHtml(shipment.doNumber || shipment.id)}</strong><br>${escapeHtml(shipment.status || "Status belum tersedia")}${isHistory ? "<br>Posisi GPS terakhir (bukan live)" : ""}`);
+      if (hasGpsFix) {
+        marker = L.marker(position, { icon }).addTo(map)
+          .bindPopup(`<strong>${escapeHtml(shipment.doNumber || shipment.id)}</strong><br>${escapeHtml(shipment.status || "Status belum tersedia")}${isHistory ? "<br>Posisi GPS terakhir (bukan live)" : ""}`);
+      }
       if (points.length > 1) {
         originMarker = L.marker(points[0], { icon: createRoutePointIcon(1, "muat") }).addTo(map)
           .bindPopup(`<strong>1. Titik muat utama</strong><br>${escapeHtml(shipment.origin || "")}`);
@@ -385,24 +512,25 @@
         stopMarkers.push(stopMarker);
       });
 
-      if (points.length > 1) {
-        const routeRequestId = (renderMap.routeRequestId || 0) + 1;
-        renderMap.routeRequestId = routeRequestId;
-        getTruckRouteGeometry(points).then((geometry) => {
+      if (routePoints.length > 1) {
+        getTruckRouteGeometry(routePoints).then((geometry) => {
           if (renderMap.routeRequestId !== routeRequestId || selectedShipmentId !== shipment.id) return;
           routeLine = L.polyline(geometry, { color: "#3785c3", weight: 4, opacity: 0.75, dashArray: "7 7" }).addTo(map);
           map.fitBounds(L.latLngBounds(geometry), { padding: [36, 36], maxZoom: 10 });
         }).catch((error) => console.warn("Truck route unavailable", error));
+      }
+      if (points.length > 1) {
         const destinationNumber = (Array.isArray(shipment.stops) ? shipment.stops.length : 0) + 2;
         destinationMarker = L.marker(destination, {
           icon: createRoutePointIcon(destinationNumber, "tujuan")
         }).addTo(map).bindPopup(`<strong>${destinationNumber}. Tujuan utama</strong><br>${escapeHtml(shipment.destination || "")}`);
-      } else {
-        map.setView(position, 11);
       }
+      if (routePoints.length <= 1) map.setView(position || routePoints[0] || hubCoords, 11);
       mapCaption.textContent = isHistory
         ? `${shipment.nopol || "Kendaraan"} · Selesai · Menampilkan posisi GPS terakhir, bukan posisi live`
-        : `${shipment.nopol || "Kendaraan"} · ${shipment.status || "Status belum tersedia"} · Posisi sesuai pembaruan terakhir`;
+        : hasGpsFix
+          ? `${shipment.nopol || "Kendaraan"} · ${shipment.status || "Status belum tersedia"} · Rute dari posisi GPS terakhir`
+          : `${shipment.nopol || "Kendaraan"} · GPS belum aktif · Rute rencana dari titik muat`;
     }
 
     function render() {
@@ -414,6 +542,19 @@
     }
 
     document.getElementById("client-signout").addEventListener("click", signOutToLogin);
+    shipmentDetails.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-client-action]");
+      if (!button) return;
+      const shipment = getClientShipments().find((item) => item.id === selectedShipmentId);
+      if (button.dataset.clientAction === "print") printClientWaybill(shipment);
+      else if (button.dataset.clientAction === "epod") openClientEpod(shipment);
+    });
+    clientEpodModal.addEventListener("click", (event) => {
+      if (event.target === clientEpodModal || event.target.closest("[data-close-epod]")) clientEpodModal.hidden = true;
+    });
+    window.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") clientEpodModal.hidden = true;
+    });
 
     async function init() {
       map.invalidateSize();

@@ -1347,7 +1347,7 @@
           <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <h3 class="text-xs font-extrabold text-navy-900">Titik Muat / Bongkar Tambahan</h3>
-              <p class="mt-1 text-[10px] leading-relaxed text-slate-500">Tambahkan sebanyak yang diperlukan. Urutkan titik sesuai rute; titik-titik ini dilewati sebelum tujuan utama. Setiap titik perlu alamat dan pin peta.</p>
+              <p class="mt-1 text-[10px] leading-relaxed text-slate-500">Titik bongkar pertama otomatis diisi Gudang Hub ARTALOG dan bisa diubah manual. Atur titik sesuai urutan perjalanan; setiap titik perlu alamat dan pin peta.</p>
             </div>
             <div class="flex shrink-0 flex-wrap gap-2">
               <button type="button" onclick="window.app.addShipmentStop('muat')" class="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-2 text-[10px] font-bold text-blue-800 hover:bg-blue-100">
@@ -2797,11 +2797,15 @@
           }
         });
         liveShipments.forEach((shipment) => {
-          const route = Array.isArray(shipment.waypoints)
+          const waypoints = Array.isArray(shipment.waypoints)
             ? shipment.waypoints
               .filter((point) => Array.isArray(point) && point.length === 2 && point.every((coordinate) => Number.isFinite(Number(coordinate))))
               .map((point) => [Number(point[0]), Number(point[1])])
             : [];
+          const routeIndex = Math.min(Math.max(Number(shipment.routeIndex) || 0, 0), Math.max(waypoints.length - 1, 0));
+          const route = this.hasLivePosition(shipment)
+            ? [[Number(shipment.lat), Number(shipment.lng)], ...waypoints.slice(routeIndex + 1)]
+            : waypoints.slice(routeIndex);
           if (route.length < 2) return;
           window.getTruckRouteGeometry(route).then((geometry) => {
             if (this.companyRouteRenderId !== routeRenderId || !this.companyMap) return;
@@ -3284,25 +3288,33 @@
         this.routeStopMarkers.forEach((marker) => this.map.removeLayer(marker));
         this.routeStopMarkers = [];
 
+        const routeRenderId = (this.selectedRouteRenderId || 0) + 1;
+        this.selectedRouteRenderId = routeRenderId;
         const s = this.shipments.find((item) => item.id === this.selectedShipmentId);
-        if (!s || !this.hasLivePosition(s) || !s.waypoints || s.waypoints.length < 2) return;
+        if (!s || !Array.isArray(s.waypoints) || s.waypoints.length < 2) return;
 
         const stops = Array.isArray(s.stops) ? s.stops : [];
+        const routeIndex = Math.min(Math.max(Number(s.routeIndex) || 0, 0), s.waypoints.length - 1);
+        const hasGpsFix = this.hasLivePosition(s);
+        const routePoints = hasGpsFix
+          ? [[Number(s.lat), Number(s.lng)], ...s.waypoints.slice(routeIndex + 1)]
+          : s.waypoints.slice(routeIndex);
         const originCoords = s.waypoints[0];
         this.originPinMarker = L.marker(originCoords, {
           icon: window.createRoutePointIcon(1, "muat")
         }).addTo(this.map).bindPopup(`<strong>1. Titik muat utama</strong><br>${this.escapeHTML(s.origin || "")}`);
 
-        const routeRenderId = (this.selectedRouteRenderId || 0) + 1;
-        this.selectedRouteRenderId = routeRenderId;
-        window.getTruckRouteGeometry(s.waypoints).then((geometry) => {
-          if (this.selectedRouteRenderId !== routeRenderId || this.selectedShipmentId !== s.id || !this.map) return;
-          this.routeRemainingLine = L.polyline(geometry, {
-            color: "#F97316",
-            weight: 5,
-            opacity: 0.9
-          }).addTo(this.map);
-        }).catch((error) => console.warn("Truck route unavailable", error));
+        if (routePoints.length > 1) {
+          window.getTruckRouteGeometry(routePoints).then((geometry) => {
+            if (this.selectedRouteRenderId !== routeRenderId || this.selectedShipmentId !== s.id || !this.map) return;
+            this.routeRemainingLine = L.polyline(geometry, {
+              color: "#F97316",
+              weight: 5,
+              opacity: 0.9
+            }).addTo(this.map);
+            if (!hasGpsFix) this.map.fitBounds(L.latLngBounds(geometry), { padding: [36, 36], maxZoom: 12 });
+          }).catch((error) => console.warn("Truck route unavailable", error));
+        }
 
         (Array.isArray(s.stops) ? s.stops : []).forEach((stop, index) => {
           const latitude = Number(stop.latitude);
@@ -4248,6 +4260,7 @@
         const form = document.getElementById("form-create-order");
         form.reset();
         document.getElementById("shipment-stop-list").replaceChildren();
+          this.addShipmentStop("bongkar");
         document.getElementById("main-origin-lat").value = "";
         document.getElementById("main-origin-lng").value = "";
         document.getElementById("main-origin-coordinate-label").textContent = "Titik muat belum dipilih pada peta.";
@@ -4377,20 +4390,50 @@
         row.querySelector(".shipment-stop-remove").addEventListener("click", () => {
           row.remove();
           this.renumberShipmentStops();
+          this.updateFirstUnloadHubPreset();
         });
         row.querySelector(".shipment-stop-up").addEventListener("click", () => this.moveShipmentStop(row, -1));
         row.querySelector(".shipment-stop-down").addEventListener("click", () => this.moveShipmentStop(row, 1));
         row.querySelector(".shipment-stop-map").addEventListener("click", () => {
           this.openShipmentLocationPicker("stop", row);
         });
+        row.querySelector(".shipment-stop-type").addEventListener("change", () => this.updateFirstUnloadHubPreset());
+        row.querySelector(".shipment-stop-address").addEventListener("input", () => {
+          if (row.dataset.autoHubPreset === "true") row.dataset.manualAddress = "true";
+        });
         stopList.appendChild(row);
         this.renumberShipmentStops();
+        this.updateFirstUnloadHubPreset();
       }
 
       renumberShipmentStops() {
         document.querySelectorAll(".shipment-stop-row").forEach((row, index) => {
           row.querySelector(".shipment-stop-number").textContent = `${index + 2}. Titik tambahan`;
         });
+      }
+
+      updateFirstUnloadHubPreset() {
+        const rows = [...document.querySelectorAll(".shipment-stop-row")];
+        const firstUnload = rows.find((row) => row.querySelector(".shipment-stop-type").value === "bongkar");
+
+        rows.filter((row) => row.dataset.autoHubPreset === "true" && row !== firstUnload).forEach((row) => {
+          row.dataset.autoHubPreset = "false";
+          if (row.dataset.manualPoint === "true") return;
+          row.dataset.latitude = "";
+          row.dataset.longitude = "";
+          row.querySelector(".shipment-stop-coordinate-label").textContent = "Titik peta belum dipilih.";
+          if (row.dataset.manualAddress !== "true") row.querySelector(".shipment-stop-address").value = "";
+        });
+
+        if (!firstUnload || firstUnload.dataset.manualPoint === "true") return;
+        firstUnload.dataset.latitude = HUB_COORDS[0];
+        firstUnload.dataset.longitude = HUB_COORDS[1];
+        firstUnload.dataset.autoHubPreset = "true";
+        if (firstUnload.dataset.manualAddress !== "true") {
+          firstUnload.querySelector(".shipment-stop-address").value = "Gudang Hub ARTALOG Gunung Putri";
+        }
+        firstUnload.querySelector(".shipment-stop-coordinate-label").textContent =
+          `Otomatis: Gudang Hub ARTALOG Gunung Putri (${HUB_COORDS[0]}, ${HUB_COORDS[1]}). Pilih titik di peta untuk mengganti.`;
       }
 
       moveShipmentStop(row, direction) {
@@ -4400,6 +4443,7 @@
         if (direction < 0) stopList.insertBefore(row, neighbor);
         else stopList.insertBefore(neighbor, row);
         this.renumberShipmentStops();
+        this.updateFirstUnloadHubPreset();
       }
 
       openShipmentLocationPicker(targetType, stopRow = null) {
@@ -4485,8 +4529,13 @@
             `Titik muat terpasang (${latitude.toFixed(5)}, ${longitude.toFixed(5)}).`;
         } else {
           const row = this.pendingLocationTarget.row;
+          if (row.dataset.autoHubPreset === "true" && row.dataset.manualAddress !== "true") {
+            row.querySelector(".shipment-stop-address").value = "";
+          }
           row.dataset.latitude = latitude;
           row.dataset.longitude = longitude;
+          row.dataset.manualPoint = "true";
+          row.dataset.autoHubPreset = "false";
           row.querySelector(".shipment-stop-coordinate-label").textContent =
             `Titik terpasang (${latitude.toFixed(5)}, ${longitude.toFixed(5)}).`;
         }
