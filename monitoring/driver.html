@@ -146,12 +146,7 @@
         <div class="flex items-center justify-between mb-4">
           <div class="flex items-center gap-3">
             <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center shadow-lg shadow-orange-500/25 border border-orange-400/30">
-              <svg class="w-7 h-7 text-white" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M4 24H23V10H8C5.79086 10 4 11.7909 4 14V24Z" fill="currentColor"/>
-                <path d="M23 14H28.5L32 18.5V24H23V14Z" fill="#0F172A"/>
-                <circle cx="10.5" cy="25.5" r="3.5" fill="#0F172A" stroke="white" stroke-width="2"/>
-                <circle cx="27.5" cy="25.5" r="3.5" fill="#0F172A" stroke="white" stroke-width="2"/>
-              </svg>
+              <img class="w-9 h-7 object-contain" src="./artalog-logo.png" alt="ARTALOG">
             </div>
             <div>
               <span class="text-[10px] font-extrabold uppercase tracking-widest text-orange-400 block">PT Artha Tama Logistik</span>
@@ -1307,6 +1302,9 @@
             this.hasDeviceFix = true;
             s.lat = Number(pos.coords.latitude.toFixed(5));
             s.lng = Number(pos.coords.longitude.toFixed(5));
+            s.gpsActive = true;
+            s.gpsUpdatedAt = Date.now();
+            s.gpsLastSeenAt = s.gpsUpdatedAt;
             s.speed = pos.coords.speed ? Math.round(pos.coords.speed * 3.6) : 0;
             if (pos.coords.heading) s.heading = Math.round(pos.coords.heading);
 
@@ -1318,7 +1316,17 @@
           },
           (err) => {
             console.warn("Geolocation error:", err);
-            this.stopDeviceGps();
+            const s = this.getActiveShipment();
+            this.hasDeviceFix = false;
+            if (s) {
+              s.gpsActive = false;
+              s.gpsUpdatedAt = s.gpsUpdatedAt || s.gpsLastSeenAt || Date.now();
+              document.getElementById("gps-coords-text").textContent = this.hasLivePosition(s)
+                ? `${Number(s.lat).toFixed(5)}, ${Number(s.lng).toFixed(5)} · Posisi terakhir`
+                : "Belum ada lokasi GPS";
+              this.updateMapVisuals(true);
+              void this.pushShipmentToFirestore(s);
+            }
             const errorMessages = {
               1: "Izin lokasi ditolak browser. Izinkan akses Lokasi untuk situs ini di pengaturan browser, lalu coba lagi.",
               2: "Perangkat belum dapat menentukan lokasi. Nyalakan Layanan Lokasi/GPS dan periksa sinyal perangkat.",
@@ -1340,6 +1348,13 @@
         if (this.watchId !== null && "geolocation" in navigator) {
           navigator.geolocation.clearWatch(this.watchId);
           this.watchId = null;
+        }
+        const s = this.getActiveShipment();
+        this.hasDeviceFix = false;
+        if (s) {
+          s.gpsActive = false;
+          s.gpsUpdatedAt = s.gpsUpdatedAt || s.gpsLastSeenAt || Date.now();
+          void this.pushShipmentToFirestore(s);
         }
         this.setGpsButtonState(false);
       }

@@ -169,6 +169,8 @@
       background: #fff;
       box-shadow: 0 12px 35px rgba(15, 23, 42, .16);
       font-family: Arial, sans-serif;
+      font-size: 11pt;
+      line-height: 1.4;
     }
     .document-a4-page[data-layout="letter-quotation"] {
       padding: 12.7mm;
@@ -176,7 +178,7 @@
     }
     .document-a4-page[data-layout="letter-quotation"] .document-a4-title {
       margin: 4mm 0 2mm;
-      font-size: 10pt;
+      font-size: 14pt;
       text-align: left;
     }
     .document-a4-page[data-layout="letter-quotation"] .document-a4-company-name { font-size: 14pt; }
@@ -187,7 +189,7 @@
     }
     .document-a4-page[data-layout="shipment-quotation"] .document-a4-title {
       margin: 1mm 0 2mm;
-      font-size: 18pt;
+      font-size: 14pt;
       text-align: center;
     }
     .document-a4-page[data-layout="invoice"] {
@@ -201,12 +203,12 @@
     }
     .document-a4-page[data-layout="agreement"] {
       padding: 21.6mm 24.15mm;
-      font-family: Calibri, Arial, sans-serif;
-      font-size: 10.5pt;
+      font-family: Arial, sans-serif;
+      font-size: 11pt;
     }
     .document-a4-page[data-layout="agreement"] .document-a4-title {
       margin: 0 0 3mm;
-      font-family: Calibri, Arial, sans-serif;
+      font-family: Arial, sans-serif;
       font-size: 14pt;
       text-align: center;
     }
@@ -259,12 +261,6 @@
       color: #0f172a;
       border-color: #64748b;
     }
-    .document-a4-page[data-layout="letter-quotation"] .document-a4-footer,
-    .document-a4-page[data-layout="shipment-quotation"] .document-a4-footer,
-    .document-a4-page[data-layout="invoice"] .document-a4-footer,
-    .document-a4-page[data-layout="agreement"] .document-a4-footer {
-      display: none;
-    }
     .document-a4-header {
       display: flex;
       align-items: flex-start;
@@ -273,7 +269,7 @@
       min-height: 28mm;
       margin: 0 0 5mm;
       padding: 0 0 3mm;
-      border-bottom: 1mm solid #0f4c81;
+      border-bottom: .35mm solid #aeb8d3;
     }
     .document-a4-company {
       flex: 1;
@@ -283,14 +279,16 @@
       display: block;
       margin: 0 0 1.5mm;
       color: #0b192c;
-      font-size: 12pt;
+      font-family: Arial, sans-serif;
+      font-size: 14pt;
       font-weight: 800;
       letter-spacing: .03em;
       line-height: 1.15;
     }
     .document-a4-company-contact {
       color: #475569;
-      font-size: 7.5pt;
+      font-family: Arial, sans-serif;
+      font-size: 8pt;
       font-weight: 400;
       line-height: 1.45;
     }
@@ -302,39 +300,26 @@
       flex: 0 0 34mm;
       flex-direction: column;
       align-items: center;
-      gap: 1mm;
       text-align: center;
     }
     .document-a4-brand img {
       box-sizing: border-box;
-      width: 31mm;
-      height: 18mm;
+      width: 34mm;
+      height: auto;
       object-fit: contain;
     }
-    .document-a4-brand-rule {
-      width: 24mm;
-      height: .35mm;
-      background: #0f4c81;
-    }
-    .document-a4-brand strong {
-      display: block;
-      color: #0b192c;
-      font-family: "Inter", Arial, sans-serif;
-      font-size: 13pt;
-      font-weight: 800;
-      letter-spacing: .12em;
-    }
     .document-a4-title {
-      margin: 10mm 0 2mm;
+      margin: 5mm 0 2mm;
       color: #0f172a;
-      font-size: 18pt;
+      font-family: Arial, sans-serif;
+      font-size: 14pt;
       font-weight: 800;
       text-align: center;
     }
     .document-a4-number {
       margin: 0 0 8mm;
       color: #475569;
-      font-size: 9pt;
+      font-size: 8pt;
       text-align: center;
     }
     .document-a4-fields {
@@ -345,7 +330,6 @@
     .document-a4-field {
       min-height: 10mm;
       padding: 1.5mm 0 1mm;
-      border-bottom: 1px solid #dbe4ed;
       overflow-wrap: anywhere;
     }
     .document-a4-field dt {
@@ -358,7 +342,7 @@
     .document-a4-field dd {
       margin: 1.5mm 0 0;
       color: #0f172a;
-      font-size: 10pt;
+      font-size: 10.5pt;
       font-weight: 600;
       line-height: 1.4;
       white-space: pre-wrap;
@@ -388,8 +372,8 @@
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 8mm;
-      margin-top: auto;
-      padding-top: 14mm;
+      margin-top: 12mm;
+      padding-top: 2mm;
       text-align: center;
       break-inside: avoid;
     }
@@ -401,59 +385,59 @@
       font-size: 8pt;
     }
     .document-a4-footer {
-      display: grid;
-      grid-template-columns: minmax(0, .8fr) minmax(0, 2fr);
+      display: flex;
       align-items: center;
-      gap: 7mm;
-      margin-top: 8mm;
-      margin-right: -15mm;
-      margin-bottom: -15mm;
-      margin-left: -15mm;
-      padding: 5mm 15mm;
-      border-top: 1.5mm solid #38bdf8;
-      background: #0b192c;
-      color: #dbeafe;
-      font-size: 6.5pt;
+      justify-content: space-between;
+      gap: 5mm;
+      margin-top: auto;
+      padding: 3mm 0 0;
+      border-top: .35mm solid #aeb8d3;
+      color: #475569;
+      font-family: Arial, sans-serif;
+      font-size: 7.5pt;
       line-height: 1.45;
-      print-color-adjust: exact;
-      -webkit-print-color-adjust: exact;
     }
-    .document-a4-footer strong {
-      display: block;
-      color: #fff;
-      font-size: 12pt;
-      letter-spacing: .1em;
-    }
-    .document-a4-footer-brand span {
-      display: block;
-      margin-top: 1.5mm;
-      color: #bae6fd;
-    }
-    .document-a4-footer-contact {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 2.5mm 5mm;
-    }
-    .document-a4-footer-contact div {
-      min-width: 0;
-    }
-    .document-a4-footer-contact small {
-      display: block;
-      margin-bottom: .6mm;
-      color: #7dd3fc;
-      font-size: 5.5pt;
-      font-weight: 700;
-      letter-spacing: .08em;
-    }
-    .document-a4-footer-contact span,
-    .document-a4-footer-contact a {
-      display: block;
-      color: #f1f5f9;
-      overflow-wrap: anywhere;
+    .document-a4-footer a {
+      color: inherit;
       text-decoration: none;
     }
-    .document-a4-footer-contact a {
-      color: #bae6fd;
+    .document-letterhead-name {
+      color: #27365f;
+      font-family: Arial, sans-serif;
+      font-size: 14pt;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .document-letterhead-contact {
+      color: #666;
+      font-family: Arial, sans-serif;
+      font-size: 8pt;
+      line-height: 1.45;
+    }
+    .document-do-header-brand {
+      display: flex;
+      flex: 0 0 58mm;
+      align-items: flex-start;
+      justify-content: flex-end;
+      gap: 3mm;
+    }
+    .document-do-header-brand img {
+      width: 22mm;
+      height: auto;
+      object-fit: contain;
+    }
+    #printable-do-area {
+      font-family: Arial, sans-serif;
+      font-size: 10pt;
+      line-height: 1.4;
+    }
+    .document-do-footer {
+      margin-top: auto;
+      margin-right: 0;
+      margin-bottom: 0;
+      margin-left: 0;
+      padding-right: 0;
+      padding-left: 0;
     }
     .document-custom-row {
       display: grid;
@@ -487,9 +471,11 @@
         background: #FFFFFF !important;
         box-shadow: none !important;
         border: none !important;
+        font-family: Arial, sans-serif !important;
+        font-size: 10pt !important;
       }
       #printable-do-area .document-do-signatures {
-        margin-top: auto !important;
+        margin-top: 12mm !important;
         break-inside: avoid;
       }
       .no-print {
@@ -536,10 +522,9 @@
         min-height: 297mm !important;
         padding: 21.6mm 24.15mm !important;
         overflow: visible !important;
-        font-family: Calibri, Arial, sans-serif !important;
-        font-size: 10.5pt !important;
+        font-family: Arial, sans-serif !important;
+        font-size: 11pt !important;
       }
-      body.printing-document-generator #generated-document-page[data-layout="agreement"] .document-a4-footer { display: none !important; }
       body.printing-document-generator .document-preview-viewport { overflow: visible !important; padding: 0 !important; }
       body.printing-document-generator .document-a4-header {
         margin: 0 0 5mm !important;
@@ -550,13 +535,11 @@
         -webkit-print-color-adjust: exact !important;
       }
       body.printing-document-generator .document-a4-footer {
-        margin-top: 8mm !important;
-        margin-right: -15mm !important;
-        margin-bottom: -15mm !important;
-        margin-left: -15mm !important;
-        padding: 5mm 15mm !important;
-        print-color-adjust: exact !important;
-        -webkit-print-color-adjust: exact !important;
+        margin-top: auto !important;
+        margin-right: 0 !important;
+        margin-bottom: 0 !important;
+        margin-left: 0 !important;
+        padding: 3mm 0 0 !important;
       }
     }
   </style>
@@ -578,15 +561,9 @@
             <i class="fa-solid fa-bars text-base"></i>
           </button>
 
-          <!-- Custom Industrial Logo SVG -->
-          <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-600 to-sky-700 flex items-center justify-center shadow-md shadow-sky-500/20 border border-sky-400/40 shrink-0">
-            <svg class="w-7 h-7 text-white" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M4 24H23V10H8C5.79086 10 4 11.7909 4 14V24Z" fill="currentColor" fill-opacity="0.95"/>
-              <path d="M23 14H28.5L32 18.5V24H23V14Z" fill="#0f172a"/>
-              <circle cx="10.5" cy="25.5" r="3.5" fill="#0f172a" stroke="white" stroke-width="2"/>
-              <circle cx="27.5" cy="25.5" r="3.5" fill="#0f172a" stroke="white" stroke-width="2"/>
-              <path d="M8 15H18M8 18.5H15" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
-            </svg>
+          <!-- Company logo -->
+          <div class="w-11 h-11 rounded-xl bg-white flex items-center justify-center shadow-md shadow-black/10 border border-slate-200 shrink-0">
+            <img class="w-9 h-7 object-contain" src="./artalog-logo.png" alt="ARTALOG">
           </div>
 
           <div>
@@ -858,8 +835,8 @@
               </div>
               <p class="text-[11px] text-blue-600 font-medium mt-1 group-hover:underline">Klik untuk kelola alert &rarr;</p>
             </div>
-            <div class="w-11 h-11 rounded-xl bg-red-50 text-red-600 flex items-center justify-center border border-red-100 shrink-0">
-              <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+            <div class="w-11 h-11 aspect-square rounded-xl bg-red-50 text-red-600 flex items-center justify-center border border-red-100 shrink-0">
+              <i class="fa-solid fa-triangle-exclamation text-lg leading-none flex-none"></i>
             </div>
           </div>
         </section>
@@ -900,7 +877,7 @@
                 </div>
 
                 <!-- Leaflet Map Canvas Container -->
-                <div class="relative w-full h-[460px] lg:h-[520px] bg-slate-200">
+                <div class="relative isolate w-full h-[460px] lg:h-[520px] bg-slate-200">
                   <div id="fleet-map" class="w-full h-full z-10"></div>
 
                   <!-- Floating Map Telemetry Overlay (Bottom Left) -->
@@ -1648,23 +1625,21 @@
       <!-- Printable Official Document Content -->
       <div id="printable-do-area" class="p-6 sm:p-8 bg-white text-slate-900 text-xs">
         <!-- Letterhead / Kop Surat Resmi PT Artha Tama Logistik -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b-2 border-navy-900">
-          <div class="flex items-start gap-3.5">
-            <img src="./artalog-logo.png" alt="Logo ARTALOG" class="w-12 h-12 object-contain shrink-0">
-            <div>
-              <h2 class="text-lg font-extrabold text-navy-900 tracking-tight">PT ARTHA TAMA LOGISTIK (ARTALOG)</h2>
-              <p class="text-[11px] font-semibold text-sky-700">Freight Forwarding • Trucking Antarkota (LTL/FTL) • Multimodal • Warehousing & Handling</p>
-              <p class="text-[11px] text-slate-600 mt-1">Jl. Raya Kedep No. 02, Tlajung Udik, Gunung Putri, Kab. Bogor, Jawa Barat</p>
-              <p class="text-[11px] text-slate-600">Telp / WA Ops: +62 821-2235-8349 | Email: CS@arthatamalogistik.com | Web: www.arthatamalogistik.com</p>
-            </div>
+        <div class="document-do-header flex items-start justify-between gap-4 pb-4 border-b border-slate-300">
+          <div class="min-w-0">
+            <h2 class="document-letterhead-name">PT. ARTHA TAMA LOGISTIK</h2>
+            <p class="document-letterhead-contact mt-1">Kp Kedep, RT 01 RW 020 Tlajung Udik, Bogor 16962</p>
+            <p class="document-letterhead-contact">P | +62 821-2235-8349 &nbsp; E | arthalog7@gmail.com</p>
           </div>
-
-          <div class="text-left sm:text-right shrink-0">
-            <span class="inline-block px-3 py-1 rounded bg-navy-900 text-white font-extrabold tracking-widest text-xs uppercase">
-              SURAT JALAN / DO
-            </span>
-            <p id="sj-do-number" class="font-mono text-sm font-extrabold text-navy-900 mt-1.5">—</p>
-            <p id="sj-date" class="text-[11px] text-slate-500">Tanggal: —</p>
+          <div class="document-do-header-brand shrink-0">
+            <img src="./artalog-logo-wordmark.png" alt="ARTALOG">
+            <div class="min-w-0 text-right">
+              <span class="inline-block px-2 py-1 rounded bg-slate-100 text-slate-700 font-bold text-[9px] uppercase tracking-wide">
+                SURAT JALAN / DO
+              </span>
+              <p id="sj-do-number" class="font-mono text-sm font-extrabold text-navy-900 mt-1.5">—</p>
+              <p id="sj-date" class="text-[11px] text-slate-500">Tanggal: —</p>
+            </div>
           </div>
         </div>
 
@@ -1756,6 +1731,10 @@
             <p id="sj-sign-client" class="font-bold border-t border-slate-300 pt-1 text-navy-900">—</p>
           </div>
         </div>
+        <footer class="document-a4-footer document-do-footer">
+          <span>Freight forwarding · Trucking · Logistics</span>
+          <a href="https://www.arthatamalogistik.com">www.arthatamalogistik.com</a>
+        </footer>
       </div>
     </div>
   </div>
@@ -2027,18 +2006,15 @@
             <article id="generated-document-page" class="document-a4-page">
               <div class="document-a4-header">
                 <div class="document-a4-company">
-                  <strong class="document-a4-company-name">PT. ARTHA TAMA<br>LOGISTIK</strong>
+                  <strong class="document-a4-company-name">PT. ARTHA TAMA LOGISTIK</strong>
                   <div class="document-a4-company-contact">
-                    <span>Kp Kedep</span>
-                    <span>RT 01 RW 020 Tlajung Udik Bogor 16962</span>
-                    <span>P | +62821-2235-8349</span>
+                    <span>Kp Kedep, RT 01 RW 020 Tlajung Udik, Bogor 16962</span>
+                    <span>P | +62 821-2235-8349</span>
                     <span>E | arthalog7@gmail.com</span>
                   </div>
                 </div>
                 <div class="document-a4-brand">
-                  <img src="./artalog-logo.png" alt="Logo ARTALOG">
-                  <span class="document-a4-brand-rule" aria-hidden="true"></span>
-                  <strong>ARTALOG</strong>
+                  <img src="./artalog-logo-wordmark.png" alt="ARTALOG">
                 </div>
               </div>
               <h1 id="document-preview-title" class="document-a4-title"></h1>
@@ -2055,17 +2031,8 @@
                 <div>Diterima oleh</div>
               </div>
               <footer class="document-a4-footer">
-                <div class="document-a4-footer-brand">
-                  <strong>ARTALOG</strong>
-                  <span>PT. Artha Tama Logistik</span>
-                  <span>Freight forwarding · Trucking · Logistics</span>
-                </div>
-                <div class="document-a4-footer-contact">
-                  <div><small>ALAMAT</small><span>Kp Kedep, RT 01 RW 020 Tlajung Udik Bogor 16962</span></div>
-                  <div><small>TELEPON / WHATSAPP</small><a href="tel:+6282122358349">+62821-2235-8349</a></div>
-                  <div><small>EMAIL</small><a href="mailto:arthalog7@gmail.com">arthalog7@gmail.com</a></div>
-                  <div><small>WEBSITE</small><a href="https://www.arthatamalogistik.com">www.arthatamalogistik.com</a></div>
-                </div>
+                <span>Freight forwarding · Trucking · Logistics</span>
+                <a href="https://www.arthatamalogistik.com">www.arthatamalogistik.com</a>
               </footer>
             </article>
           </div>
@@ -2511,6 +2478,7 @@
         this.initMap();
         this.bindDashboardForms();
         this.renderAll();
+        setInterval(() => this.renderAll(), 30000);
       }
 
       // -----------------------------------------------------------------------
@@ -3119,9 +3087,12 @@
         } else {
           rows.innerHTML = shipments.map((shipment) => {
             const theme = this.getStatusTheme(shipment.status);
-            const gpsLabel = this.hasLivePosition(shipment)
-              ? `${Number(shipment.lat).toFixed(5)}, ${Number(shipment.lng).toFixed(5)}`
-              : "Menunggu GPS";
+            const gpsStatus = this.getGpsStatus(shipment);
+            const gpsLabel = gpsStatus.active
+              ? `<span class="text-emerald-700">GPS AKTIF</span><br><span class="text-slate-600">${Number(shipment.lat).toFixed(5)}, ${Number(shipment.lng).toFixed(5)}</span>`
+              : gpsStatus.hasLastPosition
+                ? `<span class="text-amber-700">GPS HILANG · POSISI TERAKHIR</span><br><span class="text-slate-600">${Number(shipment.lat).toFixed(5)}, ${Number(shipment.lng).toFixed(5)}</span>`
+                : `<span class="text-slate-500">Menunggu GPS</span>`;
             return `<tr>
               <td class="px-4 py-3 font-mono font-bold text-navy-900">${this.escapeHTML(shipment.doNumber || "—")}</td>
               <td class="px-4 py-3"><span class="font-bold text-slate-800">${this.escapeHTML(shipment.nopol || "—")}</span><span class="block mt-0.5 text-[11px] text-slate-500">${this.escapeHTML(shipment.driverName || "—")}</span></td>
@@ -3143,23 +3114,28 @@
         const routeRenderId = (this.companyRouteRenderId || 0) + 1;
         this.companyRouteRenderId = routeRenderId;
         this.companyRouteLines = [];
-        const liveIds = new Set(liveShipments.map((shipment) => shipment.id));
+        const positionedShipments = shipments.filter((shipment) => this.getGpsStatus(shipment).hasLastPosition);
+        const liveIds = new Set(positionedShipments.map((shipment) => shipment.id));
         Object.keys(this.companyMapMarkers).forEach((id) => {
           if (!liveIds.has(id)) {
             this.companyMap.removeLayer(this.companyMapMarkers[id]);
             delete this.companyMapMarkers[id];
           }
         });
-        liveShipments.forEach((shipment) => {
+        positionedShipments.forEach((shipment) => {
           const waypoints = Array.isArray(shipment.waypoints)
             ? shipment.waypoints
               .filter((point) => Array.isArray(point) && point.length === 2 && point.every((coordinate) => Number.isFinite(Number(coordinate))))
               .map((point) => [Number(point[0]), Number(point[1])])
             : [];
           const routeIndex = Math.min(Math.max(Number(shipment.routeIndex) || 0, 0), Math.max(waypoints.length - 1, 0));
+          const gpsStatus = this.getGpsStatus(shipment);
+          const lastPosition = gpsStatus.hasLastPosition ? [Number(shipment.lat), Number(shipment.lng)] : null;
           const route = this.hasLivePosition(shipment)
             ? [[Number(shipment.lat), Number(shipment.lng)], ...waypoints.slice(routeIndex + 1)]
-            : waypoints.slice(routeIndex);
+            : lastPosition
+              ? [lastPosition, ...waypoints.slice(routeIndex + 1)]
+              : waypoints.slice(routeIndex);
           if (route.length < 2) return;
           window.getTruckRouteGeometry(route).then((geometry) => {
             if (this.companyRouteRenderId !== routeRenderId || !this.companyMap) return;
@@ -3172,7 +3148,7 @@
             this.companyRouteLines.push(line);
           }).catch((error) => console.warn("Truck route unavailable", error));
         });
-        liveShipments.forEach((shipment) => {
+        positionedShipments.forEach((shipment) => {
           const theme = this.getStatusTheme(shipment.status);
           const icon = L.divIcon({
             className: "custom-truck-marker",
@@ -3585,7 +3561,7 @@
       renderMapMarkers() {
         if (!this.map) return;
 
-        const activeShipments = this.getActiveShipments().filter((shipment) => this.hasLivePosition(shipment));
+        const activeShipments = this.getActiveShipments().filter((shipment) => this.getGpsStatus(shipment).hasLastPosition);
         const activeIds = new Set(activeShipments.map((s) => s.id));
         Object.keys(this.markers).forEach((id) => {
           if (!activeIds.has(id)) {
@@ -3650,9 +3626,13 @@
         const stops = Array.isArray(s.stops) ? s.stops : [];
         const routeIndex = Math.min(Math.max(Number(s.routeIndex) || 0, 0), s.waypoints.length - 1);
         const hasGpsFix = this.hasLivePosition(s);
+        const gpsStatus = this.getGpsStatus(s);
+        const lastPosition = gpsStatus.hasLastPosition ? [Number(s.lat), Number(s.lng)] : null;
         const routePoints = hasGpsFix
           ? [[Number(s.lat), Number(s.lng)], ...s.waypoints.slice(routeIndex + 1)]
-          : s.waypoints.slice(routeIndex);
+          : lastPosition
+            ? [lastPosition, ...s.waypoints.slice(routeIndex + 1)]
+            : s.waypoints.slice(routeIndex);
         const originCoords = s.waypoints[0];
         this.originPinMarker = L.marker(originCoords, {
           icon: window.createRoutePointIcon(1, "muat")
@@ -3705,13 +3685,37 @@
       }
 
       hasLivePosition(shipment) {
-        return shipment
-          && shipment.lat !== null
-          && shipment.lat !== undefined
-          && shipment.lng !== null
-          && shipment.lng !== undefined
-          && Number.isFinite(Number(shipment.lat))
-          && Number.isFinite(Number(shipment.lng));
+        return this.getGpsStatus(shipment).active;
+      }
+
+      getGpsTimestampMs(shipment) {
+        if (!shipment) return null;
+        const raw = shipment.gpsUpdatedAt ?? shipment.gpsLastSeenAt ?? shipment.locationUpdatedAt ?? shipment.updatedAt;
+        if (raw == null) return null;
+        if (typeof raw === "object" && typeof raw.toMillis === "function") return raw.toMillis();
+        if (typeof raw === "object" && typeof raw.seconds === "number") return raw.seconds * 1000;
+        const numeric = Number(raw);
+        if (Number.isFinite(numeric)) return numeric < 100000000000 ? numeric * 1000 : numeric;
+        const parsed = Date.parse(raw);
+        return Number.isFinite(parsed) ? parsed : null;
+      }
+
+      getGpsStatus(shipment) {
+        if (!shipment) return { active: false, hasLastPosition: false };
+        const lat = Number(shipment.lat);
+        const lng = Number(shipment.lng);
+        const hasCoordinates = shipment.lat !== null && shipment.lat !== undefined && shipment.lat !== ""
+          && shipment.lng !== null && shipment.lng !== undefined && shipment.lng !== "";
+        const hasLastPosition = hasCoordinates && Number.isFinite(lat) && Number.isFinite(lng);
+        const timestampMs = this.getGpsTimestampMs(shipment);
+        if (!hasLastPosition) return { active: false, hasLastPosition: false };
+        if (shipment.gpsActive === false) return { active: false, hasLastPosition: true };
+        if (timestampMs == null) return { active: true, hasLastPosition: true };
+        const ageMs = Date.now() - timestampMs;
+        return {
+          active: ageMs >= -30000 && ageMs <= 90000,
+          hasLastPosition: true
+        };
       }
 
       focusMapPreset(preset) {
@@ -3827,7 +3831,9 @@
         document.getElementById("insp-engine").textContent = s.engineStatus || "ON • Normal";
         document.getElementById("insp-coords").textContent = this.hasLivePosition(s)
           ? `${Number(s.lat).toFixed(4)}, ${Number(s.lng).toFixed(4)}`
-          : "Belum ada GPS";
+          : this.getGpsStatus(s).hasLastPosition
+            ? `${Number(s.lat).toFixed(4)}, ${Number(s.lng).toFixed(4)} (posisi terakhir)`
+            : "Belum ada GPS";
         document.getElementById("insp-origin").textContent = s.origin;
         document.getElementById("insp-destination").textContent = s.destination;
         document.getElementById("insp-client-pic").textContent = `PIC: ${s.clientPic} • Muatan: ${(s.weightKg / 1000).toFixed(1)} Ton (${s.cargoDesc})`;
@@ -3838,7 +3844,8 @@
         document.getElementById("insp-wa-link").href = `https://wa.me/${cleanPhone}?text=${waMsg}`;
 
         document.getElementById("map-selected-banner").innerHTML = `
-          <span class="font-mono font-bold text-white">${s.nopol}</span> (${s.driverName}) &rarr; <span class="text-sky-300 font-semibold">${s.destination}</span>
+          <span class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 mb-1 ${this.hasLivePosition(s) ? "border-emerald-400/50 bg-emerald-500/20 text-emerald-300" : "border-amber-400/50 bg-amber-500/20 text-amber-300"}"><span class="w-1.5 h-1.5 rounded-full ${this.hasLivePosition(s) ? "bg-emerald-400" : "bg-amber-400"}"></span>${this.hasLivePosition(s) ? "GPS AKTIF" : "GPS HILANG • POSISI TERAKHIR"}</span>
+          <br><span class="font-mono font-bold text-white">${s.nopol}</span> (${s.driverName}) &rarr; <span class="text-sky-300 font-semibold">${s.destination}</span>
         `;
       }
 
@@ -4567,7 +4574,7 @@
         if (!template || !title || !number || !rows || !tableContainer || !notes || !numberInput || !page) return;
 
         const formatValue = (value, type) => {
-          if (!value) return "________________________________";
+          if (!value) return "";
           if (type !== "date") return value;
           const [year, month, day] = value.split("-");
           return year && month && day ? `${day}/${month}/${year}` : value;

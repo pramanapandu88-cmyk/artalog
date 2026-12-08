@@ -95,19 +95,27 @@
         .client-epod-meta span{display:block;color:#8291a2;font-size:9px;font-weight:800;text-transform:uppercase}
         .client-epod-meta strong{display:block;margin-top:4px;color:#2c4158;font-size:11px;line-height:1.5;white-space:pre-wrap}
         .client-print-sheet{display:none}
-        .client-print-sheet h1{margin:20px 0 8px;font-size:22px;letter-spacing:0}
-        .client-print-sheet h2{margin:18px 0 8px;font-size:13px}
-        .client-print-sheet table{width:100%;border-collapse:collapse}
-        .client-print-sheet th,.client-print-sheet td{padding:8px;border:1px solid #cbd5e1;text-align:left;vertical-align:top}
-        .client-print-sheet th{width:28%;background:#f1f5f9}
-        .client-print-stops{padding-left:22px;line-height:1.8}
-        .client-print-signatures{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:50px;text-align:center}
-        .client-print-signatures div{padding-top:55px;border-bottom:1px solid #64748b}
+        .client-print-article{display:flex;flex-direction:column;min-height:271.6mm;color:#1f2937;font:11pt/1.4 Arial,sans-serif}
+        .client-print-header{display:flex;align-items:flex-start;justify-content:space-between;gap:5mm;margin-bottom:5mm;padding-bottom:3mm;border-bottom:.35mm solid #aeb8d3}
+        .client-print-company{min-width:0}
+        .client-print-company strong{display:block;color:#27365f;font-size:14pt;line-height:1.2}
+        .client-print-company p{margin:1mm 0 0;color:#666;font-size:8pt;line-height:1.45}
+        .client-print-header img{width:28mm;height:auto;object-fit:contain}
+        .client-print-sheet h1{margin:4mm 0;font-size:14pt;letter-spacing:0;color:#1f2937}
+        .client-print-sheet h2{margin:8mm 0 3mm;font-size:11pt}
+        .client-print-sheet table{width:100%;border-collapse:collapse;font-size:9pt}
+        .client-print-sheet th,.client-print-sheet td{padding:2mm;border-bottom:.25mm solid #d5daea;text-align:left;vertical-align:top}
+        .client-print-sheet th{width:28%;color:#52617f;font-size:8pt;background:#f6f7fb}
+        .client-print-stops{padding-left:7mm;line-height:1.7;font-size:9.5pt}
+        .client-print-signatures{display:grid;grid-template-columns:1fr 1fr;gap:12mm;margin-top:14mm;text-align:center;font-size:9pt}
+        .client-print-signatures div{padding-top:18mm;border-bottom:.25mm solid #7d88a9}
+        .client-print-footer{display:flex;align-items:center;justify-content:space-between;gap:5mm;margin-top:auto;padding:3mm 0 0;border-top:.35mm solid #aeb8d3;color:#475569;font:7.5pt/1.45 Arial,sans-serif}
+        .client-print-footer a{color:inherit;text-decoration:none}
         @media(max-width:520px){.client-epod-body{grid-template-columns:1fr}.client-epod-meta{grid-template-columns:1fr}}
         @media print{
-          @page{size:A4;margin:14mm}
+          @page{size:A4;margin:0}
           body *{visibility:hidden!important}
-          #client-print-sheet{position:absolute;inset:0;display:block!important;width:100%;visibility:visible!important;color:#111;font-family:Arial,sans-serif;font-size:11px}
+          #client-print-sheet{position:absolute;inset:0;display:block!important;width:210mm;height:297mm;min-height:297mm;padding:12.7mm;visibility:visible!important;color:#111;font-family:Arial,sans-serif;font-size:11pt}
           #client-print-sheet *{visibility:visible!important}
         }
     .detail-title{margin:8px 0 12px;color:#162c45;font-size:17px;line-height:1.35}
@@ -235,6 +243,33 @@
     let destinationMarker = null;
     let stopMarkers = [];
 
+    function getGpsTimestampMs(shipment) {
+      if (!shipment) return null;
+      const raw = shipment.gpsUpdatedAt ?? shipment.gpsLastSeenAt ?? shipment.locationUpdatedAt ?? shipment.updatedAt;
+      if (raw == null) return null;
+      if (typeof raw === "object" && typeof raw.toMillis === "function") return raw.toMillis();
+      if (typeof raw === "object" && typeof raw.seconds === "number") return raw.seconds * 1000;
+      const numeric = Number(raw);
+      if (Number.isFinite(numeric)) return numeric < 100000000000 ? numeric * 1000 : numeric;
+      const parsed = Date.parse(raw);
+      return Number.isFinite(parsed) ? parsed : null;
+    }
+
+    function getGpsStatus(shipment) {
+      if (!shipment) return { active: false, hasLastPosition: false };
+      const lat = Number(shipment.lat);
+      const lng = Number(shipment.lng);
+      const hasCoordinates = shipment.lat !== null && shipment.lat !== undefined && shipment.lat !== ""
+        && shipment.lng !== null && shipment.lng !== undefined && shipment.lng !== "";
+      const hasLastPosition = hasCoordinates && Number.isFinite(lat) && Number.isFinite(lng);
+      if (!hasLastPosition) return { active: false, hasLastPosition: false };
+      if (shipment.gpsActive === false) return { active: false, hasLastPosition: true };
+      const timestampMs = getGpsTimestampMs(shipment);
+      if (timestampMs == null) return { active: true, hasLastPosition: true };
+      const ageMs = Date.now() - timestampMs;
+      return { active: ageMs >= -30000 && ageMs <= 90000, hasLastPosition: true };
+    }
+
     const map = L.map("map", { scrollWheelZoom: false }).setView([-6.45, 107.3], 7);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -342,6 +377,7 @@
                   <div class="client-indicator-line">
                     <strong class="client-indicator-plate">${escapeHtml(shipment.nopol || "Armada")}</strong>
                     <span class="status ${statusClass(shipment.status)}">${escapeHtml(shipment.status || "Status belum tersedia")}</span>
+                    <span class="status ${getGpsStatus(shipment).active ? "transit" : "issue"}">${getGpsStatus(shipment).active ? "GPS AKTIF" : getGpsStatus(shipment).hasLastPosition ? "GPS HILANG · POSISI TERAKHIR" : "GPS BELUM AKTIF"}</span>
                   </div>
                   <p class="client-indicator-subtitle">${escapeHtml(shipment.doNumber || shipment.id)} · ${escapeHtml(shipment.vehicleType || "Jenis armada belum tersedia")}</p>
                 </div>
@@ -393,10 +429,15 @@
         : "Belum tersedia";
       const printSheet = document.getElementById("client-print-sheet");
       printSheet.innerHTML = `
-        <article>
-          <header style="display:flex;align-items:center;gap:14px;padding-bottom:14px;border-bottom:2px solid #0f172a">
-            <img src="./artalog-logo.png" alt="ARTALOG" style="width:52px;height:52px;object-fit:contain">
-            <div><strong style="font-size:16px">PT ARTHA TAMA LOGISTIK</strong><br><span>Salinan surat jalan untuk klien</span></div>
+        <article class="client-print-article">
+          <header class="client-print-header">
+            <div class="client-print-company">
+              <strong>PT. ARTHA TAMA LOGISTIK</strong>
+              <p>Kp Kedep, RT 01 RW 020 Tlajung Udik, Bogor 16962</p>
+              <p>P | +62 821-2235-8349 &nbsp; E | arthalog7@gmail.com</p>
+              <p>Salinan surat jalan untuk klien</p>
+            </div>
+            <img src="./artalog-logo-wordmark.png" alt="ARTALOG">
           </header>
           <h1>SURAT JALAN / DELIVERY ORDER</h1>
           <table><tbody>
@@ -418,6 +459,10 @@
             <li>Tujuan utama: ${escapeHtml(shipment.destination || "Belum tersedia")}</li>
           </ol>
           <div class="client-print-signatures"><div>ARTALOG / Pengirim</div><div>Penerima / Klien</div></div>
+          <footer class="client-print-footer">
+            <span>Freight forwarding · Trucking · Logistics</span>
+            <a href="https://www.arthatamalogistik.com">www.arthatamalogistik.com</a>
+          </footer>
         </article>
       `;
       window.print();
@@ -470,9 +515,9 @@
         return;
       }
 
-      const hasGpsFix = shipment.lat != null && shipment.lng != null
-        && Number.isFinite(Number(shipment.lat)) && Number.isFinite(Number(shipment.lng));
-      const position = hasGpsFix ? [Number(shipment.lat), Number(shipment.lng)] : null;
+      const gpsStatus = getGpsStatus(shipment);
+      const hasGpsFix = gpsStatus.active;
+      const position = gpsStatus.hasLastPosition ? [Number(shipment.lat), Number(shipment.lng)] : null;
       const points = Array.isArray(shipment.waypoints)
         ? shipment.waypoints.filter((point) => Array.isArray(point) && point.length === 2 && point.every((coordinate) => Number.isFinite(Number(coordinate))))
           .map((point) => [Number(point[0]), Number(point[1])])
@@ -484,7 +529,9 @@
         ? points
         : hasGpsFix
           ? [position, ...points.slice(routeIndex + 1)]
-          : points.slice(routeIndex);
+          : position
+            ? [position, ...points.slice(routeIndex + 1)]
+            : points.slice(routeIndex);
       const colorClass = statusClass(shipment.status);
       const icon = L.divIcon({
         className: "",
@@ -529,8 +576,10 @@
       mapCaption.textContent = isHistory
         ? `${shipment.nopol || "Kendaraan"} · Selesai · Menampilkan posisi GPS terakhir, bukan posisi live`
         : hasGpsFix
-          ? `${shipment.nopol || "Kendaraan"} · ${shipment.status || "Status belum tersedia"} · Rute dari posisi GPS terakhir`
-          : `${shipment.nopol || "Kendaraan"} · GPS belum aktif · Rute rencana dari titik muat`;
+          ? `${shipment.nopol || "Kendaraan"} · GPS AKTIF · Rute dari posisi GPS live`
+          : gpsStatus.hasLastPosition
+            ? `${shipment.nopol || "Kendaraan"} · GPS HILANG · Rute dari posisi terakhir driver`
+            : `${shipment.nopol || "Kendaraan"} · GPS belum aktif · Rute rencana dari titik muat`;
     }
 
     function render() {
@@ -603,6 +652,9 @@
     }
 
     init();
+    setInterval(() => {
+      if (shipments.length) render();
+    }, 30000);
     if ("serviceWorker" in navigator && location.protocol !== "file:") {
       navigator.serviceWorker.register("./sw.js").catch((error) => console.error("Service worker gagal dipasang:", error));
     }
