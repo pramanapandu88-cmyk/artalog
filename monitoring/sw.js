@@ -1,4 +1,4 @@
-const CACHE_NAME = "artalog-monitoring-shell-v21";
+const CACHE_NAME = "artalog-monitoring-shell-v22";
 const SHELL_FILES = [
   "./",
   "./index.html",
@@ -16,7 +16,7 @@ const SHELL_FILES = [
   "./admin.webmanifest",
   "./client.webmanifest",
   "./driver.webmanifest",
-  "./favicon.png",
+  "./favicon.png?v=2",
   "./icon-192.png",
   "./icon-512.png",
   "./artalog-logo.png"
