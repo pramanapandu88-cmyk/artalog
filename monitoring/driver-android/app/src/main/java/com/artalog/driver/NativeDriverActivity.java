@@ -12,10 +12,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.drawable.GradientDrawable;
 import android.location.LocationManager;
 import android.net.Uri;
@@ -26,6 +23,8 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.text.InputType;
+import android.text.method.HideReturnsTransformationMethod;
+import android.text.method.PasswordTransformationMethod;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -43,13 +42,17 @@ import android.widget.Toast;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.osmdroid.util.GeoPoint;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.text.SimpleDateFormat;
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 import java.util.UUID;
@@ -67,10 +70,16 @@ public final class NativeDriverActivity extends Activity {
     private static final int REQUEST_BATTERY_SETTINGS = 206;
     private static final int REQUEST_PHOTO = 207;
     private static final int NAVY = Color.rgb(15, 23, 42);
+    private static final int BRAND_NAVY = Color.rgb(15, 42, 74);
+    private static final int BRAND_BLUE = Color.rgb(29, 78, 216);
+    private static final int BRAND_AMBER = Color.rgb(245, 158, 11);
+    private static final int BRAND_GREEN = Color.rgb(16, 185, 129);
+    private static final int BRAND_RED = Color.rgb(220, 38, 38);
     private static final int ORANGE = Color.rgb(234, 88, 12);
     private static final int MUTED = Color.rgb(100, 116, 139);
 
     private final ExecutorService io = Executors.newSingleThreadExecutor();
+    private final ExecutorService routeIo = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable pollTask = new Runnable() {
         @Override
@@ -98,7 +107,7 @@ public final class NativeDriverActivity extends Activity {
     private SignaturePadView signaturePad;
     private EditText receiverNameInput;
     private EditText epodNotesInput;
-    private Spinner receiverRoleInput;
+    private EditText receiverRoleInput;
     private Spinner conditionInput;
     private Spinner incidentTypeInput;
     private EditText incidentNoteInput;
@@ -106,7 +115,13 @@ public final class NativeDriverActivity extends Activity {
     private TextView gpsCoordsView;
     private TextView gpsSpeedView;
     private Button gpsToggleButton;
-    private RouteOverviewView routeOverviewView;
+    private DriverRouteMapView driverRouteMapView;
+    private final List<GeoPoint> routeGeometry = new ArrayList<>();
+    private String lastRouteContext = "";
+    private GeoPoint lastRoutedPosition;
+    private long lastRouteRequestAt;
+    private int routeRenderId;
+    private boolean routeRequestPending;
     private EditText loginEmailInput;
     private EditText loginPasswordInput;
     private EditText tripCodeInput;
@@ -131,6 +146,12 @@ public final class NativeDriverActivity extends Activity {
                     showToast("Data GPS dari layanan Android tidak valid.", Toast.LENGTH_SHORT);
                 }
                 updateGpsViews();
+                updateRouteMap(false);
+            }
+            String gpsError = intent.getStringExtra("error");
+            if (gpsError != null && !gpsError.isEmpty()) {
+                pendingErrorMessage = "GPS belum tersinkron ke server: " + gpsError;
+                if (shipment != null) showDriverScreen();
             }
             String requestId = intent.getStringExtra("requestId");
             if (pendingStopId != null && pendingStopId.equals(requestId)) {
@@ -157,11 +178,13 @@ public final class NativeDriverActivity extends Activity {
             main.postDelayed(pollTask, 8_000L);
             updateGpsViews();
         }
+        if (driverRouteMapView != null) driverRouteMapView.onResume();
     }
 
     @Override
     protected void onPause() {
         main.removeCallbacks(pollTask);
+        if (driverRouteMapView != null) driverRouteMapView.onPause();
         super.onPause();
     }
 
@@ -173,6 +196,7 @@ public final class NativeDriverActivity extends Activity {
             receiverRegistered = false;
         }
         io.shutdown();
+        routeIo.shutdownNow();
         super.onDestroy();
     }
 
@@ -243,11 +267,13 @@ public final class NativeDriverActivity extends Activity {
                     if (sessionExpired) {
                         showLoginScreen("Sesi Driver berakhir. Silakan masuk kembali.");
                     } else {
-                        showLoginScreen(
-                            DriverFirebaseRest.hasStoredSession(this)
-                                ? "Sesi tersimpan belum dapat diperiksa. Periksa koneksi, lalu coba lagi."
-                                : "Sesi aman tidak tersedia. Silakan masuk kembali."
-                        );
+                        if (DriverFirebaseRest.hasStoredSession(this)) {
+                            showSessionRecoveryScreen(
+                                "Sesi tetap tersimpan, tetapi belum dapat diverifikasi. Periksa koneksi lalu coba lagi."
+                            );
+                        } else {
+                            showLoginScreen("Sesi aman tidak tersedia. Silakan masuk kembali.");
+                        }
                     }
                 });
             }
@@ -258,8 +284,8 @@ public final class NativeDriverActivity extends Activity {
     private void showLoading(String message) {
         LinearLayout page = pageColumn();
         page.setGravity(Gravity.CENTER);
-        TextView title = text("ARTALOG DRIVER", 20, Color.WHITE, true);
-        TextView detail = text(message, 14, Color.rgb(203, 213, 225), false);
+        TextView title = text("ARTALOG DRIVER", 20, BRAND_NAVY, true);
+        TextView detail = text(message, 14, MUTED, false);
         page.addView(title);
         addSpace(page, 10);
         page.addView(detail);
@@ -270,55 +296,131 @@ public final class NativeDriverActivity extends Activity {
         user = null;
         shipment = null;
         LinearLayout page = pageColumn();
+        page.setBackgroundColor(Color.rgb(241, 245, 249));
         ScrollView scroll = new ScrollView(this);
         LinearLayout content = vertical();
-        content.setPadding(dp(22), dp(40), dp(22), dp(28));
-        TextView brand = text("ARTALOG", 14, Color.rgb(253, 186, 116), true);
-        TextView heading = text("Artalog Driver", 28, Color.WHITE, true);
-        TextView description = text(
-            "Masuk dengan akun Driver untuk membuka Trip dan menyinkronkan lokasi perjalanan.",
-            14,
-            Color.rgb(203, 213, 225),
+        content.setPadding(dp(18), 0, dp(18), dp(24));
+        LinearLayout brandHeader = vertical();
+        brandHeader.setPadding(dp(22), dp(32), dp(22), dp(34));
+        brandHeader.setBackground(new android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            new int[] {BRAND_NAVY, BRAND_BLUE}
+        ));
+        LinearLayout brandRow = new LinearLayout(this);
+        brandRow.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.artalog_launcher_foreground);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        logo.setPadding(dp(9), dp(9), dp(9), dp(9));
+        logo.setBackground(roundDrawable(Color.WHITE, 16));
+        brandRow.addView(logo, new LinearLayout.LayoutParams(dp(54), dp(54)));
+        LinearLayout brandText = vertical();
+        brandText.setPadding(dp(12), 0, 0, 0);
+        brandText.addView(text("PT ARTHA TAMA LOGISTIK", 10, Color.rgb(191, 219, 254), true));
+        brandText.addView(text("ARTALOG Driver", 23, Color.WHITE, true));
+        brandRow.addView(brandText);
+        brandHeader.addView(brandRow);
+        TextView intro = text(
+            "Sistem Manajemen Pengiriman Terpadu — Trucking & Operasional.",
+            13,
+            Color.rgb(219, 234, 254),
             false
         );
-        content.addView(brand);
-        addSpace(content, 8);
-        content.addView(heading);
-        addSpace(content, 8);
-        content.addView(description);
-        addSpace(content, 28);
-        if (message != null) content.addView(messageCard(message, Color.rgb(254, 243, 199)));
-        if (DriverFirebaseRest.hasStoredSession(this)) {
-            addSpace(content, 4);
-            content.addView(actionButton("Coba pulihkan sesi tersimpan", Color.rgb(3, 105, 161), this::restoreSession));
-            addSpace(content, 6);
-        }
+        intro.setPadding(0, dp(14), 0, 0);
+        brandHeader.addView(intro);
+        content.addView(brandHeader, new LinearLayout.LayoutParams(-1, -2));
+
+        LinearLayout form = card();
+        LinearLayout.LayoutParams formParams = new LinearLayout.LayoutParams(-1, -2);
+        formParams.topMargin = -dp(14);
+        form.setElevation(dp(4));
+        form.addView(text("Masuk Akun Driver", 19, NAVY, true));
+        form.addView(text("Gunakan email terdaftar dari operasional ARTALOG.", 12, MUTED, false));
+        addSpace(form, 10);
+        if (message != null) form.addView(messageCard(message, Color.rgb(254, 226, 226)));
+        form.addView(text("Email Driver", 12, NAVY, true));
         loginEmailInput = input("Email", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
         loginPasswordInput = input("Password", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        content.addView(loginEmailInput);
-        addSpace(content, 12);
-        content.addView(loginPasswordInput);
-        addSpace(content, 16);
-        content.addView(actionButton("Masuk sebagai Driver", ORANGE, this::signIn));
+        form.addView(loginEmailInput);
+        addSpace(form, 8);
+        LinearLayout passwordHeader = new LinearLayout(this);
+        passwordHeader.setGravity(Gravity.CENTER_VERTICAL);
+        passwordHeader.addView(text("Kata Sandi", 12, NAVY, true),
+            new LinearLayout.LayoutParams(0, -2, 1));
         Button resetPassword = new Button(this);
         resetPassword.setText("Lupa password?");
-        resetPassword.setTextSize(13);
+        resetPassword.setTextSize(11);
         resetPassword.setAllCaps(false);
-        resetPassword.setTextColor(Color.rgb(253, 186, 116));
+        resetPassword.setTextColor(BRAND_BLUE);
         resetPassword.setBackgroundColor(Color.TRANSPARENT);
         resetPassword.setOnClickListener(view -> showPasswordResetDialog());
-        content.addView(resetPassword);
+        passwordHeader.addView(resetPassword);
+        form.addView(passwordHeader);
+        LinearLayout passwordRow = new LinearLayout(this);
+        passwordRow.setGravity(Gravity.CENTER_VERTICAL);
+        passwordRow.addView(loginPasswordInput, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView showPassword = text("Lihat", 12, BRAND_BLUE, true);
+        showPassword.setGravity(Gravity.CENTER);
+        showPassword.setPadding(dp(10), 0, dp(4), 0);
+        showPassword.setOnClickListener(view -> {
+            int cursor = loginPasswordInput.getSelectionStart();
+            boolean showing = loginPasswordInput.getTransformationMethod()
+                instanceof PasswordTransformationMethod;
+            loginPasswordInput.setTransformationMethod(showing
+                ? HideReturnsTransformationMethod.getInstance()
+                : PasswordTransformationMethod.getInstance());
+            showPassword.setText(showing ? "Sembunyikan" : "Lihat");
+            if (cursor >= 0) loginPasswordInput.setSelection(
+                Math.min(cursor, loginPasswordInput.getText().length())
+            );
+        });
+        passwordRow.addView(showPassword);
+        form.addView(passwordRow);
+        addSpace(form, 10);
+        form.addView(actionButton("Masuk ke Aplikasi", BRAND_BLUE, this::signIn));
+        form.addView(messageCard(
+            "Sesi tetap aktif sampai Driver memilih keluar. Anda tidak perlu login ulang selama perjalanan.",
+            Color.rgb(239, 246, 255)
+        ));
+        content.addView(form, formParams);
+
         TextView footer = text(
-            "Sesi tersimpan secara aman di perangkat dan tetap aktif sampai Anda memilih Keluar akun.",
-            12,
-            Color.rgb(148, 163, 184),
+            "Kantor Pusat PT Artha Tama Logistik\nJl. Raya Kedep No. 02, Tlajung Udik, Gunung Putri, Bogor",
+            11,
+            MUTED,
             false
         );
-        footer.setPadding(0, dp(18), 0, 0);
+        footer.setGravity(Gravity.CENTER);
+        footer.setPadding(dp(8), dp(20), dp(8), dp(12));
         content.addView(footer);
         scroll.addView(content);
         page.addView(scroll, new LinearLayout.LayoutParams(-1, -1));
-        page.setBackgroundColor(NAVY);
+        setContentView(page);
+    }
+
+    private void showSessionRecoveryScreen(String message) {
+        user = null;
+        LinearLayout page = pageColumn();
+        page.setGravity(Gravity.CENTER);
+        page.setPadding(dp(24), dp(24), dp(24), dp(24));
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.artalog_launcher_foreground);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        logo.setPadding(dp(12), dp(12), dp(12), dp(12));
+        logo.setBackground(roundDrawable(Color.WHITE, 18));
+        page.addView(logo, new LinearLayout.LayoutParams(dp(76), dp(76)));
+        addSpace(page, 18);
+        page.addView(text("Memulihkan Sesi Driver", 22, BRAND_NAVY, true));
+        page.addView(messageCard(message, Color.rgb(239, 246, 255)));
+        page.addView(actionButton("Coba pulihkan sesi", BRAND_BLUE, this::restoreSession));
+        TextView note = text(
+            "Sesi tersimpan di perangkat. Tidak perlu memasukkan password lagi selama sesi masih berlaku.",
+            12,
+            MUTED,
+            false
+        );
+        note.setGravity(Gravity.CENTER);
+        page.addView(note);
         setContentView(page);
     }
 
@@ -344,7 +446,11 @@ public final class NativeDriverActivity extends Activity {
             } catch (IOException error) {
                 main.post(() -> {
                     requestInProgress = false;
-                    showLoginScreen(error.getMessage());
+                    if (DriverFirebaseRest.hasStoredSession(this)) {
+                        showSessionRecoveryScreen(error.getMessage());
+                    } else {
+                        showLoginScreen(error.getMessage());
+                    }
                 });
             }
         });
@@ -402,24 +508,32 @@ public final class NativeDriverActivity extends Activity {
             return;
         }
         LinearLayout page = pageColumn();
-        page.addView(topBar("ARTALOG DRIVER", "Keluar akun", this::askLogout));
+        page.setBackgroundColor(Color.rgb(241, 245, 249));
+        page.addView(topBar("ARTALOG DRIVER", "Keluar", this::askLogout));
         ScrollView scroll = new ScrollView(this);
         LinearLayout content = vertical();
         content.setPadding(dp(18), dp(20), dp(18), dp(22));
-        content.addView(text("Halo, " + displayUser(), 21, NAVY, true));
-        content.addView(text("Masukkan kode Trip yang diberikan Admin.", 14, MUTED, false));
-        addSpace(content, 18);
-        if (message != null) content.addView(messageCard(message, Color.rgb(254, 243, 199)));
-        tripCodeInput = input("TRIP-XXXXXXXXXXXXXXXX", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
-        tripCodeInput.setSingleLine(true);
-        content.addView(tripCodeInput);
-        addSpace(content, 12);
-        content.addView(actionButton("Buka Trip", ORANGE, this::claimTrip));
+        content.addView(text("Selamat bertugas,", 13, MUTED, false));
+        content.addView(text(displayUser(), 22, BRAND_NAVY, true));
         addSpace(content, 16);
-        content.addView(messageCard(
-            "Kode Trip hanya dapat dipakai oleh satu akun Driver. Trip dan sesi akun akan otomatis dipulihkan saat aplikasi dibuka kembali.",
-            Color.rgb(239, 246, 255)
+        LinearLayout tripCard = card();
+        tripCard.addView(text("Kode Trip Penugasan", 12, NAVY, true));
+        tripCard.addView(text("Masukkan kode dari Surat Perintah Kerja (SPK).", 12, MUTED, false));
+        addSpace(tripCard, 8);
+        if (message != null) tripCard.addView(messageCard(message, Color.rgb(254, 226, 226)));
+        tripCodeInput = input("TRIP-16 karakter", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+        tripCodeInput.setSingleLine(true);
+        tripCodeInput.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
+        tripCodeInput.setLetterSpacing(0.08f);
+        tripCard.addView(tripCodeInput);
+        addSpace(tripCard, 10);
+        tripCard.addView(actionButton("Buka Trip", BRAND_BLUE, this::claimTrip));
+        addSpace(tripCard, 12);
+        tripCard.addView(messageCard(
+            "Satu Kode Trip hanya dapat diklaim oleh satu akun Driver aktif. Sesi dan Trip akan dipulihkan otomatis saat aplikasi dibuka.",
+            Color.rgb(255, 251, 235)
         ));
+        content.addView(tripCard);
         scroll.addView(content);
         page.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(page);
@@ -447,9 +561,14 @@ public final class NativeDriverActivity extends Activity {
                 prefs().edit()
                     .putString("shipment_id", loaded.optString("id"))
                     .putString("trip_code", code)
+                    .remove("last_lat")
+                    .remove("last_lng")
+                    .remove("gps_last_seen_at")
+                    .remove("gps_updated_at")
                     .apply();
                 main.post(() -> {
                     requestInProgress = false;
+                    resetRouteState();
                     shipment = loaded;
                     selectedTab = 0;
                     showDriverScreen();
@@ -470,14 +589,19 @@ public final class NativeDriverActivity extends Activity {
             return;
         }
         LinearLayout page = pageColumn();
-        String title = shipment.optString("nopol", "Trip Aktif");
-        String sub = shipment.optString("doNumber", "");
-        page.addView(topBar(title, "Keluar", this::askLogout, sub));
+        page.setBackgroundColor(Color.rgb(241, 245, 249));
+        page.addView(topBar(shipment.optString("nopol", "Trip Aktif"), "Keluar", this::askLogout));
 
         FrameLayout contentFrame = new FrameLayout(this);
         ScrollView scroll = new ScrollView(this);
         LinearLayout content = vertical();
         content.setPadding(dp(14), dp(12), dp(14), dp(16));
+        if (pendingErrorMessage != null && !pendingErrorMessage.isEmpty()) {
+            syncStatusView = (TextView) messageCard(pendingErrorMessage, Color.rgb(254, 226, 226));
+            content.addView(syncStatusView);
+        } else {
+            syncStatusView = null;
+        }
         if (selectedTab == 0) buildHomeTab(content);
         else if (selectedTab == 1) buildDocumentTab(content);
         else if (selectedTab == 2) buildEpodTab(content);
@@ -495,114 +619,251 @@ public final class NativeDriverActivity extends Activity {
 
     private void buildHomeTab(LinearLayout content) {
         String status = shipment.optString("status", "Menunggu");
-        content.addView(cardTitle("Status Perjalanan", status));
-        TextView routeStatus = text(
-            "Tahap perjalanan akan tersinkron ke Admin dan Klien.",
+        LinearLayout tripSummary = card();
+        LinearLayout summaryHeader = new LinearLayout(this);
+        summaryHeader.setGravity(Gravity.CENTER_VERTICAL);
+        TextView statusPill = text("●  " + status, 12, BRAND_NAVY, true);
+        statusPill.setPadding(dp(10), dp(6), dp(10), dp(6));
+        statusPill.setBackground(roundDrawable(Color.rgb(254, 243, 199), 18));
+        summaryHeader.addView(statusPill, new LinearLayout.LayoutParams(0, -2, 1));
+        Button changeTrip = new Button(this);
+        changeTrip.setText("Ganti Trip");
+        changeTrip.setTextSize(11);
+        changeTrip.setAllCaps(false);
+        changeTrip.setTextColor(NAVY);
+        changeTrip.setBackground(roundDrawable(Color.rgb(241, 245, 249), 12));
+        changeTrip.setOnClickListener(view -> changeTrip());
+        summaryHeader.addView(changeTrip, new LinearLayout.LayoutParams(-2, dp(40)));
+        tripSummary.addView(summaryHeader);
+        addSpace(tripSummary, 12);
+        tripSummary.addView(text("NOMOR DELIVERY ORDER (DO)", 10, MUTED, true));
+        LinearLayout doRow = new LinearLayout(this);
+        doRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView doNumber = text(shipment.optString("doNumber", "—"), 15, BRAND_NAVY, true);
+        doNumber.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
+        doRow.addView(doNumber, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView copyDo = text("Salin", 11, BRAND_BLUE, true);
+        copyDo.setPadding(dp(8), dp(7), dp(8), dp(7));
+        copyDo.setOnClickListener(view -> {
+            android.content.ClipboardManager clipboard = (android.content.ClipboardManager)
+                getSystemService(CLIPBOARD_SERVICE);
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText(
+                "Nomor DO",
+                shipment.optString("doNumber", "")
+            ));
+            showToast("Nomor DO disalin.", Toast.LENGTH_SHORT);
+        });
+        doRow.addView(copyDo);
+        tripSummary.addView(doRow);
+        addSpace(tripSummary, 6);
+        tripSummary.addView(text(
+            shipment.optString("origin", "Titik muat")
+                + "  →  " + shipment.optString("destination", "Tujuan"),
             12,
             MUTED,
             false
-        );
-        content.addView(routeStatus);
+        ));
+        content.addView(tripSummary);
+        addSpace(content, 12);
+
+        content.addView(sectionTitle("Rute perjalanan"));
+        if (driverRouteMapView == null) {
+            driverRouteMapView = new DriverRouteMapView(this);
+            driverRouteMapView.setOnRecenter(this::recenterRouteMap);
+            driverRouteMapView.onResume();
+        }
+        if (driverRouteMapView.getParent() instanceof ViewGroup) {
+            ((ViewGroup) driverRouteMapView.getParent()).removeView(driverRouteMapView);
+        }
+        LinearLayout.LayoutParams mapParams = new LinearLayout.LayoutParams(-1, dp(245));
+        content.addView(driverRouteMapView, mapParams);
+        addSpace(content, 8);
+        content.addView(actionButton("Buka navigasi di Google Maps", BRAND_BLUE, this::openRoute));
         addSpace(content, 12);
 
         LinearLayout gpsCard = card();
-        gpsCard.addView(text("GPS PERANGKAT", 11, MUTED, true));
-        gpsStatusView = text(gpsStatusLabel(), 18, gpsActive() ? Color.rgb(5, 150, 105) : ORANGE, true);
-        gpsCard.addView(gpsStatusView);
-        gpsCoordsView = text(coordinates(), 13, NAVY, true);
-        gpsCard.addView(gpsCoordsView);
-        gpsSpeedView = text("Kecepatan: " + shipment.optInt("speed", 0) + " km/j", 13, MUTED, false);
-        gpsCard.addView(gpsSpeedView);
-        addSpace(gpsCard, 10);
+        LinearLayout gpsHeader = new LinearLayout(this);
+        gpsHeader.setGravity(Gravity.CENTER_VERTICAL);
+        TextView gpsDot = text("●", 20, gpsActive() ? BRAND_GREEN : BRAND_AMBER, true);
+        gpsHeader.addView(gpsDot);
+        LinearLayout gpsLabels = vertical();
+        gpsLabels.setPadding(dp(8), 0, dp(6), 0);
+        gpsLabels.addView(text("Status Pelacakan GPS", 14, NAVY, true));
+        gpsStatusView = text(gpsStatusLabel(), 12, gpsActive() ? BRAND_GREEN : BRAND_AMBER, true);
+        gpsLabels.addView(gpsStatusView);
+        gpsHeader.addView(gpsLabels, new LinearLayout.LayoutParams(0, -2, 1));
         gpsToggleButton = actionButton(
             prefs().getBoolean("tracking_enabled", false) ? "Hentikan GPS" : "Aktifkan GPS",
-            prefs().getBoolean("tracking_enabled", false) ? Color.rgb(185, 28, 28) : Color.rgb(5, 150, 105),
+            prefs().getBoolean("tracking_enabled", false) ? BRAND_RED : BRAND_GREEN,
             this::toggleGps
         );
-        gpsCard.addView(gpsToggleButton);
+        gpsToggleButton.setTextSize(11);
+        gpsHeader.addView(gpsToggleButton, new LinearLayout.LayoutParams(-2, dp(44)));
+        gpsCard.addView(gpsHeader);
+        addSpace(gpsCard, 10);
+        LinearLayout gpsMetrics = new LinearLayout(this);
+        gpsMetrics.setPadding(dp(10), dp(9), dp(10), dp(9));
+        gpsMetrics.setBackground(roundDrawable(Color.rgb(248, 250, 252), 12));
+        LinearLayout coordsColumn = vertical();
+        coordsColumn.addView(text("KOORDINAT TERKINI", 9, MUTED, true));
+        gpsCoordsView = text(coordinates(), 12, NAVY, true);
+        gpsCoordsView.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
+        coordsColumn.addView(gpsCoordsView);
+        gpsMetrics.addView(coordsColumn, new LinearLayout.LayoutParams(0, -2, 1));
+        View divider = new View(this);
+        divider.setBackgroundColor(Color.rgb(226, 232, 240));
+        LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(dp(1), dp(38));
+        dividerParams.setMargins(dp(8), 0, dp(8), 0);
+        gpsMetrics.addView(divider, dividerParams);
+        LinearLayout speedColumn = vertical();
+        speedColumn.addView(text("KECEPATAN ARMADA", 9, MUTED, true));
+        gpsSpeedView = text(shipment.optInt("speed", 0) + " km/j", 14, BRAND_NAVY, true);
+        speedColumn.addView(gpsSpeedView);
+        gpsMetrics.addView(speedColumn, new LinearLayout.LayoutParams(0, -2, 1));
+        gpsCard.addView(gpsMetrics);
         content.addView(gpsCard);
         addSpace(content, 12);
 
-        content.addView(sectionTitle("Rute dan tujuan"));
-        routeOverviewView = new RouteOverviewView(this, shipment);
-        content.addView(routeOverviewView);
-        addSpace(content, 10);
-        content.addView(actionButton("Buka rute di Google Maps", Color.rgb(3, 105, 161), this::openRoute));
-        addSpace(content, 14);
-
         LinearLayout details = card();
-        details.addView(text(shipment.optString("destination", "Tujuan belum diatur"), 17, NAVY, true));
-        details.addView(text("PIC: " + shipment.optString("clientPic", "-"), 13, MUTED, false));
-        details.addView(text(
-            shipment.optString("vehicleType", "-") + " • " + shipment.optString("nopol", "-"),
-            13,
-            MUTED,
-            false
-        ));
-        double weight = shipment.optDouble("weightKg", 0);
-        details.addView(text(
-            String.format(Locale.getDefault(), "%.2f ton • %s", weight / 1000.0, shipment.optString("cargoDesc", "-")),
-            13,
-            MUTED,
-            false
-        ));
-        addSpace(details, 8);
-        details.addView(actionButton("Ganti Trip", Color.rgb(71, 85, 105), this::changeTrip));
+        LinearLayout detailsHeader = new LinearLayout(this);
+        detailsHeader.setGravity(Gravity.CENTER_VERTICAL);
+        detailsHeader.addView(sectionTitle("Informasi Armada & Muatan"),
+            new LinearLayout.LayoutParams(0, -2, 1));
+        TextView plate = text(shipment.optString("nopol", "—"), 11, Color.WHITE, true);
+        plate.setPadding(dp(8), dp(5), dp(8), dp(5));
+        plate.setBackground(roundDrawable(NAVY, 8));
+        detailsHeader.addView(plate);
+        details.addView(detailsHeader);
+        addDetail(details, "Tujuan bongkar", shipment.optString("clientName", shipment.optString("destination", "—"))
+            + "\n" + shipment.optString("destinationAddress", shipment.optString("destination", "—")));
+        addDetail(details, "PIC penerima", shipment.optString("clientPic", "—"));
+        addDetail(details, "Jenis kendaraan", shipment.optString("vehicleType", "—"));
+        addDetail(details, "Berat muatan", String.format(Locale.getDefault(), "%,.0f kg", shipment.optDouble("weightKg", 0)));
+        addDetail(details, "Jenis muatan", shipment.optString("cargoDesc", "—"));
         content.addView(details);
         addSpace(content, 12);
-        content.addView(sectionTitle("Checkpoint perjalanan"));
+        content.addView(sectionTitle("Status & Riwayat Checkpoint"));
         Checkpoint checkpoint = getCheckpoint();
-        content.addView(actionButton(checkpoint.label, ORANGE, this::advanceCheckpoint));
+        content.addView(actionButton("＋  " + checkpoint.label, BRAND_BLUE, this::advanceCheckpoint));
         addSpace(content, 12);
-        content.addView(sectionTitle("Riwayat checkpoint"));
+        content.addView(text("Riwayat checkpoint", 13, NAVY, true));
         appendTimeline(content);
     }
 
     private void buildDocumentTab(LinearLayout content) {
-        content.addView(sectionTitle("Surat Jalan Digital"));
+        content.addView(sectionTitle("Dokumen Muatan Digital"));
         LinearLayout document = card();
-        document.addView(text(shipment.optString("doNumber", "-"), 23, NAVY, true));
-        document.addView(text("Kode Trip • " + shipment.optString("tripCode", "-"), 13, ORANGE, true));
-        addSpace(document, 10);
+        document.setPadding(dp(16), dp(16), dp(16), dp(18));
+        TextView heading = text("SURAT JALAN", 20, BRAND_NAVY, true);
+        document.addView(heading);
+        TextView verified = text("●  Data Trip terverifikasi dari server", 11, BRAND_GREEN, true);
+        document.addView(verified);
+        addSpace(document, 12);
+        addDetail(document, "Nomor DO", shipment.optString("doNumber", "—"));
+        addDetail(document, "Kode Trip", shipment.optString("tripCode", "—"));
         addDetail(document, "Klien", shipment.optString("clientName", shipment.optString("destination", "-")));
-        addDetail(document, "PIC penerima", shipment.optString("clientPic", "-")
-            + " • " + shipment.optString("clientPhone", "-"));
-        addDetail(document, "Alamat muat", shipment.optString("origin", "-"));
-        addDetail(document, "Alamat bongkar", shipment.optString("destination", "-"));
-        addDetail(document, "Armada", shipment.optString("vehicleType", "-")
-            + " • " + shipment.optString("nopol", "-"));
-        addDetail(document, "Muatan", String.format(
-            Locale.getDefault(),
-            "%.2f ton (%s kg)",
-            shipment.optDouble("weightKg", 0) / 1000.0,
-            shipment.optString("weightKg", "0")
+        LinearLayout picRow = new LinearLayout(this);
+        picRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout picDetails = vertical();
+        picDetails.addView(text("PIC penerima", 11, MUTED, false));
+        picDetails.addView(text(
+            shipment.optString("clientPic", "—") + " • " + shipment.optString("clientPhone", "—"),
+            13,
+            NAVY,
+            true
         ));
-        addDetail(document, "Deskripsi", shipment.optString("cargoDesc", "-"));
-        addDetail(document, "Instruksi", "Pastikan segel tetap utuh. Ambil foto bongkar dan tanda tangan PIC pada e-POD.");
+        picRow.addView(picDetails, new LinearLayout.LayoutParams(0, -2, 1));
+        Button callPic = new Button(this);
+        callPic.setText("Hubungi");
+        callPic.setTextSize(11);
+        callPic.setAllCaps(false);
+        callPic.setTextColor(Color.WHITE);
+        callPic.setBackground(roundDrawable(BRAND_GREEN, 10));
+        callPic.setOnClickListener(view -> {
+            String phone = shipment.optString("clientPhone", "").replaceAll("[^+0-9]", "");
+            if (phone.isEmpty()) {
+                showToast("Nomor PIC tidak tersedia.", Toast.LENGTH_SHORT);
+                return;
+            }
+            startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + phone)));
+        });
+        picRow.addView(callPic, new LinearLayout.LayoutParams(-2, dp(40)));
+        document.addView(picRow);
+        addSpace(document, 6);
+        addDetail(document, "Alamat muat", shipment.optString("origin", "-"));
+        addDetail(document, "Alamat bongkar", shipment.optString("destinationAddress", shipment.optString("destination", "-")));
+        addDetail(document, "Armada & nomor polisi", shipment.optString("vehicleType", "-")
+            + " • " + shipment.optString("nopol", "-"));
+        addDetail(document, "Berat muatan", String.format(Locale.getDefault(), "%,.0f kg", shipment.optDouble("weightKg", 0)));
+        addDetail(document, "Deskripsi muatan", shipment.optString("cargoDesc", "-"));
+        String instructions = shipment.optString("driverInstructions", "").trim();
+        addDetail(document, "Instruksi khusus", instructions.isEmpty()
+            ? "Tidak ada instruksi khusus pada data DO."
+            : instructions);
         content.addView(document);
     }
 
     private void buildEpodTab(LinearLayout content) {
-        content.addView(sectionTitle("Bukti Pengiriman (e-POD)"));
+        JSONObject submittedEpod = shipment.optJSONObject("epod");
+        if (submittedEpod != null && submittedEpod.optBoolean("verified", false)) {
+            content.addView(sectionTitle("Bukti Pengiriman"));
+            LinearLayout receipt = card();
+            receipt.setBackground(roundDrawable(Color.WHITE, 18));
+            TextView success = text("✓  e-POD Terkirim & Terverifikasi", 17, BRAND_GREEN, true);
+            receipt.addView(success);
+            receipt.addView(text(
+                "Bukti pengiriman telah tersimpan pada data DO di server ARTALOG.",
+                12,
+                MUTED,
+                false
+            ));
+            addSpace(receipt, 10);
+            addDetail(receipt, "Waktu penyelesaian", submittedEpod.optString("signedAt", "—"));
+            addDetail(receipt, "Nomor DO", shipment.optString("doNumber", "—"));
+            addDetail(receipt, "Kondisi barang", submittedEpod.optString("condition", "—"));
+            addDetail(receipt, "Diterima oleh", submittedEpod.optString("receiverName", shipment.optString("clientPic", "—")));
+            addDetail(receipt, "Jabatan", submittedEpod.optString("receiverRole", "—"));
+            String photo = submittedEpod.optString("photoDataUrl", "");
+            Bitmap submittedPhoto = photo.isEmpty() ? null : decodeDataUrl(photo);
+            if (submittedPhoto != null) {
+                ImageView image = new ImageView(this);
+                image.setImageBitmap(submittedPhoto);
+                image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                LinearLayout.LayoutParams imageParams = new LinearLayout.LayoutParams(-1, dp(150));
+                imageParams.topMargin = dp(8);
+                receipt.addView(image, imageParams);
+            }
+            String signatureData = submittedEpod.optString("signatureDataUrl", "");
+            Bitmap submittedSignature = signatureData.isEmpty() ? null : decodeDataUrl(signatureData);
+            if (submittedSignature != null) {
+                receipt.addView(text("Tanda tangan penerima", 12, NAVY, true));
+                ImageView signature = new ImageView(this);
+                signature.setImageBitmap(submittedSignature);
+                signature.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                signature.setBackground(roundDrawable(Color.rgb(248, 250, 252), 10));
+                LinearLayout.LayoutParams signatureParams = new LinearLayout.LayoutParams(-1, dp(96));
+                signatureParams.topMargin = dp(8);
+                receipt.addView(signature, signatureParams);
+            }
+            addSpace(receipt, 10);
+            receipt.addView(actionButton("Kembali ke Beranda Trip", BRAND_NAVY, () -> showTab(0)));
+            content.addView(receipt);
+            return;
+        }
+
+        content.addView(sectionTitle("Serah Terima & e-POD"));
         content.addView(text(
-            shipment.has("epod") && shipment.opt("epod") instanceof JSONObject
-                ? "e-POD sudah dikirim."
-                : "Lengkapi foto bukti bongkar dan tanda tangan penerima.",
+            "Lengkapi data penerima, foto bongkar, dan tanda tangan digital.",
             13,
             MUTED,
             false
         ));
         addSpace(content, 12);
-        receiverNameInput = input("Nama penerima barang", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        receiverNameInput = input("Nama lengkap penerima *", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
         receiverNameInput.setText(shipment.optString("clientPic", ""));
         content.addView(receiverNameInput);
         addSpace(content, 8);
-        receiverRoleInput = spinner(new String[] {
-            "Kepala Gudang / Warehouse Supervisor",
-            "Admin Receiving / QC",
-            "PIC Penerima / Logistik",
-            "Security / Pos Gerbang"
-        });
+        receiverRoleInput = input("Jabatan / bagian penerima *", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
         content.addView(receiverRoleInput);
         addSpace(content, 12);
         content.addView(sectionTitle("Foto bukti bongkar"));
@@ -619,7 +880,7 @@ public final class NativeDriverActivity extends Activity {
         }
         content.addView(photoPreview);
         addSpace(content, 8);
-        content.addView(actionButton("Ambil foto / pilih dari galeri", NAVY, this::choosePhotoSource));
+        content.addView(actionButton("Ambil foto / pilih dari galeri", BRAND_BLUE, this::choosePhotoSource));
         addSpace(content, 14);
         content.addView(sectionTitle("Tanda tangan penerima"));
         if (signaturePad == null) signaturePad = new SignaturePadView(this);
@@ -640,34 +901,36 @@ public final class NativeDriverActivity extends Activity {
         epodNotesInput.setGravity(Gravity.TOP | Gravity.START);
         content.addView(epodNotesInput);
         addSpace(content, 12);
-        content.addView(actionButton("Kirim e-POD & selesaikan pengiriman", Color.rgb(5, 150, 105), this::submitEpod));
+        content.addView(actionButton("Kirim / selesaikan pengiriman", BRAND_GREEN, this::submitEpod));
     }
 
     private void buildHelpTab(LinearLayout content) {
-        content.addView(sectionTitle("Bantuan dan laporan"));
+        content.addView(sectionTitle("Bantuan & Laporan"));
+        content.addView(actionButton("TOMBOL DARURAT (SOS)", BRAND_RED, this::confirmSos));
+        addSpace(content, 8);
+        content.addView(actionButton("Hubungi Dispatch Ops via WhatsApp", BRAND_GREEN, this::openWhatsApp));
+        addSpace(content, 12);
         content.addView(messageCard(
             "Laporan akan diteruskan ke Dispatch Ops ARTALOG beserta data Trip dan lokasi terakhir.",
             Color.rgb(239, 246, 255)
         ));
         incidentTypeInput = spinner(new String[] {
-            "Kendala Lapangan",
-            "Kemacetan",
-            "Kendala Kendaraan",
-            "Kendala Muatan",
-            "Kendala Lokasi"
+            "Kemacetan Parah / Pengalihan Rute",
+            "Antrean Bongkar Lama di Lokasi",
+            "Kendala Armada / Teknis Mesin",
+            "Dokumen / Alamat Tidak Sesuai",
+            "Lainnya"
         });
+        content.addView(text("Jenis kendala", 12, NAVY, true));
         content.addView(incidentTypeInput);
         addSpace(content, 8);
+        content.addView(text("Keterangan detail", 12, NAVY, true));
         incidentNoteInput = input("Jelaskan kendala (opsional)", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         incidentNoteInput.setMinLines(2);
         incidentNoteInput.setGravity(Gravity.TOP | Gravity.START);
         content.addView(incidentNoteInput);
         addSpace(content, 10);
-        content.addView(actionButton("Kirim laporan kendala", NAVY, () -> sendIncidentReport(false)));
-        addSpace(content, 10);
-        content.addView(actionButton("SOS DARURAT", Color.rgb(220, 38, 38), this::confirmSos));
-        addSpace(content, 10);
-        content.addView(actionButton("Hubungi Dispatch Ops via WhatsApp", Color.rgb(5, 150, 105), this::openWhatsApp));
+        content.addView(actionButton("Kirim laporan kendala", BRAND_BLUE, () -> sendIncidentReport(false)));
         addSpace(content, 16);
         content.addView(sectionTitle("Riwayat laporan"));
         if (alerts.length() == 0) {
@@ -677,10 +940,11 @@ public final class NativeDriverActivity extends Activity {
                 JSONObject alert = alerts.optJSONObject(i);
                 if (alert == null) continue;
                 LinearLayout row = card();
-                row.addView(text(alert.optString("title", "Laporan"), 15,
-                    "critical".equals(alert.optString("severity")) ? Color.rgb(185, 28, 28) : NAVY,
+                String urgency = "critical".equals(alert.optString("severity")) ? "URGENT" : "LAPORAN";
+                row.addView(text(urgency + "  •  " + alert.optString("time", ""), 10,
+                    "critical".equals(alert.optString("severity")) ? BRAND_RED : BRAND_BLUE,
                     true));
-                row.addView(text(alert.optString("time", ""), 11, MUTED, false));
+                row.addView(text(alert.optString("title", "Laporan"), 14, NAVY, true));
                 row.addView(text(alert.optString("detail", ""), 13, NAVY, false));
                 content.addView(row);
                 addSpace(content, 8);
@@ -714,8 +978,9 @@ public final class NativeDriverActivity extends Activity {
         }
         try {
             JSONArray timeline = timeline();
-            String note = hasLocation()
-                ? String.format(Locale.US, "GPS: %.4f, %.4f", shipment.optDouble("lat"), shipment.optDouble("lng"))
+            GeoPoint position = getDriverPosition();
+            String note = position != null
+                ? String.format(Locale.US, "GPS: %.4f, %.4f", position.getLatitude(), position.getLongitude())
                 : "Lokasi GPS belum tersedia";
             JSONObject event = new JSONObject()
                 .put("time", nowTime())
@@ -807,6 +1072,13 @@ public final class NativeDriverActivity extends Activity {
             showToast("Nama penerima wajib diisi.", Toast.LENGTH_SHORT);
             return;
         }
+        String role = receiverRoleInput == null
+            ? ""
+            : receiverRoleInput.getText().toString().trim();
+        if (role.isEmpty()) {
+            showToast("Jabatan atau bagian penerima wajib diisi.", Toast.LENGTH_SHORT);
+            return;
+        }
         if (photoDataUrl == null || photoDataUrl.isEmpty()) {
             showToast("Ambil atau pilih foto bukti bongkar terlebih dahulu.", Toast.LENGTH_SHORT);
             return;
@@ -816,12 +1088,11 @@ public final class NativeDriverActivity extends Activity {
             return;
         }
         try {
-            String role = receiverRoleInput.getSelectedItem().toString();
             String condition = conditionInput.getSelectedItem().toString();
             String time = nowTime();
             String signature = "data:image/png;base64," + signaturePad.getSignatureBase64();
             JSONObject epod = new JSONObject()
-                .put("receiverName", receiver + " (" + role + ")")
+                .put("receiverName", receiver)
                 .put("receiverRole", role)
                 .put("condition", condition)
                 .put("notes", epodNotesInput.getText().toString().trim())
@@ -943,6 +1214,7 @@ public final class NativeDriverActivity extends Activity {
             String detail = (note.isEmpty() ? "Laporan dari aplikasi Driver." : note)
                 + " | Posisi GPS: " + coordinates() + " (Supir: "
                 + shipment.optString("driverName", displayUser()) + ")";
+            GeoPoint position = getDriverPosition();
             String id = "ALT-" + System.currentTimeMillis();
             JSONObject alert = new JSONObject()
                 .put("id", id)
@@ -956,8 +1228,8 @@ public final class NativeDriverActivity extends Activity {
                 .put("title", category)
                 .put("detail", detail)
                 .put("time", time)
-                .put("lat", shipment.opt("lat") == null ? JSONObject.NULL : shipment.opt("lat"))
-                .put("lng", shipment.opt("lng") == null ? JSONObject.NULL : shipment.opt("lng"))
+                .put("lat", position == null ? JSONObject.NULL : position.getLatitude())
+                .put("lng", position == null ? JSONObject.NULL : position.getLongitude())
                 .put("resolved", false);
             JSONArray timeline = timeline();
             timeline.put(new JSONObject()
@@ -984,6 +1256,7 @@ public final class NativeDriverActivity extends Activity {
                     );
                     main.post(() -> {
                         requestInProgress = false;
+                        pendingErrorMessage = null;
                         shipment = fresh;
                         loadAlerts();
                         showDriverScreen();
@@ -992,6 +1265,7 @@ public final class NativeDriverActivity extends Activity {
                 } catch (IOException error) {
                     main.post(() -> {
                         requestInProgress = false;
+                        pendingErrorMessage = "Laporan gagal disinkronkan: " + error.getMessage();
                         showDriverScreen();
                         showToast("Laporan gagal disinkronkan: " + error.getMessage(), Toast.LENGTH_LONG);
                     });
@@ -1014,6 +1288,7 @@ public final class NativeDriverActivity extends Activity {
                 JSONObject fresh = DriverFirebaseRest.loadClaimedTrip(this, shipmentId, tripCode);
                 main.post(() -> {
                     requestInProgress = false;
+                    pendingErrorMessage = null;
                     shipment = fresh;
                     showDriverScreen();
                     showToast(successMessage, Toast.LENGTH_LONG);
@@ -1021,6 +1296,7 @@ public final class NativeDriverActivity extends Activity {
             } catch (IOException error) {
                 main.post(() -> {
                     requestInProgress = false;
+                    pendingErrorMessage = "Perubahan belum tersinkron: " + error.getMessage();
                     showDriverScreen();
                     showToast("Perubahan belum tersinkron: " + error.getMessage(), Toast.LENGTH_LONG);
                 });
@@ -1039,13 +1315,17 @@ public final class NativeDriverActivity extends Activity {
                 main.post(() -> {
                     refreshInProgress = false;
                     if (shipment == null || !id.equals(shipment.optString("id"))) return;
+                    pendingErrorMessage = null;
                     shipment = latest;
                     if (selectedTab != 2) showDriverScreen();
                 });
             } catch (IOException error) {
                 main.post(() -> {
                     refreshInProgress = false;
-                    if (showErrors) showToast("Sinkronisasi gagal: " + error.getMessage(), Toast.LENGTH_LONG);
+                    if (showErrors) {
+                        pendingErrorMessage = "Sinkronisasi gagal: " + error.getMessage();
+                        showDriverScreen();
+                    }
                 });
             }
         });
@@ -1062,6 +1342,8 @@ public final class NativeDriverActivity extends Activity {
             } catch (IOException error) {
                 main.post(() -> {
                     if (shipment != null && selectedTab == 3) {
+                        pendingErrorMessage = "Riwayat laporan belum dapat dimuat: " + error.getMessage();
+                        showDriverScreen();
                         showToast("Riwayat laporan belum dapat dimuat.", Toast.LENGTH_LONG);
                     }
                 });
@@ -1271,6 +1553,7 @@ public final class NativeDriverActivity extends Activity {
         pendingTripChange = false;
         pendingStopId = null;
         clearActiveTrip();
+        resetRouteState();
         shipment = null;
         photoDataUrl = null;
         signaturePad = null;
@@ -1285,6 +1568,7 @@ public final class NativeDriverActivity extends Activity {
         pendingStopId = null;
         DriverFirebaseRest.clearSession(this);
         clearActiveTrip();
+        resetRouteState();
         user = null;
         shipment = null;
         photoDataUrl = null;
@@ -1299,7 +1583,20 @@ public final class NativeDriverActivity extends Activity {
         prefs().edit()
             .remove("shipment_id")
             .remove("trip_code")
+            .remove("last_lat")
+            .remove("last_lng")
+            .remove("gps_last_seen_at")
+            .remove("gps_updated_at")
             .apply();
+    }
+
+    private void resetRouteState() {
+        routeRenderId++;
+        routeRequestPending = false;
+        lastRouteContext = "";
+        lastRoutedPosition = null;
+        lastRouteRequestAt = 0;
+        routeGeometry.clear();
     }
 
     @SuppressLint("UnspecifiedRegisterReceiverFlag")
@@ -1321,19 +1618,24 @@ public final class NativeDriverActivity extends Activity {
     private LinearLayout bottomTabs() {
         LinearLayout tabs = new LinearLayout(this);
         tabs.setOrientation(LinearLayout.HORIZONTAL);
-        tabs.setPadding(dp(5), dp(5), dp(5), dp(5));
+        tabs.setPadding(dp(5), dp(5), dp(5), dp(7));
         tabs.setBackgroundColor(Color.WHITE);
         String[] names = {"Beranda", "Surat Jalan", "e-POD", "Bantuan"};
+        String[] glyphs = {"⌂", "▤", "✓", "?"};
         for (int i = 0; i < names.length; i++) {
             final int index = i;
-            Button tab = new Button(this);
-            tab.setText(names[i]);
-            tab.setTextSize(10);
-            tab.setAllCaps(false);
-            tab.setTextColor(selectedTab == i ? ORANGE : MUTED);
-            tab.setBackgroundColor(Color.TRANSPARENT);
+            LinearLayout tab = vertical();
+            tab.setGravity(Gravity.CENTER);
+            tab.setPadding(dp(2), dp(4), dp(2), dp(3));
+            tab.setBackground(roundDrawable(
+                selectedTab == i ? Color.rgb(239, 246, 255) : Color.WHITE,
+                12
+            ));
+            tab.addView(text(glyphs[i], 18, selectedTab == i ? BRAND_BLUE : MUTED, true));
+            tab.addView(text(names[i], 10, selectedTab == i ? BRAND_BLUE : MUTED, selectedTab == i));
+            tab.setContentDescription(names[i]);
             tab.setOnClickListener(view -> showTab(index));
-            tabs.addView(tab, new LinearLayout.LayoutParams(0, dp(48), 1));
+            tabs.addView(tab, new LinearLayout.LayoutParams(0, dp(54), 1));
         }
         return tabs;
     }
@@ -1345,21 +1647,34 @@ public final class NativeDriverActivity extends Activity {
     private View topBar(String title, String action, Runnable onAction, String subtitle) {
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(dp(16), dp(12), dp(12), dp(12));
-        bar.setBackgroundColor(NAVY);
+        bar.setPadding(dp(14), dp(10), dp(10), dp(10));
+        bar.setBackgroundColor(BRAND_NAVY);
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.artalog_launcher_foreground);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        logo.setPadding(dp(6), dp(6), dp(6), dp(6));
+        logo.setBackground(roundDrawable(Color.WHITE, 11));
+        bar.addView(logo, new LinearLayout.LayoutParams(dp(42), dp(42)));
         LinearLayout titles = vertical();
-        TextView name = text(title, 16, Color.WHITE, true);
-        titles.addView(name);
-        if (!subtitle.isEmpty()) titles.addView(text(subtitle, 11, Color.rgb(203, 213, 225), false));
+        titles.setPadding(dp(10), 0, dp(6), 0);
+        String identity = shipment == null
+            ? "ARTALOG DRIVER"
+            : shipment.optString("tripCode", title)
+                + "  •  " + shipment.optString("nopol", "Armada");
+        titles.addView(text(identity, 12, Color.rgb(253, 230, 138), true));
+        String driver = shipment == null
+            ? displayUser() + " • Driver"
+            : shipment.optString("driverName", displayUser()) + " • ARTALOG Driver";
+        titles.addView(text(driver, 10, Color.rgb(219, 234, 254), false));
         bar.addView(titles, new LinearLayout.LayoutParams(0, -2, 1));
         Button button = new Button(this);
         button.setText(action);
-        button.setTextSize(11);
+        button.setTextSize(10);
         button.setAllCaps(false);
         button.setTextColor(Color.WHITE);
-        button.setBackground(roundDrawable(Color.rgb(51, 65, 85), 12));
+        button.setBackground(roundDrawable(0x334A6B90, 12));
         button.setOnClickListener(view -> onAction.run());
-        bar.addView(button, new LinearLayout.LayoutParams(-2, dp(42)));
+        bar.addView(button, new LinearLayout.LayoutParams(-2, dp(40)));
         return bar;
     }
 
@@ -1391,7 +1706,7 @@ public final class NativeDriverActivity extends Activity {
     }
 
     private TextView sectionTitle(String value) {
-        TextView view = text(value, 16, NAVY, true);
+        TextView view = text(value, 15, BRAND_NAVY, true);
         view.setPadding(dp(2), dp(2), 0, dp(8));
         return view;
     }
@@ -1425,7 +1740,9 @@ public final class NativeDriverActivity extends Activity {
         edit.setHintTextColor(MUTED);
         edit.setInputType(inputType);
         edit.setPadding(dp(14), dp(11), dp(14), dp(11));
-        edit.setBackground(roundDrawable(Color.WHITE, 12));
+        GradientDrawable background = roundDrawable(Color.WHITE, 12);
+        background.setStroke(dp(1), Color.rgb(203, 213, 225));
+        edit.setBackground(background);
         return edit;
     }
 
@@ -1483,38 +1800,251 @@ public final class NativeDriverActivity extends Activity {
     private void updateGpsViews() {
         if (shipment == null || gpsStatusView == null) return;
         gpsStatusView.setText(gpsStatusLabel());
-        gpsStatusView.setTextColor(gpsActive() ? Color.rgb(5, 150, 105) : ORANGE);
+        gpsStatusView.setTextColor(gpsActive() ? BRAND_GREEN : BRAND_AMBER);
         gpsCoordsView.setText(coordinates());
-        gpsSpeedView.setText("Kecepatan: " + shipment.optInt("speed", 0) + " km/j");
+        gpsSpeedView.setText(shipment.optInt("speed", 0) + " km/j");
         if (gpsToggleButton != null) {
             gpsToggleButton.setText(prefs().getBoolean("tracking_enabled", false) ? "Hentikan GPS" : "Aktifkan GPS");
         }
-        if (routeOverviewView != null) routeOverviewView.invalidate();
+        updateRouteMap(false);
     }
 
     private String gpsStatusLabel() {
-        if (gpsActive()) return "GPS AKTIF • Sinkron";
+        if (gpsActive()) return "GPS aktif • mengirim lokasi";
+        if (getDriverPosition() != null) return "GPS hilang • posisi terakhir";
         return prefs().getBoolean("tracking_enabled", false)
-            ? "GPS MENUNGGU POSISI"
-            : "GPS BELUM AKTIF";
+            ? "GPS menunggu posisi"
+            : "GPS belum aktif";
     }
 
     private boolean gpsActive() {
-        return shipment != null && shipment.optBoolean("gpsActive", false);
+        if (shipment == null) return false;
+        long localUpdate = prefs().getLong("gps_last_seen_at", 0);
+        if (prefs().getBoolean("tracking_enabled", false)
+            && localUpdate > 0
+            && isTimestampFresh(localUpdate)) {
+            return true;
+        }
+        if (!hasShipmentPosition() || !shipment.optBoolean("gpsActive", true)) return false;
+        Long timestamp = getShipmentGpsTimestampMillis();
+        return timestamp == null || isTimestampFresh(timestamp);
     }
 
     private boolean hasLocation() {
-        return shipment != null
-            && shipment.has("lat")
-            && shipment.has("lng")
-            && Double.isFinite(shipment.optDouble("lat", Double.NaN))
-            && Double.isFinite(shipment.optDouble("lng", Double.NaN));
+        return getDriverPosition() != null;
     }
 
     private String coordinates() {
-        return hasLocation()
-            ? String.format(Locale.US, "%.5f, %.5f", shipment.optDouble("lat"), shipment.optDouble("lng"))
-            : "Menunggu koordinat GPS";
+        GeoPoint position = getDriverPosition();
+        return position == null
+            ? "Menunggu koordinat GPS"
+            : String.format(Locale.US, "%.5f, %.5f", position.getLatitude(), position.getLongitude());
+    }
+
+    private boolean hasShipmentPosition() {
+        if (shipment == null || !shipment.has("lat") || !shipment.has("lng")) return false;
+        double latitude = shipment.optDouble("lat", Double.NaN);
+        double longitude = shipment.optDouble("lng", Double.NaN);
+        return Double.isFinite(latitude) && Double.isFinite(longitude)
+            && latitude >= -90 && latitude <= 90
+            && longitude >= -180 && longitude <= 180;
+    }
+
+    private GeoPoint getDriverPosition() {
+        if (shipment == null) return null;
+        float localLatitude = prefs().getFloat("last_lat", Float.NaN);
+        float localLongitude = prefs().getFloat("last_lng", Float.NaN);
+        long localTimestamp = prefs().getLong("gps_last_seen_at", 0);
+        Long serverTimestamp = getShipmentGpsTimestampMillis();
+        if (Float.isFinite(localLatitude)
+            && Float.isFinite(localLongitude)
+            && (serverTimestamp == null || localTimestamp > serverTimestamp)) {
+            return new GeoPoint(localLatitude, localLongitude);
+        }
+        if (hasShipmentPosition()) {
+            return new GeoPoint(shipment.optDouble("lat"), shipment.optDouble("lng"));
+        }
+        return Float.isFinite(localLatitude) && Float.isFinite(localLongitude)
+            ? new GeoPoint(localLatitude, localLongitude)
+            : null;
+    }
+
+    private Long getShipmentGpsTimestampMillis() {
+        if (shipment == null) return null;
+        Object raw = shipment.opt("gpsUpdatedAt");
+        if (raw == null || raw == JSONObject.NULL || raw.toString().isEmpty()) {
+            raw = shipment.opt("gpsLastSeenAt");
+        }
+        if (raw instanceof Number) return ((Number) raw).longValue();
+        if (raw == null || raw == JSONObject.NULL) return null;
+        try {
+            return Instant.parse(raw.toString()).toEpochMilli();
+        } catch (DateTimeParseException ignored) {
+            return null;
+        }
+    }
+
+    private boolean isTimestampFresh(long timestamp) {
+        long age = System.currentTimeMillis() - timestamp;
+        return age >= -30_000L && age <= 90_000L;
+    }
+
+    private List<GeoPoint> getWaypoints() {
+        List<GeoPoint> result = new ArrayList<>();
+        JSONArray points = shipment == null ? null : shipment.optJSONArray("waypoints");
+        if (points == null) return result;
+        for (int i = 0; i < points.length(); i++) {
+            JSONArray point = points.optJSONArray(i);
+            if (point == null || point.length() < 2) continue;
+            double latitude = point.optDouble(0, Double.NaN);
+            double longitude = point.optDouble(1, Double.NaN);
+            if (!Double.isFinite(latitude) || !Double.isFinite(longitude)
+                || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+                continue;
+            }
+            result.add(new GeoPoint(latitude, longitude));
+        }
+        return result;
+    }
+
+    private List<String> getWaypointTitles(List<GeoPoint> waypoints) {
+        List<String> titles = new ArrayList<>();
+        if (waypoints.isEmpty()) return titles;
+        titles.add("Titik muat utama: " + shipment.optString("origin", "—"));
+        JSONArray stops = shipment.optJSONArray("stops");
+        for (int i = 1; i < waypoints.size() - 1; i++) {
+            JSONObject stop = stops == null ? null : stops.optJSONObject(i - 1);
+            if (stop == null) {
+                titles.add("Titik perjalanan " + (i + 1));
+            } else {
+                String type = "muat".equals(stop.optString("type"))
+                    ? "Titik muat tambahan"
+                    : "Titik bongkar tambahan";
+                titles.add(type + ": " + stop.optString("address", "—"));
+            }
+        }
+        titles.add("Tujuan utama: " + shipment.optString(
+            "destinationAddress",
+            shipment.optString("destination", "—")
+        ));
+        return titles;
+    }
+
+    private void updateRouteMap(boolean recenter) {
+        if (driverRouteMapView == null || shipment == null) return;
+        List<GeoPoint> waypoints = getWaypoints();
+        List<String> waypointTitles = getWaypointTitles(waypoints);
+        int routeIndex = Math.max(0, Math.min(shipment.optInt("routeIndex", 0), Math.max(waypoints.size() - 1, 0)));
+        GeoPoint position = getDriverPosition();
+        boolean livePosition = gpsActive();
+        List<GeoPoint> routePoints = new ArrayList<>();
+        if (position != null) {
+            routePoints.add(position);
+            for (int i = Math.min(routeIndex + 1, waypoints.size()); i < waypoints.size(); i++) {
+                routePoints.add(waypoints.get(i));
+            }
+        } else {
+            for (int i = routeIndex; i < waypoints.size(); i++) {
+                routePoints.add(waypoints.get(i));
+            }
+        }
+
+        StringBuilder contextBuilder = new StringBuilder(shipment.optString("id"))
+            .append('|').append(livePosition).append('|').append(routeIndex);
+        for (GeoPoint waypoint : waypoints) {
+            contextBuilder.append('|')
+                .append(String.format(Locale.US, "%.5f,%.5f", waypoint.getLatitude(), waypoint.getLongitude()));
+        }
+        String routeContext = contextBuilder.toString();
+        boolean contextChanged = !routeContext.equals(lastRouteContext);
+        boolean fitRoute = lastRouteContext.isEmpty() || (contextChanged && routeGeometry.isEmpty());
+        double movedMeters = position == null || lastRoutedPosition == null
+            ? 0
+            : position.distanceToAsDouble(lastRoutedPosition);
+        boolean retryDue = System.currentTimeMillis() - lastRouteRequestAt >= 30_000L;
+        boolean shouldRefresh = contextChanged
+            || movedMeters >= 150
+            || (retryDue && (livePosition || routeGeometry.isEmpty()));
+        if (contextChanged) routeGeometry.clear();
+        driverRouteMapView.setMapData(
+            waypoints,
+            waypointTitles,
+            routeGeometry,
+            position,
+            livePosition,
+            recenter || fitRoute
+        );
+        driverRouteMapView.setMessage(position == null
+            ? "Rute dari titik perjalanan"
+            : livePosition ? "GPS AKTIF • Rute menuju titik berikutnya" : "GPS HILANG • Posisi terakhir");
+
+        if (routePoints.size() < 2) {
+            routeGeometry.clear();
+            routeRequestPending = false;
+            driverRouteMapView.setMapData(
+                waypoints,
+                waypointTitles,
+                routeGeometry,
+                position,
+                livePosition,
+                recenter || fitRoute
+            );
+            driverRouteMapView.setMessage("Titik rute belum lengkap");
+            return;
+        }
+        if (!shouldRefresh || (routeRequestPending && !contextChanged)) return;
+
+        int renderId = ++routeRenderId;
+        String shipmentId = shipment.optString("id");
+        lastRouteContext = routeContext;
+        lastRoutedPosition = position;
+        lastRouteRequestAt = System.currentTimeMillis();
+        routeRequestPending = true;
+        driverRouteMapView.setMessage("Menghitung rute truk...");
+        routeIo.execute(() -> {
+            try {
+                List<GeoPoint> geometry = TruckRouteClient.getTruckRoute(routePoints);
+                main.post(() -> {
+                    if (renderId != routeRenderId || shipment == null
+                        || !shipmentId.equals(shipment.optString("id"))) return;
+                    routeGeometry.clear();
+                    routeGeometry.addAll(geometry);
+                    routeRequestPending = false;
+                    driverRouteMapView.setMapData(
+                        waypoints,
+                        waypointTitles,
+                        routeGeometry,
+                        position,
+                        livePosition,
+                        recenter || fitRoute
+                    );
+                    driverRouteMapView.setMessage(livePosition
+                        ? "Rute truk aktif • titik berikutnya"
+                        : "Rute truk • posisi GPS terakhir");
+                });
+            } catch (IOException error) {
+                main.post(() -> {
+                    if (renderId != routeRenderId || shipment == null
+                        || !shipmentId.equals(shipment.optString("id"))) return;
+                    routeRequestPending = false;
+                    driverRouteMapView.setMessage("Rute API gagal: " + error.getMessage());
+                });
+            }
+        });
+    }
+
+    private void recenterRouteMap() {
+        if (driverRouteMapView == null) return;
+        GeoPoint position = getDriverPosition();
+        if (position == null) {
+            List<GeoPoint> waypoints = getWaypoints();
+            int index = Math.max(0, Math.min(
+                shipment == null ? 0 : shipment.optInt("routeIndex", 0),
+                Math.max(waypoints.size() - 1, 0)
+            ));
+            if (!waypoints.isEmpty()) position = waypoints.get(index);
+        }
+        driverRouteMapView.recenter(position);
     }
 
     private JSONArray timeline() throws JSONException {
@@ -1546,39 +2076,41 @@ public final class NativeDriverActivity extends Activity {
     }
 
     private void openRoute() {
-        if (!hasLocation()) {
-            showToast("Aktifkan GPS dan tunggu sampai koordinat tampil.", Toast.LENGTH_LONG);
-            return;
-        }
-        JSONArray points = shipment.optJSONArray("waypoints");
-        if (points == null || points.length() < 2) {
+        List<GeoPoint> points = getWaypoints();
+        if (points.size() < 2) {
             showToast("Titik muat dan tujuan belum lengkap. Hubungi Admin.", Toast.LENGTH_LONG);
             return;
         }
         try {
-            JSONArray destination = points.getJSONArray(points.length() - 1);
+            int routeIndex = Math.max(0, Math.min(shipment.optInt("routeIndex", 0), points.size() - 1));
+            GeoPoint position = getDriverPosition();
+            GeoPoint origin = position == null ? points.get(routeIndex) : position;
+            GeoPoint destination = points.get(points.size() - 1);
             StringBuilder url = new StringBuilder("https://www.google.com/maps/dir/?api=1");
-            url.append("&origin=").append(shipment.optDouble("lat")).append(",").append(shipment.optDouble("lng"));
-            url.append("&destination=").append(destination.getDouble(0)).append(",").append(destination.getDouble(1));
+            url.append("&origin=").append(origin.getLatitude()).append(",").append(origin.getLongitude());
+            url.append("&destination=").append(destination.getLatitude()).append(",").append(destination.getLongitude());
             url.append("&travelmode=driving");
-            if (points.length() > 2) {
+            if (routeIndex + 1 < points.size() - 1) {
                 StringBuilder waypoints = new StringBuilder();
-                for (int i = 1; i < points.length() - 1; i++) {
+                for (int i = routeIndex + 1; i < points.size() - 1; i++) {
                     if (waypoints.length() > 0) waypoints.append("|");
-                    JSONArray point = points.getJSONArray(i);
-                    waypoints.append(point.getDouble(0)).append(",").append(point.getDouble(1));
+                    GeoPoint point = points.get(i);
+                    waypoints.append(point.getLatitude()).append(",").append(point.getLongitude());
                 }
                 url.append("&waypoints=").append(Uri.encode(waypoints.toString()));
             }
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url.toString())));
+        } catch (android.content.ActivityNotFoundException error) {
+            showToast("Aplikasi peta untuk membuka navigasi tidak tersedia.", Toast.LENGTH_LONG);
         } catch (Exception error) {
             showToast("Rute tidak dapat dibuka: " + error.getMessage(), Toast.LENGTH_LONG);
         }
     }
 
     private void openWhatsApp() {
-        String location = hasLocation()
-            ? "https://maps.google.com/?q=" + shipment.optDouble("lat") + "," + shipment.optDouble("lng")
+        GeoPoint position = getDriverPosition();
+        String location = position != null
+            ? "https://maps.google.com/?q=" + position.getLatitude() + "," + position.getLongitude()
             : "Lokasi GPS belum tersedia";
         String message = "Halo Dispatch Ops PT Artha Tama Logistik (ARTALOG),\n"
             + "Laporan Driver:\n"
@@ -1628,87 +2160,6 @@ public final class NativeDriverActivity extends Activity {
             || requestCode == REQUEST_LOCATION_SETTINGS
             || requestCode == REQUEST_BATTERY_SETTINGS) {
             beginGpsPermissionFlow();
-        }
-    }
-
-    private final class RouteOverviewView extends View {
-        private final JSONObject trip;
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-        RouteOverviewView(Context context, JSONObject trip) {
-            super(context);
-            this.trip = trip;
-            setBackground(roundDrawable(Color.rgb(239, 246, 255), 16));
-            setLayoutParams(new LinearLayout.LayoutParams(-1, dp(180)));
-        }
-
-        @Override
-        protected void onDraw(Canvas canvas) {
-            super.onDraw(canvas);
-            JSONArray points = trip.optJSONArray("waypoints");
-            if (points == null || points.length() < 2) {
-                paint.setColor(MUTED);
-                paint.setTextSize(dp(14));
-                canvas.drawText("Titik rute belum tersedia", dp(16), getHeight() / 2f, paint);
-                return;
-            }
-            float left = dp(28);
-            float right = getWidth() - dp(28);
-            float top = dp(28);
-            float bottom = getHeight() - dp(30);
-            ArrayList<float[]> coords = new ArrayList<>();
-            double minLat = Double.MAX_VALUE;
-            double maxLat = -Double.MAX_VALUE;
-            double minLng = Double.MAX_VALUE;
-            double maxLng = -Double.MAX_VALUE;
-            for (int i = 0; i < points.length(); i++) {
-                JSONArray point = points.optJSONArray(i);
-                if (point == null || point.length() < 2) continue;
-                double lat = point.optDouble(0, Double.NaN);
-                double lng = point.optDouble(1, Double.NaN);
-                if (!Double.isFinite(lat) || !Double.isFinite(lng)) continue;
-                coords.add(new float[] {(float) lat, (float) lng});
-                minLat = Math.min(minLat, lat);
-                maxLat = Math.max(maxLat, lat);
-                minLng = Math.min(minLng, lng);
-                maxLng = Math.max(maxLng, lng);
-            }
-            if (coords.size() < 2) return;
-            double latSpan = Math.max(0.001, maxLat - minLat);
-            double lngSpan = Math.max(0.001, maxLng - minLng);
-            Path route = new Path();
-            for (int i = 0; i < coords.size(); i++) {
-                float[] point = coords.get(i);
-                float x = left + (float) ((point[1] - minLng) / lngSpan) * (right - left);
-                float y = bottom - (float) ((point[0] - minLat) / latSpan) * (bottom - top);
-                if (i == 0) route.moveTo(x, y);
-                else route.lineTo(x, y);
-            }
-            paint.setColor(Color.rgb(2, 132, 199));
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(dp(4));
-            paint.setStrokeCap(Paint.Cap.ROUND);
-            canvas.drawPath(route, paint);
-            paint.setStyle(Paint.Style.FILL);
-            for (int i = 0; i < coords.size(); i++) {
-                float[] point = coords.get(i);
-                float x = left + (float) ((point[1] - minLng) / lngSpan) * (right - left);
-                float y = bottom - (float) ((point[0] - minLat) / latSpan) * (bottom - top);
-                paint.setColor(i == coords.size() - 1 ? ORANGE : Color.rgb(37, 99, 235));
-                canvas.drawCircle(x, y, dp(10), paint);
-                paint.setColor(Color.WHITE);
-                paint.setTextSize(dp(10));
-                paint.setTextAlign(Paint.Align.CENTER);
-                canvas.drawText(String.valueOf(i + 1), x, y + dp(3), paint);
-            }
-            if (hasLocation()) {
-                float x = left + (float) ((shipment.optDouble("lng") - minLng) / lngSpan) * (right - left);
-                float y = bottom - (float) ((shipment.optDouble("lat") - minLat) / latSpan) * (bottom - top);
-                if (x >= left && x <= right && y >= top && y <= bottom) {
-                    paint.setColor(Color.rgb(5, 150, 105));
-                    canvas.drawCircle(x, y, dp(8), paint);
-                }
-            }
         }
     }
 

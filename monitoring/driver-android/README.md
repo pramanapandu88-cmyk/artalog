@@ -1,8 +1,10 @@
 # Artalog Driver for Android
 
-The APK has a native Android interface for Driver sign-in, Trip access, GPS tracking, digital delivery confirmation, and incident reporting. It uses the existing Driver accounts, trip codes, and Firestore shipment records without embedding the web portal.
+The APK has a native Android interface for Driver sign-in, Trip access, GPS tracking, digital delivery confirmation, and incident reporting. Its screens follow the supplied mobile prototype while using live shipment data and the existing Firebase/Firestore records; the web portal is not embedded.
 
-The encrypted Firebase refresh token keeps the Driver signed in across app restarts. The session is cleared only when the Driver chooses **Keluar akun**, or Firebase invalidates the account session. Passwords are never stored.
+The encrypted Firebase refresh token keeps the Driver signed in across app restarts. A temporary network failure keeps the session and provides a retry screen; the session is cleared only when the Driver chooses **Keluar akun**, or Firebase invalidates the account session. Passwords are never stored.
+
+The home screen uses OpenStreetMap tiles and the same Valhalla truck-routing endpoint as the web pages. When available, the route starts at the live Driver position; when GPS is stale or unavailable, it starts at the last known position or the current planned waypoint. Internet access is required for map tiles and route calculations. OpenStreetMap attribution is shown on the map. Turn-by-turn navigation can be opened in Google Maps.
 
 ## Build
 

@@ -15,6 +15,7 @@ import java.io.IOException;
 
 final class SignaturePadView extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint hintPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
     private Bitmap bitmap;
     private Canvas drawingCanvas;
@@ -37,6 +38,9 @@ final class SignaturePadView extends View {
         paint.setStrokeWidth(4f);
         paint.setStrokeCap(Paint.Cap.ROUND);
         paint.setStrokeJoin(Paint.Join.ROUND);
+        hintPaint.setColor(Color.rgb(148, 163, 184));
+        hintPaint.setTextSize(15f);
+        hintPaint.setTextAlign(Paint.Align.CENTER);
     }
 
     @Override
@@ -53,6 +57,14 @@ final class SignaturePadView extends View {
         super.onDraw(canvas);
         if (bitmap != null) canvas.drawBitmap(bitmap, 0, 0, null);
         canvas.drawPath(path, paint);
+        if (!hasSignature) {
+            canvas.drawText(
+                "Goreskan tanda tangan di area ini",
+                getWidth() / 2f,
+                getHeight() / 2f - (hintPaint.ascent() + hintPaint.descent()) / 2f,
+                hintPaint
+            );
+        }
     }
 
     @Override
