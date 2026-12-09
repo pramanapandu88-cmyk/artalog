@@ -11,6 +11,75 @@
   let currentState = null;
   let signatureCanvas = null;
   let originalTextNodes = [];
+  let nativeMapFrame = 0;
+
+  function scheduleNativeMapBounds() {
+    if (nativeMapFrame) cancelAnimationFrame(nativeMapFrame);
+    nativeMapFrame = requestAnimationFrame(() => {
+      nativeMapFrame = 0;
+      if (!window.Artalog || !currentState || currentState.screen !== "home") {
+        if (window.Artalog) window.Artalog.updateHomeMapBounds(0, 0, 0, 0, window.devicePixelRatio || 1);
+        return;
+      }
+      const map = byId("native-home-map");
+      const container = byId("screen-container");
+      if (!map || !container || !map.getClientRects().length) {
+        window.Artalog.updateHomeMapBounds(0, 0, 0, 0, window.devicePixelRatio || 1);
+        return;
+      }
+      const rect = map.getBoundingClientRect();
+      const clip = container.getBoundingClientRect();
+      const left = Math.max(0, rect.left, clip.left);
+      const top = Math.max(0, rect.top, clip.top);
+      const right = Math.min(window.innerWidth, rect.right, clip.right);
+      const bottom = Math.min(window.innerHeight, rect.bottom, clip.bottom);
+      if (right <= left || bottom <= top) {
+        window.Artalog.updateHomeMapBounds(0, 0, 0, 0, window.devicePixelRatio || 1);
+        return;
+      }
+      window.Artalog.updateHomeMapBounds(
+        left, top, right - left, bottom - top, window.devicePixelRatio || 1
+      );
+    });
+  }
+
+  function renderGpsStatus(state) {
+    const connected = Boolean(state.gpsConnected);
+    const card = byId("gps-card");
+    const dot = byId("gps-pulse-dot");
+    const label = byId("gps-status-label");
+    const syncStatus = byId("gps-sync-status");
+    const headerIcon = byId("sb-gps-icon");
+    if (card) {
+      card.classList.toggle("border-emerald-500/40", connected);
+      card.classList.toggle("border-red-500/40", !connected);
+    }
+    if (dot) {
+      dot.className = connected
+        ? "relative w-3.5 h-3.5 rounded-full bg-[#10B981] gps-pulse"
+        : "relative w-3.5 h-3.5 rounded-full bg-red-600";
+    }
+    if (label) {
+      label.textContent = fallback(state.gpsStatus);
+      label.className = connected
+        ? "text-xs font-bold text-[#10B981]"
+        : "text-xs font-bold text-red-600";
+    }
+    if (syncStatus) {
+      syncStatus.textContent = fallback(state.gpsSyncStatus);
+      syncStatus.className = connected
+        ? "text-[10px] text-emerald-700 mt-0.5"
+        : "text-[10px] text-red-700 mt-0.5";
+    }
+    if (headerIcon) {
+      headerIcon.className = connected
+        ? "fa-solid fa-location-dot text-emerald-400"
+        : "fa-solid fa-location-dot text-red-400";
+      headerIcon.title = connected
+        ? "GPS tersambung dan tersinkron"
+        : "GPS hilang atau belum tersinkron";
+    }
+  }
 
   function setText(id, value) {
     const node = byId(id);
@@ -177,6 +246,7 @@
     }
 
     setText("header-trip-code", trip);
+    setText("home-trip-code-pill", trip);
     setText("header-plate", plate);
     const headerName = document.querySelector("#global-header p");
     if (headerName) headerName.textContent = driver + " • ARTALOG Driver";
@@ -189,10 +259,9 @@
       routeNames[0].textContent = origin;
       routeNames[1].textContent = destination;
     }
-    const routeButton = document.querySelector("#screen-home button[onclick*='openGoogleMapsSimulation']");
-    if (routeButton) routeButton.querySelector("span").textContent = "Lihat Peta & Rute";
-    const gpsLabel = byId("gps-status-label");
-    if (gpsLabel) gpsLabel.textContent = fallback(state.gpsStatus);
+    const routeButton = document.querySelector("#screen-home button[onclick*='openRouteNavigation']");
+    if (routeButton) routeButton.querySelector("span").textContent = "Buka Navigasi di Google Maps";
+    renderGpsStatus(state);
     setText("gps-coords", state.coordinates);
     setText("gps-speed", (state.speed || 0) + " km/j");
     const gpsButton = byId("btn-toggle-gps");
@@ -201,6 +270,29 @@
       gpsButton.innerHTML = active
         ? '<i class="fa-solid fa-power-off"></i><span>Hentikan GPS</span>'
         : '<i class="fa-solid fa-satellite"></i><span>Aktifkan GPS</span>';
+    }
+    const checkpointButton = byId("btn-primary-checkpoint");
+    const checkpointLabel = byId("btn-checkpoint-label");
+    const checkpointIcon = byId("btn-checkpoint-icon");
+    const checkpointText = fallback(state.checkpointLabel || state.checkpoint);
+    if (checkpointLabel) checkpointLabel.textContent = checkpointText;
+    const checkpointTitle = checkpointText.toLowerCase();
+    if (checkpointIcon) {
+      const icon = checkpointTitle.includes("muat") ? "fa-boxes-packing"
+        : checkpointTitle.includes("bongkar") ? "fa-dolly"
+          : checkpointTitle.includes("e-pod") || checkpointTitle.includes("selesai") ? "fa-file-signature"
+            : checkpointTitle.includes("tiba") || checkpointTitle.includes("titik") ? "fa-location-dot"
+              : "fa-truck-fast";
+      checkpointIcon.className = "fa-solid " + icon + " text-base";
+    }
+    if (checkpointButton) {
+      const color = checkpointTitle.includes("mulai muat") ? "from-blue-600 to-blue-700 shadow-blue-600/25"
+        : checkpointTitle.includes("berangkat") || checkpointTitle.includes("selesai")
+          ? "from-emerald-600 to-emerald-700 shadow-emerald-600/25"
+          : "from-orange-500 to-orange-600 shadow-orange-500/25";
+      checkpointButton.className = "w-full min-h-[52px] px-4 py-3 rounded-2xl bg-gradient-to-r "
+        + color + " active:scale-[0.98] text-white font-extrabold text-sm shadow-lg flex items-center justify-between";
+      checkpointButton.disabled = Boolean(state.loading);
     }
 
     const tripInput = byId("input-trip-code");
@@ -243,13 +335,16 @@
 
     renderTimeline(shipment, state.checkpoint);
     renderAlerts(state.alerts);
+    scheduleNativeMapBounds();
   }
 
   window.switchScreen = function (screen) {
     if (["home", "suratjalan", "epod", "help"].includes(screen) && window.Artalog) {
       window.Artalog.navigate(screen);
     }
+    if (currentState) currentState.screen = screen;
     nativeSwitchScreen(screen);
+    scheduleNativeMapBounds();
   };
 
   window.setGlobalCondition = function (condition) {
@@ -319,7 +414,12 @@
     }
     if (currentState.error) window.showNativeError(currentState.error, page);
     if (currentState.tripError) window.showNativeError(currentState.tripError, "tripcode");
+    scheduleNativeMapBounds();
   };
+
+  window.addEventListener("resize", scheduleNativeMapBounds, { passive: true });
+  const mapScrollContainer = byId("screen-container");
+  if (mapScrollContainer) mapScrollContainer.addEventListener("scroll", scheduleNativeMapBounds, { passive: true });
 
   window.showNativeError = function (message, screen) {
     const target = screen || (currentState && currentState.screen) || "home";
@@ -381,8 +481,8 @@
     }
   };
 
-  window.openGoogleMapsSimulation = function () {
-    if (window.Artalog) window.Artalog.openRouteMap();
+  window.openRouteNavigation = function () {
+    if (window.Artalog) window.Artalog.openNavigationRoute();
   };
 
   window.advanceCheckpoint = function () {

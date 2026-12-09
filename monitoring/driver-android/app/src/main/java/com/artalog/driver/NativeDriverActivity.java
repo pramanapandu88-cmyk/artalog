@@ -28,6 +28,7 @@ import android.text.method.PasswordTransformationMethod;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -140,6 +141,10 @@ public final class NativeDriverActivity extends Activity {
     private boolean webSessionRecovery;
     private String webTripError;
     private AlertDialog routeMapDialog;
+    private int homeMapLeft = -1;
+    private int homeMapTop = -1;
+    private int homeMapWidth = -1;
+    private int homeMapHeight = -1;
 
     private final BroadcastReceiver gpsReceiver = new BroadcastReceiver() {
         @Override
@@ -155,6 +160,8 @@ public final class NativeDriverActivity extends Activity {
                     }
                     shipment.put("speed", intent.getIntExtra("speed", 0));
                     shipment.put("gpsActive", intent.getBooleanExtra("gpsActive", false));
+                    shipment.put("gpsUpdatedAt", intent.getLongExtra("gpsUpdatedAt", 0));
+                    shipment.put("gpsLastSeenAt", intent.getLongExtra("gpsLastSeenAt", 0));
                 } catch (JSONException error) {
                     showToast("Data GPS dari layanan Android tidak valid.", Toast.LENGTH_SHORT);
                 }
@@ -213,7 +220,32 @@ public final class NativeDriverActivity extends Activity {
                 return true;
             }
         });
-        setContentView(webView);
+        root = new FrameLayout(this);
+        root.setBackgroundColor(BRAND_NAVY);
+        root.setOnApplyWindowInsetsListener((view, insets) -> {
+            int topInset;
+            int bottomInset;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                android.graphics.Insets systemInsets = insets.getInsets(
+                    WindowInsets.Type.statusBars()
+                        | WindowInsets.Type.navigationBars()
+                        | WindowInsets.Type.displayCutout()
+                );
+                topInset = systemInsets.top;
+                bottomInset = systemInsets.bottom;
+            } else {
+                topInset = insets.getSystemWindowInsetTop();
+                bottomInset = insets.getSystemWindowInsetBottom();
+            }
+            view.setPadding(0, topInset, 0, bottomInset);
+            return insets;
+        });
+        root.addView(webView, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        ));
+        setContentView(root);
+        root.requestApplyInsets();
         webView.loadUrl("file:///android_asset/driver-app.html");
         registerGpsReceiver();
         restoreSession();
@@ -253,6 +285,7 @@ public final class NativeDriverActivity extends Activity {
             webView.destroy();
             webView = null;
         }
+        if (driverRouteMapView != null) driverRouteMapView.onPause();
         super.onDestroy();
     }
 
@@ -401,6 +434,16 @@ public final class NativeDriverActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void openNavigationRoute() {
+            runOnUiThread(NativeDriverActivity.this::openRoute);
+        }
+
+        @JavascriptInterface
+        public void updateHomeMapBounds(double left, double top, double width, double height, double scale) {
+            runOnUiThread(() -> NativeDriverActivity.this.updateHomeMapBounds(left, top, width, height, scale));
+        }
+
+        @JavascriptInterface
         public void changeTrip() {
             runOnUiThread(NativeDriverActivity.this::changeTripFromWeb);
         }
@@ -517,6 +560,8 @@ public final class NativeDriverActivity extends Activity {
             state.put("gpsActive", gpsActive());
             state.put("trackingEnabled", prefs().getBoolean("tracking_enabled", false));
             state.put("gpsStatus", gpsStatusLabel());
+            state.put("gpsSyncStatus", gpsSyncStatus());
+            state.put("gpsConnected", gpsActive());
             state.put("coordinates", coordinates());
             state.put("speed", shipment == null ? 0 : shipment.optInt("speed", 0));
             GeoPoint position = getDriverPosition();
@@ -663,6 +708,8 @@ public final class NativeDriverActivity extends Activity {
                     .remove("last_lng")
                     .remove("gps_last_seen_at")
                     .remove("gps_updated_at")
+                    .remove("gps_synced_at")
+                    .remove("gps_sync_error_message")
                     .apply();
                 main.post(() -> {
                     requestInProgress = false;
@@ -694,6 +741,7 @@ public final class NativeDriverActivity extends Activity {
         webTripError = null;
         webSessionRecovery = false;
         pushWebState();
+        updateRouteMap(false);
         resumeGpsServiceIfNeeded();
         main.removeCallbacks(pollTask);
         main.postDelayed(pollTask, 30_000L);
@@ -1708,29 +1756,79 @@ public final class NativeDriverActivity extends Activity {
 
     private void showRouteMap() {
         if (shipment == null) return;
-        if (driverRouteMapView != null && routeMapDialog != null && routeMapDialog.isShowing()) {
+        selectedTab = 0;
+        webScreen = "home";
+        pushWebState();
+        runWebScript(
+            "var map=document.getElementById('native-home-map');"
+                + "if(map)map.scrollIntoView({behavior:'smooth',block:'center'});"
+        );
+        main.postDelayed(this::recenterRouteMap, 350L);
+    }
+
+    private void updateHomeMapBounds(
+        double left,
+        double top,
+        double width,
+        double height,
+        double scale
+    ) {
+        if (root == null || shipment == null || !"home".equals(webScreen)
+            || !Double.isFinite(left) || !Double.isFinite(top)
+            || !Double.isFinite(width) || !Double.isFinite(height)
+            || width <= 0 || height <= 0) {
+            if (driverRouteMapView != null) driverRouteMapView.setVisibility(View.GONE);
             return;
         }
-        DriverRouteMapView mapView = new DriverRouteMapView(this);
-        mapView.setOnRecenter(this::recenterRouteMap);
-        mapView.setLayoutParams(new ViewGroup.LayoutParams(-1, dp(440)));
-        driverRouteMapView = mapView;
-        routeMapDialog = new AlertDialog.Builder(this)
-            .setTitle("Rute perjalanan Driver")
-            .setView(mapView)
-            .setNegativeButton("Tutup", null)
-            .setPositiveButton("Buka navigasi", (dialog, which) -> openRoute())
-            .create();
-        routeMapDialog.setOnDismissListener(dialog -> {
-            if (driverRouteMapView == mapView) driverRouteMapView = null;
-            routeRenderId++;
-            routeRequestPending = false;
-            mapView.onPause();
-            routeMapDialog = null;
-        });
-        routeMapDialog.show();
-        mapView.onResume();
-        updateRouteMap(true);
+
+        double pixelScale = Double.isFinite(scale) && scale >= 1 && scale <= 5
+            ? scale
+            : getResources().getDisplayMetrics().density;
+        int mapLeft = Math.max(0, (int) Math.round(left * pixelScale));
+        int mapTop = Math.max(0, (int) Math.round(top * pixelScale));
+        int availableWidth = Math.max(0, root.getWidth() - root.getPaddingLeft() - root.getPaddingRight() - mapLeft);
+        int availableHeight = Math.max(0, root.getHeight() - root.getPaddingTop() - root.getPaddingBottom() - mapTop);
+        int mapWidth = Math.min(availableWidth, (int) Math.round(width * pixelScale));
+        int mapHeight = Math.min(availableHeight, (int) Math.round(height * pixelScale));
+        if (mapWidth <= 0 || mapHeight <= 0) {
+            if (driverRouteMapView != null) driverRouteMapView.setVisibility(View.GONE);
+            return;
+        }
+
+        if (driverRouteMapView == null) {
+            driverRouteMapView = new DriverRouteMapView(this);
+            driverRouteMapView.setOnRecenter(this::recenterRouteMap);
+            driverRouteMapView.onResume();
+            root.addView(driverRouteMapView, new FrameLayout.LayoutParams(
+                mapWidth,
+                mapHeight,
+                Gravity.TOP | Gravity.START
+            ));
+            homeMapLeft = -1;
+            updateRouteMap(true);
+        } else if (driverRouteMapView.getParent() != root) {
+            if (driverRouteMapView.getParent() instanceof ViewGroup) {
+                ((ViewGroup) driverRouteMapView.getParent()).removeView(driverRouteMapView);
+            }
+            root.addView(driverRouteMapView);
+        }
+
+        driverRouteMapView.setVisibility(View.VISIBLE);
+        if (mapLeft != homeMapLeft || mapTop != homeMapTop
+            || mapWidth != homeMapWidth || mapHeight != homeMapHeight) {
+            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                mapWidth,
+                mapHeight,
+                Gravity.TOP | Gravity.START
+            );
+            params.leftMargin = mapLeft;
+            params.topMargin = mapTop;
+            driverRouteMapView.setLayoutParams(params);
+            homeMapLeft = mapLeft;
+            homeMapTop = mapTop;
+            homeMapWidth = mapWidth;
+            homeMapHeight = mapHeight;
+        }
     }
 
     private void finishTripChange(String stopError) {
@@ -1771,6 +1869,8 @@ public final class NativeDriverActivity extends Activity {
             .remove("last_lng")
             .remove("gps_last_seen_at")
             .remove("gps_updated_at")
+            .remove("gps_synced_at")
+            .remove("gps_sync_error_message")
             .apply();
     }
 
@@ -1987,24 +2087,59 @@ public final class NativeDriverActivity extends Activity {
     }
 
     private String gpsStatusLabel() {
-        if (gpsActive()) return "GPS aktif • mengirim lokasi";
-        if (getDriverPosition() != null) return "GPS hilang • posisi terakhir";
-        return prefs().getBoolean("tracking_enabled", false)
-            ? "GPS menunggu posisi"
-            : "GPS belum aktif";
+        if (gpsActive()) return "GPS aktif • tersinkron ke Admin & Klien";
+        if (!prefs().getString("gps_sync_error_message", "").isEmpty()) {
+            return "GPS tidak tersinkron • posisi terakhir";
+        }
+        if (prefs().getBoolean("tracking_enabled", false)) {
+            long lastSeen = prefs().getLong("gps_last_seen_at", 0);
+            if (prefs().getBoolean("gps_active", false)
+                && lastSeen > 0
+                && isTimestampFresh(lastSeen)) {
+                return "GPS aktif • belum tersinkron ke server";
+            }
+            return getDriverPosition() == null
+                ? "GPS menunggu posisi"
+                : "GPS hilang • posisi terakhir";
+        }
+        return getDriverPosition() == null
+            ? "GPS belum aktif"
+            : "GPS tidak aktif • posisi terakhir";
+    }
+
+    private String gpsSyncStatus() {
+        if (gpsActive()) return "Lokasi dikonfirmasi server dan tersedia di panel Admin & Klien.";
+        String syncError = prefs().getString("gps_sync_error_message", "");
+        if (!syncError.isEmpty()) return "Belum tersinkron ke Admin & Klien: " + syncError;
+        if (prefs().getBoolean("tracking_enabled", false)) {
+            long lastSeen = prefs().getLong("gps_last_seen_at", 0);
+            if (prefs().getBoolean("gps_active", false)
+                && lastSeen > 0
+                && isTimestampFresh(lastSeen)) {
+                return "Menunggu konfirmasi sinkronisasi lokasi ke Admin & Klien.";
+            }
+        }
+        return getDriverPosition() == null
+            ? "Belum ada posisi yang dikirim ke panel Admin & Klien."
+            : "Panel Admin & Klien menggunakan koordinat posisi terakhir.";
     }
 
     private boolean gpsActive() {
         if (shipment == null) return false;
-        long localUpdate = prefs().getLong("gps_last_seen_at", 0);
-        if (prefs().getBoolean("tracking_enabled", false)
-            && localUpdate > 0
-            && isTimestampFresh(localUpdate)) {
-            return true;
+        if (!prefs().getString("gps_sync_error_message", "").isEmpty()) return false;
+        if (prefs().getBoolean("tracking_enabled", false)) {
+            long localUpdate = prefs().getLong("gps_last_seen_at", 0);
+            long syncedAt = prefs().getLong("gps_synced_at", 0);
+            return prefs().getBoolean("gps_active", false)
+                && localUpdate > 0
+                && isTimestampFresh(localUpdate)
+                && syncedAt >= localUpdate
+                && isTimestampFresh(syncedAt)
+                && prefs().getString("gps_sync_error_message", "").isEmpty();
         }
         if (!hasShipmentPosition() || !shipment.optBoolean("gpsActive", true)) return false;
         Long timestamp = getShipmentGpsTimestampMillis();
-        return timestamp == null || isTimestampFresh(timestamp);
+        return timestamp != null && isTimestampFresh(timestamp);
     }
 
     private boolean hasLocation() {

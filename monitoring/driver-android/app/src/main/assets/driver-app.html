@@ -67,6 +67,9 @@
     .hidden {
       display: none !important;
     }
+    #native-home-map {
+      height: 224px;
+    }
     body > main {
       display: flex !important;
       width: 100% !important;
@@ -226,11 +229,8 @@
     <header id="global-header" class="bg-[#0F2A4A] text-white px-4 py-3 flex items-center justify-between border-b border-blue-900/60 shrink-0 z-20 shadow-md">
       <div class="flex items-center gap-2.5 min-w-0">
         <!-- Ikon Geometris Kecil ARTALOG -->
-        <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center shrink-0 shadow-inner border border-blue-400/30">
-          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none">
-            <path d="M12 2L3 19H8.5L12 12L15.5 19H21L12 2Z" fill="currentColor"/>
-            <path d="M9.5 16H14.5L12 21L9.5 16Z" fill="#F59E0B"/>
-          </svg>
+        <div class="w-9 h-9 rounded-xl bg-white p-1 flex items-center justify-center shrink-0 shadow-inner border border-white/80">
+          <img src="artalog-logo.png" alt="Logo ARTALOG" class="w-full h-full object-contain">
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
@@ -557,22 +557,45 @@
               </div>
             </div>
 
-            <!-- Tombol Buka Rute di Google Maps -->
-            <button onclick="openGoogleMapsSimulation()" class="w-full min-h-[50px] bg-[#1D4ED8] hover:bg-blue-800 active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-md shadow-blue-600/20 flex items-center justify-center gap-2 transition">
+            <button onclick="openRouteNavigation()" class="w-full min-h-[44px] bg-[#1D4ED8] hover:bg-blue-800 active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-md shadow-blue-600/20 flex items-center justify-center gap-2 transition">
               <i class="fa-solid fa-map-location-dot text-base"></i>
-              <span>Buka Rute di Google Maps</span>
+              <span>Buka Navigasi di Google Maps</span>
             </button>
           </div>
         </div>
 
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-3.5 py-3 flex items-center justify-between gap-2">
+            <div>
+              <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Peta & Rute Perjalanan</p>
+              <p id="home-map-caption" class="text-xs font-semibold text-slate-700">Rute truk dan titik perjalanan</p>
+            </div>
+            <span id="home-trip-code-pill" class="font-mono text-[10px] font-extrabold px-2 py-1 rounded bg-slate-100 text-slate-700">—</span>
+          </div>
+          <div id="native-home-map" class="relative w-full bg-slate-200">
+            <div class="absolute inset-0 flex items-center justify-center text-xs text-slate-500">
+              Peta akan tampil saat data Trip tersedia
+            </div>
+          </div>
+        </div>
+
+        <button id="btn-primary-checkpoint" onclick="advanceCheckpoint()" class="w-full min-h-[52px] px-4 py-3 rounded-2xl bg-gradient-to-r from-orange-500 to-orange-600 active:scale-[0.98] text-white font-extrabold text-sm shadow-lg flex items-center justify-between">
+          <span class="flex items-center gap-2.5">
+            <i id="btn-checkpoint-icon" class="fa-solid fa-boxes-packing text-base"></i>
+            <span id="btn-checkpoint-label">Mulai Muat / Siap Berangkat</span>
+          </span>
+          <i class="fa-solid fa-chevron-right text-xs opacity-80"></i>
+        </button>
+
         <!-- Kartu Status GPS Real-Time -->
-        <div id="gps-card" class="bg-white rounded-2xl p-4 shadow-sm border-2 border-emerald-500/40 transition-all">
+        <div id="gps-card" class="bg-white rounded-2xl p-4 shadow-sm border-2 border-red-500/40 transition-all">
           <div class="flex items-center justify-between gap-2 mb-3">
             <div class="flex items-center gap-2.5">
-              <div id="gps-pulse-dot" class="relative w-3.5 h-3.5 rounded-full bg-[#10B981] gps-pulse"></div>
+              <div id="gps-pulse-dot" class="relative w-3.5 h-3.5 rounded-full bg-red-600"></div>
               <div>
                 <h3 class="font-bold text-sm text-slate-900">Status Pelacakan GPS</h3>
-                <p id="gps-status-label" class="text-xs font-bold text-[#10B981]">GPS Aktif • Mengirim Lokasi</p>
+                <p id="gps-status-label" class="text-xs font-bold text-red-600">GPS belum tersambung</p>
+                <p id="gps-sync-status" class="text-[10px] text-slate-500 mt-0.5">Belum tersinkron ke panel Admin & Klien</p>
               </div>
             </div>
             <button id="btn-toggle-gps" onclick="toggleGpsTracking()" class="min-h-[44px] px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-[#DC2626] border border-red-200 font-bold text-xs flex items-center gap-1.5 transition">
@@ -636,9 +659,6 @@
               <i class="fa-solid fa-flag-checkered text-[#F59E0B]"></i>
               <span>Status & Riwayat Checkpoint</span>
             </h3>
-            <button onclick="advanceCheckpoint()" class="text-[11px] font-bold text-[#1D4ED8] bg-blue-50 hover:bg-blue-100 px-2.5 py-1.5 rounded-lg">
-              + Update Titik
-            </button>
           </div>
 
           <div id="checkpoint-timeline" class="relative pl-6 space-y-4 before:content-[''] before:absolute before:left-[9px] before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">

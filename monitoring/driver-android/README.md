@@ -4,7 +4,7 @@ The APK uses the supplied ARTALOG Driver prototype as its local application UI. 
 
 The encrypted Firebase refresh token keeps the Driver signed in across app restarts. A temporary network failure keeps the session and provides a retry screen; the session is cleared only when the Driver chooses **Keluar akun**, or Firebase invalidates the account session. Passwords are never stored.
 
-The route preview opens on demand and uses OpenStreetMap tiles and the same Valhalla truck-routing endpoint as the web pages. When available, the route starts at the live Driver position; when GPS is stale or unavailable, it starts at the last known position or the current planned waypoint. Internet access is required for map tiles and route calculations. OpenStreetMap attribution is shown on the map. Turn-by-turn navigation can be opened in Google Maps.
+The home screen shows an OpenStreetMap route map with the Driver position and planned loading, intermediate, and unloading points. It uses the same Valhalla truck-routing endpoint as the web pages, prioritizes the latest GPS position, and keeps the last position visible when GPS is lost. GPS is marked green only after a recent fix has been acknowledged by Firestore; otherwise the app shows a red lost/unsynced status and explains whether Admin and Client panels are using the last position. Checkpoint actions follow the web Driver flow, from loading and departure through each stop, unloading, and e-POD. The app respects Android status-bar, camera-cutout, and navigation-bar insets. Internet access is required for map tiles and route calculations. OpenStreetMap attribution is shown on the map. Turn-by-turn navigation can be opened in Google Maps.
 
 ## Build
 

@@ -33,9 +33,25 @@ public final class BackgroundLocationService extends Service {
     private static final int NOTIFICATION_ID = 2301;
     private static final String PREFS = "artalog_driver_tracking";
     private static final String TAG = "ArtalogDriverGps";
+    private static final long GPS_STALE_AFTER_MS = 90_000L;
+    private static final long GPS_WATCHDOG_INTERVAL_MS = 30_000L;
 
     private final ExecutorService networkExecutor = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Runnable locationWatchdog = new Runnable() {
+        @Override
+        public void run() {
+            if (stopped || !preferences().getBoolean("tracking_enabled", false)) return;
+            SharedPreferences prefs = preferences();
+            long lastSeen = prefs.getLong("gps_last_seen_at", 0);
+            if (prefs.getBoolean("gps_active", false)
+                && lastSeen > 0
+                && System.currentTimeMillis() - lastSeen > GPS_STALE_AFTER_MS) {
+                markGpsSignalLost();
+            }
+            mainHandler.postDelayed(this, GPS_WATCHDOG_INTERVAL_MS);
+        }
+    };
     private LocationManager locationManager;
     private LocationListener locationListener;
     private boolean locationUpdatesRequested;
@@ -108,6 +124,7 @@ public final class BackgroundLocationService extends Service {
     @Override
     public void onDestroy() {
         stopped = true;
+        mainHandler.removeCallbacks(locationWatchdog);
         removeLocationUpdates();
         networkExecutor.shutdown();
         super.onDestroy();
@@ -160,6 +177,8 @@ public final class BackgroundLocationService extends Service {
             );
             locationUpdatesRequested = true;
             preferences().edit().putBoolean("tracking_enabled", true).apply();
+            mainHandler.removeCallbacks(locationWatchdog);
+            mainHandler.postDelayed(locationWatchdog, GPS_WATCHDOG_INTERVAL_MS);
             updateNotification("GPS aktif - lokasi dikirim ke admin");
             broadcastStatus(null, null, null);
         } catch (SecurityException | IllegalArgumentException error) {
@@ -180,11 +199,49 @@ public final class BackgroundLocationService extends Service {
             networkExecutor.execute(() -> {
                 try {
                     DriverFirebaseRest.writeGpsInactive(this, shipmentId);
+                    preferences().edit()
+                        .putLong("gps_synced_at", System.currentTimeMillis())
+                        .remove("gps_sync_error_message")
+                        .apply();
+                    mainHandler.post(() -> broadcastStatus(null, null, null));
                 } catch (IOException error) {
                     Log.e(TAG, "Status GPS yang dimatikan tidak dapat disinkronkan.", error);
+                    preferences().edit()
+                        .putString("gps_sync_error_message", error.getMessage())
+                        .apply();
+                    mainHandler.post(() -> broadcastStatus(null, null, error.getMessage()));
                 }
             });
         }
+    }
+
+    private void markGpsSignalLost() {
+        SharedPreferences prefs = preferences();
+        String shipmentId = prefs.getString("shipment_id", "");
+        prefs.edit()
+            .putBoolean("gps_active", false)
+            .putString("gps_sync_error_message", "Tidak ada pembaruan koordinat GPS dalam 90 detik.")
+            .apply();
+        updateNotification("GPS hilang - mengirim posisi terakhir");
+        broadcastStatus(null, null, "GPS tidak mengirim lokasi baru. Panel menampilkan posisi terakhir.");
+        if (shipmentId.isEmpty()) return;
+
+        networkExecutor.execute(() -> {
+            try {
+                DriverFirebaseRest.writeGpsInactive(this, shipmentId);
+                prefs.edit()
+                    .putLong("gps_synced_at", System.currentTimeMillis())
+                    .remove("gps_sync_error_message")
+                    .apply();
+                mainHandler.post(() -> broadcastStatus(null, null, null));
+            } catch (IOException error) {
+                Log.e(TAG, "Status GPS hilang gagal disinkronkan.", error);
+                prefs.edit()
+                    .putString("gps_sync_error_message", error.getMessage())
+                    .apply();
+                mainHandler.post(() -> broadcastStatus(null, null, error.getMessage()));
+            }
+        });
     }
 
     private void onLocation(Location location) {
@@ -208,6 +265,7 @@ public final class BackgroundLocationService extends Service {
             .putInt("last_heading", heading)
             .putLong("gps_updated_at", now)
             .putLong("gps_last_seen_at", now)
+            .remove("gps_sync_error_message")
             .apply();
 
         broadcastStatus(null, location, null);
@@ -223,8 +281,19 @@ public final class BackgroundLocationService extends Service {
                     heading,
                     hasHeading
                 );
+                preferences().edit()
+                    .putLong("gps_synced_at", System.currentTimeMillis())
+                    .remove("gps_sync_error_message")
+                    .apply();
+                mainHandler.post(() -> {
+                    broadcastStatus(null, location, null);
+                    updateNotification("GPS aktif - tersinkron ke Admin & Klien");
+                });
             } catch (IOException error) {
                 Log.e(TAG, "Lokasi gagal disinkronkan ke Firestore.", error);
+                preferences().edit()
+                    .putString("gps_sync_error_message", error.getMessage())
+                    .apply();
                 broadcastStatus(null, null, error.getMessage());
                 updateNotification("GPS aktif - sinkronisasi menunggu jaringan");
                 if (error instanceof DriverFirebaseRest.AuthException) {
@@ -251,6 +320,7 @@ public final class BackgroundLocationService extends Service {
             .putLong("gps_updated_at", System.currentTimeMillis())
             .apply();
 
+        mainHandler.removeCallbacks(locationWatchdog);
         removeLocationUpdates();
         stopForeground(STOP_FOREGROUND_REMOVE);
 
@@ -265,9 +335,14 @@ public final class BackgroundLocationService extends Service {
             String errorMessage = null;
             try {
                 DriverFirebaseRest.writeGpsInactive(this, shipmentId);
+                prefs.edit()
+                    .putLong("gps_synced_at", System.currentTimeMillis())
+                    .remove("gps_sync_error_message")
+                    .apply();
             } catch (IOException error) {
                 success = false;
                 errorMessage = error.getMessage();
+                prefs.edit().putString("gps_sync_error_message", errorMessage).apply();
                 Log.e(TAG, "Status GPS berhenti gagal disinkronkan.", error);
             }
             boolean finalSuccess = success;
@@ -288,6 +363,7 @@ public final class BackgroundLocationService extends Service {
             .putBoolean("tracking_enabled", false)
             .putBoolean("gps_active", false)
             .apply();
+        mainHandler.removeCallbacks(locationWatchdog);
         removeLocationUpdates();
         stopForeground(STOP_FOREGROUND_REMOVE);
         broadcastStatus(null, null, message);
@@ -298,8 +374,15 @@ public final class BackgroundLocationService extends Service {
         networkExecutor.execute(() -> {
             try {
                 DriverFirebaseRest.writeGpsInactive(this, shipmentId);
+                prefs.edit()
+                    .putLong("gps_synced_at", System.currentTimeMillis())
+                    .remove("gps_sync_error_message")
+                    .apply();
+                mainHandler.post(() -> broadcastStatus(null, null, null));
             } catch (IOException error) {
                 Log.e(TAG, "Status GPS tidak dapat diperbarui ke Firestore.", error);
+                prefs.edit().putString("gps_sync_error_message", error.getMessage()).apply();
+                mainHandler.post(() -> broadcastStatus(null, null, error.getMessage()));
             } finally {
                 stopSelf();
             }

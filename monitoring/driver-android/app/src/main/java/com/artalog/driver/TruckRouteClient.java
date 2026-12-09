@@ -59,7 +59,7 @@ final class TruckRouteClient {
             connection.setConnectTimeout(20_000);
             connection.setReadTimeout(20_000);
             connection.setRequestProperty("Accept", "application/json");
-            connection.setRequestProperty("User-Agent", "ArtalogDriver/1.3.0 (Android)");
+            connection.setRequestProperty("User-Agent", "ArtalogDriver/1.4.0 (Android)");
 
             int status = connection.getResponseCode();
             InputStream stream = status >= 200 && status < 300
