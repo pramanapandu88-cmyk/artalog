@@ -13,11 +13,21 @@
   let originalTextNodes = [];
   let nativeMapFrame = 0;
 
+  function hasBlockingMapOverlay() {
+    const loading = byId("global-loading-overlay");
+    const modal = document.querySelector("main [id^='modal-']:not(.hidden)");
+    return Boolean(
+      (loading && !loading.classList.contains("hidden"))
+      || modal
+    );
+  }
+
   function scheduleNativeMapBounds() {
     if (nativeMapFrame) cancelAnimationFrame(nativeMapFrame);
     nativeMapFrame = requestAnimationFrame(() => {
       nativeMapFrame = 0;
-      if (!window.Artalog || !currentState || currentState.screen !== "home") {
+      if (!window.Artalog || !currentState || currentState.screen !== "home"
+        || hasBlockingMapOverlay()) {
         if (window.Artalog) window.Artalog.updateHomeMapBounds(0, 0, 0, 0, window.devicePixelRatio || 1);
         return;
       }
@@ -44,7 +54,10 @@
   }
 
   function renderGpsStatus(state) {
-    const connected = Boolean(state.gpsConnected);
+    const indicatorState = state.gpsIndicatorState
+      || (state.gpsConnected ? "active" : "lost");
+    const connected = indicatorState === "active";
+    const searching = indicatorState === "searching";
     const card = byId("gps-card");
     const dot = byId("gps-pulse-dot");
     const label = byId("gps-status-label");
@@ -52,32 +65,43 @@
     const headerIcon = byId("sb-gps-icon");
     if (card) {
       card.classList.toggle("border-emerald-500/40", connected);
-      card.classList.toggle("border-red-500/40", !connected);
+      card.classList.toggle("border-amber-500/50", searching);
+      card.classList.toggle("border-red-500/40", !connected && !searching);
     }
     if (dot) {
       dot.className = connected
         ? "relative w-3.5 h-3.5 rounded-full bg-[#10B981] gps-pulse"
-        : "relative w-3.5 h-3.5 rounded-full bg-red-600";
+        : searching
+          ? "relative w-3.5 h-3.5 rounded-full bg-amber-500"
+          : "relative w-3.5 h-3.5 rounded-full bg-red-600";
     }
     if (label) {
       label.textContent = fallback(state.gpsStatus);
       label.className = connected
         ? "text-xs font-bold text-[#10B981]"
-        : "text-xs font-bold text-red-600";
+        : searching
+          ? "text-xs font-bold text-amber-700"
+          : "text-xs font-bold text-red-600";
     }
     if (syncStatus) {
       syncStatus.textContent = fallback(state.gpsSyncStatus);
       syncStatus.className = connected
         ? "text-[10px] text-emerald-700 mt-0.5"
-        : "text-[10px] text-red-700 mt-0.5";
+        : searching
+          ? "text-[10px] text-amber-700 mt-0.5"
+          : "text-[10px] text-red-700 mt-0.5";
     }
     if (headerIcon) {
       headerIcon.className = connected
         ? "fa-solid fa-location-dot text-emerald-400"
-        : "fa-solid fa-location-dot text-red-400";
+        : searching
+          ? "fa-solid fa-location-dot text-amber-400"
+          : "fa-solid fa-location-dot text-red-400";
       headerIcon.title = connected
         ? "GPS tersambung dan tersinkron"
-        : "GPS hilang atau belum tersinkron";
+        : searching
+          ? "GPS perangkat aktif, menunggu koordinat atau sinkronisasi"
+          : "GPS hilang atau belum tersinkron";
     }
   }
 
@@ -420,6 +444,12 @@
   window.addEventListener("resize", scheduleNativeMapBounds, { passive: true });
   const mapScrollContainer = byId("screen-container");
   if (mapScrollContainer) mapScrollContainer.addEventListener("scroll", scheduleNativeMapBounds, { passive: true });
+  const mapOverlayObserver = new MutationObserver(scheduleNativeMapBounds);
+  ["global-loading-overlay", "modal-sos", "modal-logout", "modal-change-trip", "modal-forgot-password"]
+    .forEach((id) => {
+      const overlay = byId(id);
+      if (overlay) mapOverlayObserver.observe(overlay, { attributes: true, attributeFilter: ["class"] });
+    });
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", scheduleNativeMapBounds, { passive: true });
     window.visualViewport.addEventListener("scroll", scheduleNativeMapBounds, { passive: true });
@@ -485,6 +515,17 @@
     }
   };
 
+  window.refreshGpsStatus = function () {
+    if (!window.Artalog) return;
+    window.Artalog.refresh();
+    window.showToast(
+      currentState && currentState.trackingEnabled
+        ? "Meminta posisi GPS terbaru dan memperbarui data Trip."
+        : "Memperbarui data Trip. Aktifkan GPS untuk mengirim posisi.",
+      "info"
+    );
+  };
+
   window.openRouteNavigation = function () {
     if (window.Artalog) window.Artalog.openNavigationRoute();
   };
@@ -532,6 +573,7 @@
     }
     const modal = byId(id);
     if (modal) modal.classList.remove("hidden");
+    scheduleNativeMapBounds();
   };
 
   window.copyText = function (value, message) {

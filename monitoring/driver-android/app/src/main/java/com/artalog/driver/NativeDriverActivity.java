@@ -422,7 +422,24 @@ public final class NativeDriverActivity extends Activity {
 
         @JavascriptInterface
         public void refresh() {
-            runOnUiThread(() -> refreshShipment(true));
+            runOnUiThread(() -> {
+                refreshShipment(true);
+                updateGpsViews();
+                if (!prefs().getBoolean("tracking_enabled", false)) return;
+                Intent refreshIntent = new Intent(
+                    NativeDriverActivity.this,
+                    BackgroundLocationService.class
+                ).setAction(BackgroundLocationService.ACTION_REFRESH);
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        startForegroundService(refreshIntent);
+                    } else {
+                        startService(refreshIntent);
+                    }
+                } catch (IllegalStateException | SecurityException error) {
+                    showToast("GPS tidak dapat di-refresh: " + error.getMessage(), Toast.LENGTH_LONG);
+                }
+            });
         }
 
         @JavascriptInterface
@@ -564,6 +581,7 @@ public final class NativeDriverActivity extends Activity {
             state.put("gpsStatus", gpsStatusLabel());
             state.put("gpsSyncStatus", gpsSyncStatus());
             state.put("gpsConnected", gpsActive());
+            state.put("gpsIndicatorState", gpsIndicatorState());
             state.put("coordinates", coordinates());
             state.put("speed", shipment == null ? 0 : shipment.optInt("speed", 0));
             GeoPoint position = getDriverPosition();
@@ -2098,8 +2116,18 @@ public final class NativeDriverActivity extends Activity {
 
     private String gpsStatusLabel() {
         if (gpsActive()) return "GPS aktif • tersinkron ke Admin & Klien";
-        if (!prefs().getString("gps_sync_error_message", "").isEmpty()) {
+        String syncError = prefs().getString("gps_sync_error_message", "");
+        if (!syncError.isEmpty()
+            && !syncError.startsWith("Tidak ada pembaruan koordinat GPS")) {
             return "GPS tidak tersinkron • posisi terakhir";
+        }
+        if (gpsSearching()) {
+            long lastSeen = prefs().getLong("gps_last_seen_at", 0);
+            return prefs().getBoolean("gps_active", false)
+                && lastSeen > 0
+                && isTimestampFresh(lastSeen)
+                ? "GPS aktif • menunggu sinkronisasi"
+                : "Mencari sinyal GPS • posisi terakhir";
         }
         if (prefs().getBoolean("tracking_enabled", false)) {
             long lastSeen = prefs().getLong("gps_last_seen_at", 0);
@@ -2120,7 +2148,18 @@ public final class NativeDriverActivity extends Activity {
     private String gpsSyncStatus() {
         if (gpsActive()) return "Lokasi dikonfirmasi server dan tersedia di panel Admin & Klien.";
         String syncError = prefs().getString("gps_sync_error_message", "");
-        if (!syncError.isEmpty()) return "Belum tersinkron ke Admin & Klien: " + syncError;
+        if (!syncError.isEmpty()
+            && !syncError.startsWith("Tidak ada pembaruan koordinat GPS")) {
+            return "Belum tersinkron ke Admin & Klien: " + syncError;
+        }
+        if (gpsSearching()) {
+            long lastSeen = prefs().getLong("gps_last_seen_at", 0);
+            return prefs().getBoolean("gps_active", false)
+                && lastSeen > 0
+                && isTimestampFresh(lastSeen)
+                ? "Koordinat diterima; menunggu konfirmasi sinkronisasi."
+                : "GPS perangkat aktif; menunggu koordinat baru. Tekan Refresh untuk mencoba lagi.";
+        }
         if (prefs().getBoolean("tracking_enabled", false)) {
             long lastSeen = prefs().getLong("gps_last_seen_at", 0);
             if (prefs().getBoolean("gps_active", false)
@@ -2132,6 +2171,27 @@ public final class NativeDriverActivity extends Activity {
         return getDriverPosition() == null
             ? "Belum ada posisi yang dikirim ke panel Admin & Klien."
             : "Panel Admin & Klien menggunakan koordinat posisi terakhir.";
+    }
+
+    private String gpsIndicatorState() {
+        if (gpsActive()) return "active";
+        return gpsSearching() ? "searching" : "lost";
+    }
+
+    private boolean gpsSearching() {
+        if (!prefs().getBoolean("tracking_enabled", false)) return false;
+        String syncError = prefs().getString("gps_sync_error_message", "");
+        if (!syncError.isEmpty()
+            && !syncError.startsWith("Tidak ada pembaruan koordinat GPS")) {
+            return false;
+        }
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+            != PackageManager.PERMISSION_GRANTED) {
+            return false;
+        }
+        LocationManager locationManager = getSystemService(LocationManager.class);
+        return locationManager != null
+            && locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER);
     }
 
     private boolean gpsActive() {

@@ -28,6 +28,7 @@ import java.util.concurrent.Executors;
 public final class BackgroundLocationService extends Service {
     static final String ACTION_START = "com.artalog.driver.START_GPS";
     static final String ACTION_STOP = "com.artalog.driver.STOP_GPS";
+    static final String ACTION_REFRESH = "com.artalog.driver.REFRESH_GPS";
 
     private static final String CHANNEL_ID = "driver_location";
     private static final int NOTIFICATION_ID = 2301;
@@ -56,6 +57,7 @@ public final class BackgroundLocationService extends Service {
     private LocationListener locationListener;
     private boolean locationUpdatesRequested;
     private boolean startValidationPending;
+    private boolean pendingLocationRefresh;
     private boolean stopped;
 
     @Override
@@ -73,6 +75,7 @@ public final class BackgroundLocationService extends Service {
                 if (LocationManager.GPS_PROVIDER.equals(provider) && !stopped) {
                     updateNotification("GPS aktif - mencari posisi");
                     broadcastStatus(null, null, null);
+                    if (locationUpdatesRequested) requestCurrentLocation();
                 }
             }
 
@@ -101,6 +104,7 @@ public final class BackgroundLocationService extends Service {
             stopSelf(startId);
             return START_NOT_STICKY;
         }
+        if (ACTION_REFRESH.equals(action)) pendingLocationRefresh = true;
 
         stopped = false;
         try {
@@ -112,6 +116,9 @@ public final class BackgroundLocationService extends Service {
 
         if (!startValidationPending && !locationUpdatesRequested) {
             validateTripAndStart();
+        } else if (pendingLocationRefresh && locationUpdatesRequested) {
+            pendingLocationRefresh = false;
+            requestCurrentLocation();
         }
         return START_STICKY;
     }
@@ -181,8 +188,50 @@ public final class BackgroundLocationService extends Service {
             mainHandler.postDelayed(locationWatchdog, GPS_WATCHDOG_INTERVAL_MS);
             updateNotification("GPS aktif - lokasi dikirim ke admin");
             broadcastStatus(null, null, null);
+            if (pendingLocationRefresh) {
+                pendingLocationRefresh = false;
+                requestCurrentLocation();
+            }
         } catch (SecurityException | IllegalArgumentException error) {
             failStart("Izin lokasi tidak tersedia. Aktifkan izin lokasi sepanjang waktu.");
+        }
+    }
+
+    private void requestCurrentLocation() {
+        if (stopped || !preferences().getBoolean("tracking_enabled", false)) return;
+        if (locationManager == null) {
+            broadcastStatus(null, null, "Layanan Lokasi perangkat tidak aktif.");
+            return;
+        }
+        try {
+            if (!locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                broadcastStatus(null, null, "Layanan Lokasi perangkat tidak aktif.");
+                return;
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                locationManager.getCurrentLocation(
+                    LocationManager.GPS_PROVIDER,
+                    null,
+                    command -> mainHandler.post(command),
+                    location -> {
+                        if (location != null) {
+                            onLocation(location);
+                        } else {
+                            updateNotification("GPS aktif - masih mencari koordinat");
+                            broadcastStatus(null, null, null);
+                        }
+                    }
+                );
+            } else {
+                locationManager.requestSingleUpdate(
+                    LocationManager.GPS_PROVIDER,
+                    locationListener,
+                    Looper.getMainLooper()
+                );
+            }
+        } catch (SecurityException | IllegalArgumentException error) {
+            Log.e(TAG, "Permintaan lokasi GPS tidak dapat dilakukan.", error);
+            broadcastStatus(null, null, "Izin atau layanan GPS tidak tersedia untuk permintaan lokasi.");
         }
     }
 
