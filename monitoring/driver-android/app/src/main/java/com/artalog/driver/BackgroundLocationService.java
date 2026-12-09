@@ -336,7 +336,7 @@ public final class BackgroundLocationService extends Service {
     }
 
     private Notification buildNotification(String status) {
-        Intent openApp = new Intent(this, MainActivity.class);
+        Intent openApp = new Intent(this, NativeDriverActivity.class);
         PendingIntent contentIntent = PendingIntent.getActivity(
             this,
             1,
@@ -357,7 +357,7 @@ public final class BackgroundLocationService extends Service {
             : new Notification.Builder(this);
         builder
             .setSmallIcon(R.drawable.ic_driver_notification)
-            .setContentTitle("ARTALOG Driver")
+            .setContentTitle("Artalog Driver")
             .setContentText(status)
             .setContentIntent(contentIntent)
             .setCategory(Notification.CATEGORY_SERVICE)

@@ -1,6 +1,8 @@
 # Artalog Driver for Android
 
-The APK wraps the existing driver portal and uses an Android location foreground service. The portal and native service both use the existing Driver accounts, trip codes, and Firestore shipment records.
+The APK has a native Android interface for Driver sign-in, Trip access, GPS tracking, digital delivery confirmation, and incident reporting. It uses the existing Driver accounts, trip codes, and Firestore shipment records without embedding the web portal.
+
+The encrypted Firebase refresh token keeps the Driver signed in across app restarts. The session is cleared only when the Driver chooses **Keluar akun**, or Firebase invalidates the account session. Passwords are never stored.
 
 ## Build
 
