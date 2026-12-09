@@ -28,6 +28,12 @@ import android.text.method.PasswordTransformationMethod;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -127,6 +133,13 @@ public final class NativeDriverActivity extends Activity {
     private EditText tripCodeInput;
     private TextView syncStatusView;
     private String pendingErrorMessage;
+    private WebView webView;
+    private boolean webPageReady;
+    private String webScreen = "login";
+    private String webLoadingMessage;
+    private boolean webSessionRecovery;
+    private String webTripError;
+    private AlertDialog routeMapDialog;
 
     private final BroadcastReceiver gpsReceiver = new BroadcastReceiver() {
         @Override
@@ -164,8 +177,44 @@ public final class NativeDriverActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        root = new FrameLayout(this);
-        root.setBackgroundColor(Color.rgb(248, 250, 252));
+        webView = new WebView(this);
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(true);
+        settings.setAllowContentAccess(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setSupportZoom(false);
+        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        webView.addJavascriptInterface(new DriverWebBridge(), "Artalog");
+        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                if (!"file:///android_asset/driver-app.html".equals(url)) return;
+                webPageReady = true;
+                pushWebState();
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                if ("file".equals(uri.getScheme())
+                    && "file:///android_asset/driver-app.html".equals(uri.toString())) {
+                    return false;
+                }
+                if ("https".equals(uri.getScheme())) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                    } catch (android.content.ActivityNotFoundException error) {
+                        showToast("Tautan tidak dapat dibuka.", Toast.LENGTH_LONG);
+                    }
+                }
+                return true;
+            }
+        });
+        setContentView(webView);
+        webView.loadUrl("file:///android_asset/driver-app.html");
         registerGpsReceiver();
         restoreSession();
     }
@@ -178,12 +227,14 @@ public final class NativeDriverActivity extends Activity {
             main.postDelayed(pollTask, 8_000L);
             updateGpsViews();
         }
+        if (webView != null) webView.onResume();
         if (driverRouteMapView != null) driverRouteMapView.onResume();
     }
 
     @Override
     protected void onPause() {
         main.removeCallbacks(pollTask);
+        if (webView != null) webView.onPause();
         if (driverRouteMapView != null) driverRouteMapView.onPause();
         super.onPause();
     }
@@ -197,11 +248,30 @@ public final class NativeDriverActivity extends Activity {
         }
         io.shutdown();
         routeIo.shutdownNow();
+        if (webView != null) {
+            webView.removeJavascriptInterface("Artalog");
+            webView.destroy();
+            webView = null;
+        }
         super.onDestroy();
     }
 
     @Override
     public void onBackPressed() {
+        if (routeMapDialog != null && routeMapDialog.isShowing()) {
+            routeMapDialog.dismiss();
+            return;
+        }
+        if (webPageReady) {
+            webView.evaluateJavascript("window.handleAndroidBack && window.handleAndroidBack()", result -> {
+                if (!"true".equals(result)) handleNativeBack();
+            });
+            return;
+        }
+        handleNativeBack();
+    }
+
+    private void handleNativeBack() {
         if (user != null && shipment == null) {
             showTripCodeScreen(null);
             return;
@@ -281,155 +351,200 @@ public final class NativeDriverActivity extends Activity {
         });
     }
 
+    private final class DriverWebBridge {
+        @JavascriptInterface
+        public void pageReady() {
+            runOnUiThread(() -> {
+                webPageReady = true;
+                pushWebState();
+            });
+        }
+
+        @JavascriptInterface
+        public void signIn(String email, String password) {
+            runOnUiThread(() -> NativeDriverActivity.this.signIn(email, password));
+        }
+
+        @JavascriptInterface
+        public void restoreSession() {
+            runOnUiThread(NativeDriverActivity.this::restoreSession);
+        }
+
+        @JavascriptInterface
+        public void claimTrip(String code) {
+            runOnUiThread(() -> NativeDriverActivity.this.claimTrip(code));
+        }
+
+        @JavascriptInterface
+        public void toggleGps() {
+            runOnUiThread(NativeDriverActivity.this::toggleGps);
+        }
+
+        @JavascriptInterface
+        public void requestGpsPermission() {
+            runOnUiThread(NativeDriverActivity.this::beginGpsPermissionFlow);
+        }
+
+        @JavascriptInterface
+        public void refresh() {
+            runOnUiThread(() -> refreshShipment(true));
+        }
+
+        @JavascriptInterface
+        public void checkpoint() {
+            runOnUiThread(NativeDriverActivity.this::advanceCheckpoint);
+        }
+
+        @JavascriptInterface
+        public void openRouteMap() {
+            runOnUiThread(NativeDriverActivity.this::showRouteMap);
+        }
+
+        @JavascriptInterface
+        public void changeTrip() {
+            runOnUiThread(NativeDriverActivity.this::changeTripFromWeb);
+        }
+
+        @JavascriptInterface
+        public void logout() {
+            runOnUiThread(NativeDriverActivity.this::logout);
+        }
+
+        @JavascriptInterface
+        public void resetPassword() {
+            runOnUiThread(NativeDriverActivity.this::showPasswordResetDialog);
+        }
+
+        @JavascriptInterface
+        public void choosePhoto() {
+            runOnUiThread(NativeDriverActivity.this::choosePhotoSource);
+        }
+
+        @JavascriptInterface
+        public void submitEpod(String payload) {
+            runOnUiThread(() -> submitEpodFromWeb(payload));
+        }
+
+        @JavascriptInterface
+        public void report(String category, String note) {
+            runOnUiThread(() -> sendIncidentReport(false, category, note));
+        }
+
+        @JavascriptInterface
+        public void sendSos() {
+            runOnUiThread(() -> sendIncidentReport(true, "", ""));
+        }
+
+        @JavascriptInterface
+        public void openWhatsApp() {
+            runOnUiThread(NativeDriverActivity.this::openWhatsApp);
+        }
+
+        @JavascriptInterface
+        public void dial(String phone) {
+            runOnUiThread(() -> dialPhone(phone));
+        }
+
+        @JavascriptInterface
+        public void copy(String label, String value) {
+            runOnUiThread(() -> copyToClipboard(label, value));
+        }
+
+        @JavascriptInterface
+        public void navigate(String screen) {
+            runOnUiThread(() -> {
+                if (shipment == null) return;
+                if ("suratjalan".equals(screen)) selectedTab = 1;
+                else if ("epod".equals(screen)) selectedTab = 2;
+                else if ("help".equals(screen)) selectedTab = 3;
+                else if ("home".equals(screen)) selectedTab = 0;
+                else return;
+                webScreen = screen;
+            });
+        }
+    }
+
+    private void runWebScript(String script) {
+        if (webView == null || !webPageReady) return;
+        webView.post(() -> webView.evaluateJavascript(script, null));
+    }
+
+    private void showWebError(String message, String screen) {
+        runWebScript("window.showNativeError("
+            + JSONObject.quote(message) + "," + JSONObject.quote(screen) + ");");
+    }
+
     private void showLoading(String message) {
-        LinearLayout page = pageColumn();
-        page.setGravity(Gravity.CENTER);
-        TextView title = text("ARTALOG DRIVER", 20, BRAND_NAVY, true);
-        TextView detail = text(message, 14, MUTED, false);
-        page.addView(title);
-        addSpace(page, 10);
-        page.addView(detail);
-        setContentView(page);
+        webLoadingMessage = message;
+        pushWebState();
     }
 
     private void showLoginScreen(String message) {
         user = null;
         shipment = null;
-        LinearLayout page = pageColumn();
-        page.setBackgroundColor(Color.rgb(241, 245, 249));
-        ScrollView scroll = new ScrollView(this);
-        LinearLayout content = vertical();
-        content.setPadding(dp(18), 0, dp(18), dp(24));
-        LinearLayout brandHeader = vertical();
-        brandHeader.setPadding(dp(22), dp(32), dp(22), dp(34));
-        brandHeader.setBackground(new android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-            new int[] {BRAND_NAVY, BRAND_BLUE}
-        ));
-        LinearLayout brandRow = new LinearLayout(this);
-        brandRow.setGravity(Gravity.CENTER_VERTICAL);
-        ImageView logo = new ImageView(this);
-        logo.setImageResource(R.drawable.artalog_launcher_foreground);
-        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        logo.setPadding(dp(9), dp(9), dp(9), dp(9));
-        logo.setBackground(roundDrawable(Color.WHITE, 16));
-        brandRow.addView(logo, new LinearLayout.LayoutParams(dp(54), dp(54)));
-        LinearLayout brandText = vertical();
-        brandText.setPadding(dp(12), 0, 0, 0);
-        brandText.addView(text("PT ARTHA TAMA LOGISTIK", 10, Color.rgb(191, 219, 254), true));
-        brandText.addView(text("ARTALOG Driver", 23, Color.WHITE, true));
-        brandRow.addView(brandText);
-        brandHeader.addView(brandRow);
-        TextView intro = text(
-            "Sistem Manajemen Pengiriman Terpadu — Trucking & Operasional.",
-            13,
-            Color.rgb(219, 234, 254),
-            false
-        );
-        intro.setPadding(0, dp(14), 0, 0);
-        brandHeader.addView(intro);
-        content.addView(brandHeader, new LinearLayout.LayoutParams(-1, -2));
-
-        LinearLayout form = card();
-        LinearLayout.LayoutParams formParams = new LinearLayout.LayoutParams(-1, -2);
-        formParams.topMargin = -dp(14);
-        form.setElevation(dp(4));
-        form.addView(text("Masuk Akun Driver", 19, NAVY, true));
-        form.addView(text("Gunakan email terdaftar dari operasional ARTALOG.", 12, MUTED, false));
-        addSpace(form, 10);
-        if (message != null) form.addView(messageCard(message, Color.rgb(254, 226, 226)));
-        form.addView(text("Email Driver", 12, NAVY, true));
-        loginEmailInput = input("Email", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
-        loginPasswordInput = input("Password", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        form.addView(loginEmailInput);
-        addSpace(form, 8);
-        LinearLayout passwordHeader = new LinearLayout(this);
-        passwordHeader.setGravity(Gravity.CENTER_VERTICAL);
-        passwordHeader.addView(text("Kata Sandi", 12, NAVY, true),
-            new LinearLayout.LayoutParams(0, -2, 1));
-        Button resetPassword = new Button(this);
-        resetPassword.setText("Lupa password?");
-        resetPassword.setTextSize(11);
-        resetPassword.setAllCaps(false);
-        resetPassword.setTextColor(BRAND_BLUE);
-        resetPassword.setBackgroundColor(Color.TRANSPARENT);
-        resetPassword.setOnClickListener(view -> showPasswordResetDialog());
-        passwordHeader.addView(resetPassword);
-        form.addView(passwordHeader);
-        LinearLayout passwordRow = new LinearLayout(this);
-        passwordRow.setGravity(Gravity.CENTER_VERTICAL);
-        passwordRow.addView(loginPasswordInput, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView showPassword = text("Lihat", 12, BRAND_BLUE, true);
-        showPassword.setGravity(Gravity.CENTER);
-        showPassword.setPadding(dp(10), 0, dp(4), 0);
-        showPassword.setOnClickListener(view -> {
-            int cursor = loginPasswordInput.getSelectionStart();
-            boolean showing = loginPasswordInput.getTransformationMethod()
-                instanceof PasswordTransformationMethod;
-            loginPasswordInput.setTransformationMethod(showing
-                ? HideReturnsTransformationMethod.getInstance()
-                : PasswordTransformationMethod.getInstance());
-            showPassword.setText(showing ? "Sembunyikan" : "Lihat");
-            if (cursor >= 0) loginPasswordInput.setSelection(
-                Math.min(cursor, loginPasswordInput.getText().length())
-            );
-        });
-        passwordRow.addView(showPassword);
-        form.addView(passwordRow);
-        addSpace(form, 10);
-        form.addView(actionButton("Masuk ke Aplikasi", BRAND_BLUE, this::signIn));
-        form.addView(messageCard(
-            "Sesi tetap aktif sampai Driver memilih keluar. Anda tidak perlu login ulang selama perjalanan.",
-            Color.rgb(239, 246, 255)
-        ));
-        content.addView(form, formParams);
-
-        TextView footer = text(
-            "Kantor Pusat PT Artha Tama Logistik\nJl. Raya Kedep No. 02, Tlajung Udik, Gunung Putri, Bogor",
-            11,
-            MUTED,
-            false
-        );
-        footer.setGravity(Gravity.CENTER);
-        footer.setPadding(dp(8), dp(20), dp(8), dp(12));
-        content.addView(footer);
-        scroll.addView(content);
-        page.addView(scroll, new LinearLayout.LayoutParams(-1, -1));
-        setContentView(page);
+        webScreen = "login";
+        webSessionRecovery = DriverFirebaseRest.hasStoredSession(this);
+        webTripError = null;
+        webLoadingMessage = null;
+        pendingErrorMessage = message;
+        pushWebState();
     }
 
     private void showSessionRecoveryScreen(String message) {
         user = null;
-        LinearLayout page = pageColumn();
-        page.setGravity(Gravity.CENTER);
-        page.setPadding(dp(24), dp(24), dp(24), dp(24));
-        ImageView logo = new ImageView(this);
-        logo.setImageResource(R.drawable.artalog_launcher_foreground);
-        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        logo.setPadding(dp(12), dp(12), dp(12), dp(12));
-        logo.setBackground(roundDrawable(Color.WHITE, 18));
-        page.addView(logo, new LinearLayout.LayoutParams(dp(76), dp(76)));
-        addSpace(page, 18);
-        page.addView(text("Memulihkan Sesi Driver", 22, BRAND_NAVY, true));
-        page.addView(messageCard(message, Color.rgb(239, 246, 255)));
-        page.addView(actionButton("Coba pulihkan sesi", BRAND_BLUE, this::restoreSession));
-        TextView note = text(
-            "Sesi tersimpan di perangkat. Tidak perlu memasukkan password lagi selama sesi masih berlaku.",
-            12,
-            MUTED,
-            false
-        );
-        note.setGravity(Gravity.CENTER);
-        page.addView(note);
-        setContentView(page);
+        webScreen = "login";
+        webSessionRecovery = true;
+        webLoadingMessage = null;
+        pendingErrorMessage = message;
+        pushWebState();
+    }
+
+    private void pushWebState() {
+        if (webView == null || !webPageReady) return;
+        JSONObject state = new JSONObject();
+        try {
+            state.put("screen", webScreen);
+            state.put("loading", webLoadingMessage != null);
+            state.put("loadingMessage", webLoadingMessage == null ? "" : webLoadingMessage);
+            state.put("sessionRecovery", webSessionRecovery);
+            state.put("error", pendingErrorMessage == null ? "" : pendingErrorMessage);
+            state.put("tripError", webTripError == null ? "" : webTripError);
+            state.put("user", user == null ? JSONObject.NULL : user);
+            state.put("shipment", shipment == null ? JSONObject.NULL : shipment);
+            state.put("alerts", alerts);
+            state.put("savedTripCode", prefs().getString("trip_code", ""));
+            state.put("driverDisplayName", displayUser());
+            state.put("gpsActive", gpsActive());
+            state.put("trackingEnabled", prefs().getBoolean("tracking_enabled", false));
+            state.put("gpsStatus", gpsStatusLabel());
+            state.put("coordinates", coordinates());
+            state.put("speed", shipment == null ? 0 : shipment.optInt("speed", 0));
+            GeoPoint position = getDriverPosition();
+            state.put("latitude", position == null ? JSONObject.NULL : position.getLatitude());
+            state.put("longitude", position == null ? JSONObject.NULL : position.getLongitude());
+            Checkpoint checkpoint = shipment == null ? null : getCheckpoint();
+            state.put("checkpoint", checkpoint == null
+                ? JSONObject.NULL
+                : checkpoint.title == null ? checkpoint.label : checkpoint.title);
+            state.put("checkpointLabel", checkpoint == null ? "" : checkpoint.label);
+        } catch (JSONException error) {
+            showToast("Data tampilan aplikasi tidak dapat disiapkan.", Toast.LENGTH_LONG);
+            return;
+        }
+        String script = "window.applyNativeState(" + state + ");";
+        webView.post(() -> webView.evaluateJavascript(script, null));
     }
 
     private void signIn() {
-        if (requestInProgress) return;
         String email = loginEmailInput == null ? "" : loginEmailInput.getText().toString().trim();
         String password = loginPasswordInput == null ? "" : loginPasswordInput.getText().toString();
+        signIn(email, password);
+    }
+
+    private void signIn(String email, String password) {
+        if (requestInProgress) return;
         if (email.isEmpty() || password.isEmpty()) {
-            showToast("Email dan password harus diisi.", Toast.LENGTH_SHORT);
+            showWebError("Email dan password harus diisi.", "login");
             return;
         }
         requestInProgress = true;
@@ -507,50 +622,33 @@ public final class NativeDriverActivity extends Activity {
             showLoginScreen(message);
             return;
         }
-        LinearLayout page = pageColumn();
-        page.setBackgroundColor(Color.rgb(241, 245, 249));
-        page.addView(topBar("ARTALOG DRIVER", "Keluar", this::askLogout));
-        ScrollView scroll = new ScrollView(this);
-        LinearLayout content = vertical();
-        content.setPadding(dp(18), dp(20), dp(18), dp(22));
-        content.addView(text("Selamat bertugas,", 13, MUTED, false));
-        content.addView(text(displayUser(), 22, BRAND_NAVY, true));
-        addSpace(content, 16);
-        LinearLayout tripCard = card();
-        tripCard.addView(text("Kode Trip Penugasan", 12, NAVY, true));
-        tripCard.addView(text("Masukkan kode dari Surat Perintah Kerja (SPK).", 12, MUTED, false));
-        addSpace(tripCard, 8);
-        if (message != null) tripCard.addView(messageCard(message, Color.rgb(254, 226, 226)));
-        tripCodeInput = input("TRIP-16 karakter", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
-        tripCodeInput.setSingleLine(true);
-        tripCodeInput.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
-        tripCodeInput.setLetterSpacing(0.08f);
-        tripCard.addView(tripCodeInput);
-        addSpace(tripCard, 10);
-        tripCard.addView(actionButton("Buka Trip", BRAND_BLUE, this::claimTrip));
-        addSpace(tripCard, 12);
-        tripCard.addView(messageCard(
-            "Satu Kode Trip hanya dapat diklaim oleh satu akun Driver aktif. Sesi dan Trip akan dipulihkan otomatis saat aplikasi dibuka.",
-            Color.rgb(255, 251, 235)
-        ));
-        content.addView(tripCard);
-        scroll.addView(content);
-        page.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        setContentView(page);
+        webScreen = "tripcode";
+        webTripError = message;
+        webLoadingMessage = null;
+        pendingErrorMessage = null;
+        webSessionRecovery = false;
+        pushWebState();
     }
 
     private void claimTrip() {
-        if (requestInProgress) return;
         String code = tripCodeInput == null
             ? ""
             : tripCodeInput.getText().toString().toUpperCase(Locale.ROOT).replaceAll("\\s+", "");
+        claimTrip(code);
+    }
+
+    private void claimTrip(String submittedCode) {
+        if (requestInProgress) return;
+        String code = submittedCode == null
+            ? ""
+            : submittedCode.toUpperCase(Locale.ROOT).replaceAll("\\s+", "");
         if (!code.matches("TRIP-[A-HJ-NP-Z2-9]{16}")) {
-            showToast("Masukkan kode Trip yang valid.", Toast.LENGTH_SHORT);
+            showWebError("Masukkan kode Trip yang valid.", "tripcode");
             return;
         }
         String oldTrip = prefs().getString("trip_code", "");
         if (prefs().getBoolean("tracking_enabled", false) && !code.equals(oldTrip)) {
-            showToast("Hentikan GPS aktif sebelum mengganti Trip.", Toast.LENGTH_LONG);
+            showWebError("Hentikan GPS aktif sebelum mengganti Trip.", "tripcode");
             return;
         }
         requestInProgress = true;
@@ -588,30 +686,14 @@ public final class NativeDriverActivity extends Activity {
             showTripCodeScreen(null);
             return;
         }
-        LinearLayout page = pageColumn();
-        page.setBackgroundColor(Color.rgb(241, 245, 249));
-        page.addView(topBar(shipment.optString("nopol", "Trip Aktif"), "Keluar", this::askLogout));
-
-        FrameLayout contentFrame = new FrameLayout(this);
-        ScrollView scroll = new ScrollView(this);
-        LinearLayout content = vertical();
-        content.setPadding(dp(14), dp(12), dp(14), dp(16));
-        if (pendingErrorMessage != null && !pendingErrorMessage.isEmpty()) {
-            syncStatusView = (TextView) messageCard(pendingErrorMessage, Color.rgb(254, 226, 226));
-            content.addView(syncStatusView);
-        } else {
-            syncStatusView = null;
-        }
-        if (selectedTab == 0) buildHomeTab(content);
-        else if (selectedTab == 1) buildDocumentTab(content);
-        else if (selectedTab == 2) buildEpodTab(content);
-        else buildHelpTab(content);
-        scroll.addView(content);
-        contentFrame.addView(scroll);
-        page.addView(contentFrame, new LinearLayout.LayoutParams(-1, 0, 1));
-        page.addView(bottomTabs());
-        setContentView(page);
-        updateGpsViews();
+        webScreen = selectedTab == 1 ? "suratjalan"
+            : selectedTab == 2 ? "epod"
+            : selectedTab == 3 ? "help"
+            : "home";
+        webLoadingMessage = null;
+        webTripError = null;
+        webSessionRecovery = false;
+        pushWebState();
         resumeGpsServiceIfNeeded();
         main.removeCallbacks(pollTask);
         main.postDelayed(pollTask, 30_000L);
@@ -1066,39 +1148,80 @@ public final class NativeDriverActivity extends Activity {
     }
 
     private void submitEpod() {
-        if (requestInProgress) return;
-        String receiver = receiverNameInput == null ? "" : receiverNameInput.getText().toString().trim();
-        if (receiver.isEmpty()) {
-            showToast("Nama penerima wajib diisi.", Toast.LENGTH_SHORT);
-            return;
-        }
-        String role = receiverRoleInput == null
+        String receiver = receiverNameInput == null ? "" : receiverNameInput.getText().toString();
+        String role = receiverRoleInput == null ? "" : receiverRoleInput.getText().toString();
+        String condition = conditionInput == null || conditionInput.getSelectedItem() == null
             ? ""
-            : receiverRoleInput.getText().toString().trim();
+            : conditionInput.getSelectedItem().toString();
+        String notes = epodNotesInput == null ? "" : epodNotesInput.getText().toString();
+        String signature = "";
+        try {
+            if (signaturePad != null && signaturePad.hasSignature()) {
+                signature = "data:image/png;base64," + signaturePad.getSignatureBase64();
+            }
+        } catch (IOException error) {
+            showWebError("Tanda tangan tidak dapat dibaca.", "epod");
+            return;
+        }
+        submitEpodData(receiver, role, condition, notes, photoDataUrl, signature);
+    }
+
+    private void submitEpodFromWeb(String payload) {
+        try {
+            JSONObject form = new JSONObject(payload);
+            submitEpodData(
+                form.optString("receiverName"),
+                form.optString("receiverRole"),
+                form.optString("condition"),
+                form.optString("notes"),
+                form.optString("photoDataUrl"),
+                form.optString("signatureDataUrl")
+            );
+        } catch (JSONException error) {
+            showWebError("Form e-POD tidak valid.", "epod");
+        }
+    }
+
+    private void submitEpodData(
+        String receiverValue,
+        String roleValue,
+        String conditionValue,
+        String notesValue,
+        String photoValue,
+        String signatureValue
+    ) {
+        if (requestInProgress) return;
+        String receiver = receiverValue == null ? "" : receiverValue.trim();
+        if (receiver.isEmpty()) {
+            showWebError("Nama penerima wajib diisi.", "epod");
+            return;
+        }
+        String role = roleValue == null ? "" : roleValue.trim();
         if (role.isEmpty()) {
-            showToast("Jabatan atau bagian penerima wajib diisi.", Toast.LENGTH_SHORT);
+            showWebError("Jabatan atau bagian penerima wajib diisi.", "epod");
             return;
         }
-        if (photoDataUrl == null || photoDataUrl.isEmpty()) {
-            showToast("Ambil atau pilih foto bukti bongkar terlebih dahulu.", Toast.LENGTH_SHORT);
+        if (photoValue == null || !photoValue.startsWith("data:image/")) {
+            showWebError("Ambil atau pilih foto bukti bongkar terlebih dahulu.", "epod");
             return;
         }
-        if (signaturePad == null || !signaturePad.hasSignature()) {
-            showToast("Minta penerima menandatangani bukti pengiriman.", Toast.LENGTH_SHORT);
+        if (signatureValue == null || !signatureValue.startsWith("data:image/")) {
+            showWebError("Minta penerima menandatangani bukti pengiriman.", "epod");
             return;
         }
         try {
-            String condition = conditionInput.getSelectedItem().toString();
+            String condition = conditionValue == null || conditionValue.trim().isEmpty()
+                ? "Lengkap & Baik"
+                : conditionValue;
             String time = nowTime();
-            String signature = "data:image/png;base64," + signaturePad.getSignatureBase64();
             JSONObject epod = new JSONObject()
                 .put("receiverName", receiver)
                 .put("receiverRole", role)
                 .put("condition", condition)
-                .put("notes", epodNotesInput.getText().toString().trim())
+                .put("notes", notesValue == null ? "" : notesValue.trim())
                 .put("photoNote", "Foto bukti bongkar • Kondisi: " + condition)
-                .put("photoDataUrl", photoDataUrl)
-                .put("signatureDataUrl", signature)
+                .put("photoDataUrl", photoValue)
+                .put("signatureDataUrl", signatureValue)
                 .put("signedAt", time)
                 .put("coords", hasLocation()
                     ? String.format(Locale.US, "%.4f, %.4f", shipment.optDouble("lat"), shipment.optDouble("lng"))
@@ -1119,8 +1242,11 @@ public final class NativeDriverActivity extends Activity {
                 .put("epodJson", epod.toString())
                 .put("timelineJson", timeline.toString());
             pushShipmentUpdates(updates, "e-POD terkirim dan status DO diperbarui.");
-        } catch (JSONException | IOException error) {
-            showToast(error.getMessage() == null ? "e-POD tidak dapat disiapkan." : error.getMessage(), Toast.LENGTH_LONG);
+        } catch (JSONException error) {
+            showWebError(
+                error.getMessage() == null ? "e-POD tidak dapat disiapkan." : error.getMessage(),
+                "epod"
+            );
         }
     }
 
@@ -1156,6 +1282,7 @@ public final class NativeDriverActivity extends Activity {
             if (bitmap == null) throw new IOException("Foto tidak dapat dibaca.");
             photoDataUrl = compressPhoto(bitmap);
             if (photoPreview != null) setPhotoPreview();
+            runWebScript("window.setNativePhoto(" + JSONObject.quote(photoDataUrl) + ");");
             bitmap.recycle();
         } catch (IOException error) {
             showToast(error.getMessage(), Toast.LENGTH_LONG);
@@ -1204,13 +1331,23 @@ public final class NativeDriverActivity extends Activity {
     }
 
     private void sendIncidentReport(boolean sos) {
+        String category = incidentTypeInput == null || incidentTypeInput.getSelectedItem() == null
+            ? ""
+            : incidentTypeInput.getSelectedItem().toString();
+        String note = incidentNoteInput == null ? "" : incidentNoteInput.getText().toString();
+        sendIncidentReport(sos, category, note);
+    }
+
+    private void sendIncidentReport(boolean sos, String submittedCategory, String submittedNote) {
         if (requestInProgress || shipment == null) return;
         try {
             String time = nowTime();
             String category = sos
                 ? "DARURAT / SOS (Kecelakaan / Keamanan)"
-                : incidentTypeInput.getSelectedItem().toString();
-            String note = incidentNoteInput == null ? "" : incidentNoteInput.getText().toString().trim();
+                : (submittedCategory == null || submittedCategory.trim().isEmpty()
+                    ? "Laporan Kendala"
+                    : submittedCategory.trim());
+            String note = submittedNote == null ? "" : submittedNote.trim();
             String detail = (note.isEmpty() ? "Laporan dari aplikasi Driver." : note)
                 + " | Posisi GPS: " + coordinates() + " (Supir: "
                 + shipment.optString("driverName", displayUser()) + ")";
@@ -1549,6 +1686,53 @@ public final class NativeDriverActivity extends Activity {
             .show();
     }
 
+    private void changeTripFromWeb() {
+        if (!prefs().getBoolean("tracking_enabled", false)) {
+            finishTripChange(null);
+            return;
+        }
+        pendingTripChange = true;
+        pendingStopId = UUID.randomUUID().toString();
+        Intent service = new Intent(this, BackgroundLocationService.class)
+            .setAction(BackgroundLocationService.ACTION_STOP)
+            .putExtra("requestId", pendingStopId);
+        try {
+            startService(service);
+            showLoading("Menghentikan GPS sebelum mengganti Trip...");
+        } catch (Exception error) {
+            pendingTripChange = false;
+            pendingStopId = null;
+            showToast("GPS tidak dapat dihentikan. Trip belum diganti.", Toast.LENGTH_LONG);
+        }
+    }
+
+    private void showRouteMap() {
+        if (shipment == null) return;
+        if (driverRouteMapView != null && routeMapDialog != null && routeMapDialog.isShowing()) {
+            return;
+        }
+        DriverRouteMapView mapView = new DriverRouteMapView(this);
+        mapView.setOnRecenter(this::recenterRouteMap);
+        mapView.setLayoutParams(new ViewGroup.LayoutParams(-1, dp(440)));
+        driverRouteMapView = mapView;
+        routeMapDialog = new AlertDialog.Builder(this)
+            .setTitle("Rute perjalanan Driver")
+            .setView(mapView)
+            .setNegativeButton("Tutup", null)
+            .setPositiveButton("Buka navigasi", (dialog, which) -> openRoute())
+            .create();
+        routeMapDialog.setOnDismissListener(dialog -> {
+            if (driverRouteMapView == mapView) driverRouteMapView = null;
+            routeRenderId++;
+            routeRequestPending = false;
+            mapView.onPause();
+            routeMapDialog = null;
+        });
+        routeMapDialog.show();
+        mapView.onResume();
+        updateRouteMap(true);
+    }
+
     private void finishTripChange(String stopError) {
         pendingTripChange = false;
         pendingStopId = null;
@@ -1798,14 +1982,7 @@ public final class NativeDriverActivity extends Activity {
     }
 
     private void updateGpsViews() {
-        if (shipment == null || gpsStatusView == null) return;
-        gpsStatusView.setText(gpsStatusLabel());
-        gpsStatusView.setTextColor(gpsActive() ? BRAND_GREEN : BRAND_AMBER);
-        gpsCoordsView.setText(coordinates());
-        gpsSpeedView.setText(shipment.optInt("speed", 0) + " km/j");
-        if (gpsToggleButton != null) {
-            gpsToggleButton.setText(prefs().getBoolean("tracking_enabled", false) ? "Hentikan GPS" : "Aktifkan GPS");
-        }
+        pushWebState();
         updateRouteMap(false);
     }
 
@@ -2005,7 +2182,7 @@ public final class NativeDriverActivity extends Activity {
             try {
                 List<GeoPoint> geometry = TruckRouteClient.getTruckRoute(routePoints);
                 main.post(() -> {
-                    if (renderId != routeRenderId || shipment == null
+                    if (renderId != routeRenderId || driverRouteMapView == null || shipment == null
                         || !shipmentId.equals(shipment.optString("id"))) return;
                     routeGeometry.clear();
                     routeGeometry.addAll(geometry);
@@ -2024,7 +2201,7 @@ public final class NativeDriverActivity extends Activity {
                 });
             } catch (IOException error) {
                 main.post(() -> {
-                    if (renderId != routeRenderId || shipment == null
+                    if (renderId != routeRenderId || driverRouteMapView == null || shipment == null
                         || !shipmentId.equals(shipment.optString("id"))) return;
                     routeRequestPending = false;
                     driverRouteMapView.setMessage("Rute API gagal: " + error.getMessage());
@@ -2127,8 +2304,42 @@ public final class NativeDriverActivity extends Activity {
         }
     }
 
+    private void dialPhone(String value) {
+        String phone = value == null ? "" : value.replaceAll("[^+0-9]", "");
+        if (phone.isEmpty()) {
+            showToast("Nomor PIC tidak tersedia.", Toast.LENGTH_SHORT);
+            return;
+        }
+        try {
+            startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(phone))));
+        } catch (android.content.ActivityNotFoundException error) {
+            showToast("Aplikasi telepon tidak tersedia.", Toast.LENGTH_LONG);
+        }
+    }
+
+    private void copyToClipboard(String label, String value) {
+        if (value == null || value.isEmpty()) {
+            showToast("Data yang akan disalin tidak tersedia.", Toast.LENGTH_SHORT);
+            return;
+        }
+        android.content.ClipboardManager clipboard = (android.content.ClipboardManager)
+            getSystemService(CLIPBOARD_SERVICE);
+        if (clipboard == null) {
+            showToast("Clipboard perangkat tidak tersedia.", Toast.LENGTH_LONG);
+            return;
+        }
+        clipboard.setPrimaryClip(android.content.ClipData.newPlainText(label, value));
+        showToast(label + " disalin.", Toast.LENGTH_SHORT);
+    }
+
     private void showToast(String message, int duration) {
-        Toast.makeText(this, message, duration).show();
+        if (webPageReady) {
+            runWebScript("window.showToast("
+                + JSONObject.quote(message == null ? "" : message)
+                + ",'info');");
+        } else {
+            Toast.makeText(this, message, duration).show();
+        }
     }
 
     @Override

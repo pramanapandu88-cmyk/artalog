@@ -1,10 +1,10 @@
 # Artalog Driver for Android
 
-The APK has a native Android interface for Driver sign-in, Trip access, GPS tracking, digital delivery confirmation, and incident reporting. Its screens follow the supplied mobile prototype while using live shipment data and the existing Firebase/Firestore records; the web portal is not embedded.
+The APK uses the supplied ARTALOG Driver prototype as its local application UI. The simulator controls are removed, sample shipment content is replaced with the signed-in Driver's live Trip data, and the UI's actions call the native Android/Firebase features. The HTML, application bridge, compiled Tailwind stylesheet, and required icon fonts are bundled with the APK; startup does not depend on browser hosting or remote UI scripts/styles.
 
 The encrypted Firebase refresh token keeps the Driver signed in across app restarts. A temporary network failure keeps the session and provides a retry screen; the session is cleared only when the Driver chooses **Keluar akun**, or Firebase invalidates the account session. Passwords are never stored.
 
-The home screen uses OpenStreetMap tiles and the same Valhalla truck-routing endpoint as the web pages. When available, the route starts at the live Driver position; when GPS is stale or unavailable, it starts at the last known position or the current planned waypoint. Internet access is required for map tiles and route calculations. OpenStreetMap attribution is shown on the map. Turn-by-turn navigation can be opened in Google Maps.
+The route preview opens on demand and uses OpenStreetMap tiles and the same Valhalla truck-routing endpoint as the web pages. When available, the route starts at the live Driver position; when GPS is stale or unavailable, it starts at the last known position or the current planned waypoint. Internet access is required for map tiles and route calculations. OpenStreetMap attribution is shown on the map. Turn-by-turn navigation can be opened in Google Maps.
 
 ## Build
 
@@ -16,6 +16,12 @@ Requirements: JDK 17, Android SDK Platform 35, and Android Build Tools 35.0.0.
 
 The debug APK is written to `app\build\outputs\apk\debug\app-debug.apk`.
 This debug build is signed with the development key and is intended for testing, not Play Store or production distribution.
+
+The local UI stylesheet can be regenerated with Tailwind CSS 3.4.17:
+
+```powershell
+npx --yes tailwindcss@3.4.17 --config tailwind.config.cjs --input tailwind.input.css --output app\src\main\assets\driver-app.css --minify
+```
 
 ## Driver setup
 
