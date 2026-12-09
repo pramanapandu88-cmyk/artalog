@@ -10,6 +10,7 @@ const resetButton = document.getElementById("fleet-login-reset");
 const statusElement = document.getElementById("fleet-login-status");
 const languagePicker = document.getElementById("fleet-login-language");
 const roleButtons = [...document.querySelectorAll(".fleet-role-option")];
+const driverAppDownload = document.getElementById("fleet-driver-app-download");
 
 const messages = {
   en: {
@@ -115,6 +116,7 @@ function clearStatus() {
 
 function selectRole(role) {
   selectedRole = role;
+  if (driverAppDownload) driverAppDownload.hidden = role !== "driver";
   roleButtons.forEach((button) => {
     const selected = button.dataset.role === role;
     button.classList.toggle("is-selected", selected);
@@ -180,7 +182,8 @@ document.addEventListener("keydown", (event) => {
     return;
   }
   if (event.key !== "Tab") return;
-  const focusable = [...modal.querySelectorAll("button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href], [tabindex]:not([tabindex='-1'])")];
+  const focusable = [...modal.querySelectorAll("button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href], [tabindex]:not([tabindex='-1'])")]
+    .filter((element) => !element.closest("[hidden]"));
   if (!focusable.length) return;
   const first = focusable[0];
   const last = focusable[focusable.length - 1];

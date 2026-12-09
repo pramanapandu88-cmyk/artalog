@@ -327,6 +327,79 @@
   color: #b4232a;
 }
 
+.fleet-driver-app-download[hidden] {
+  display: none;
+}
+
+.fleet-driver-app-download {
+  display: flex;
+  min-height: 66px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid #cfe7d7;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #f0fdf4, #ecfdf5);
+  color: #10243e;
+  text-decoration: none;
+  transition: border-color .2s, box-shadow .2s, transform .2s;
+}
+
+.fleet-driver-app-download:hover {
+  transform: translateY(-1px);
+  border-color: #86c99c;
+  box-shadow: 0 8px 18px rgba(16, 163, 106, .12);
+}
+
+.fleet-driver-app-download:focus-visible {
+  outline: 3px solid rgba(16, 163, 106, .35);
+  outline-offset: 2px;
+}
+
+.fleet-driver-app-download-copy {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 11px;
+}
+
+.fleet-driver-app-download-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  place-items: center;
+  border-radius: 11px;
+  background: #dcfce7;
+  color: #16834a;
+  font-size: 19px;
+}
+
+.fleet-driver-app-download-copy strong,
+.fleet-driver-app-download-copy small {
+  display: block;
+}
+
+.fleet-driver-app-download-copy strong {
+  font-size: 11px;
+  font-weight: 850;
+}
+
+.fleet-driver-app-download-copy small {
+  margin-top: 3px;
+  color: #64748b;
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.fleet-driver-app-download-arrow {
+  flex: 0 0 auto;
+  color: #16834a;
+  font-size: 14px;
+}
+
 .fleet-login-footer {
   display: flex;
   align-items: center;
@@ -382,7 +455,8 @@
 @media (prefers-reduced-motion: reduce) {
   .fleet-role-option,
   .fleet-login-close,
-  .fleet-login-submit {
+  .fleet-login-submit,
+  .fleet-driver-app-download {
     transition: none;
   }
 }

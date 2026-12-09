@@ -10,7 +10,7 @@
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
     <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
     <link rel="canonical" id="canonical-link" href="https://arthatamalogistik.com/">
-    <link rel="stylesheet" href="./monitoring/login-modal.css?v=3">
+    <link rel="stylesheet" href="./monitoring/login-modal.css?v=4">
 
     <!-- Open Graph / Search & Link Preview Meta Tags -->
     <meta property="og:type" content="website">
@@ -1542,6 +1542,16 @@
                 </form>
                 <button id="fleet-login-reset" class="fleet-login-reset" type="button" data-i18n="fleetLogin.reset">Forgot password?</button>
                 <p id="fleet-login-status" class="fleet-login-status" role="status" aria-live="polite"></p>
+                <a id="fleet-driver-app-download" class="fleet-driver-app-download" href="./monitoring/downloads/artalog-driver.apk" download="ARTALOG-Driver.apk" aria-label="Download ARTALOG Driver Android app" data-i18n-aria-label="fleetLogin.driverAppDownloadLabel" hidden>
+                    <span class="fleet-driver-app-download-copy">
+                        <span class="fleet-driver-app-download-icon"><i class="fa-brands fa-android" aria-hidden="true"></i></span>
+                        <span>
+                            <strong data-i18n="fleetLogin.driverAppDownload">Download Driver App</strong>
+                            <small data-i18n="fleetLogin.driverAppDetails">Official APK • Android 8 and later</small>
+                        </span>
+                    </span>
+                    <i class="fa-solid fa-download fleet-driver-app-download-arrow" aria-hidden="true"></i>
+                </a>
                 <div class="fleet-login-footer"><i class="fa-solid fa-lock"></i><span data-i18n="fleetLogin.footer">Your access is protected by your account role.</span></div>
             </section>
         </div>
@@ -1591,6 +1601,9 @@
                 'fleetLogin.reset': 'Forgot password?',
                 'fleetLogin.close': 'Close login',
                 'fleetLogin.footer': 'Your access is protected by your account role.',
+                'fleetLogin.driverAppDownloadLabel': 'Download the ARTALOG Driver Android app',
+                'fleetLogin.driverAppDownload': 'Download Driver App',
+                'fleetLogin.driverAppDetails': 'Official APK • Android 8 and later',
                 'marquee.s1': 'Freight Forwarding Services (JPT)',
                 'marquee.s2': 'Multimodal Transport (Land &amp; Sea)',
                 'marquee.s3': 'Dedicated &amp; Charter Transport',
@@ -1831,6 +1844,9 @@
                 'fleetLogin.reset': 'Lupa kata sandi?',
                 'fleetLogin.close': 'Tutup login',
                 'fleetLogin.footer': 'Akses Anda dilindungi oleh role akun.',
+                'fleetLogin.driverAppDownloadLabel': 'Unduh aplikasi Android ARTALOG Driver',
+                'fleetLogin.driverAppDownload': 'Unduh Aplikasi Driver',
+                'fleetLogin.driverAppDetails': 'APK resmi • Android 8 ke atas',
                 'marquee.s1': 'Jasa Pengurusan Transportasi (JPT)',
                 'marquee.s2': 'Angkutan Multimoda (Darat &amp; Laut)',
                 'marquee.s3': 'Angkutan Sewa &amp; Charter Khusus',
@@ -2071,6 +2087,9 @@
                 'fleetLogin.reset': 'パスワードをお忘れですか？',
                 'fleetLogin.close': 'ログインを閉じる',
                 'fleetLogin.footer': 'アクセス権はアカウントの役割で保護されています。',
+                'fleetLogin.driverAppDownloadLabel': 'ARTALOG Driver Android アプリをダウンロード',
+                'fleetLogin.driverAppDownload': 'ドライバーアプリをダウンロード',
+                'fleetLogin.driverAppDetails': '公式 APK • Android 8 以降',
                 'marquee.s1': '貨物利用運送事業（JPT / フォワーディング）',
                 'marquee.s2': '複合一貫輸送（陸上・海上）',
                 'marquee.s3': '専属・チャーター便輸送',
@@ -2311,6 +2330,9 @@
                 'fleetLogin.reset': '忘记密码？',
                 'fleetLogin.close': '关闭登录',
                 'fleetLogin.footer': '访问权限由账号角色保护。',
+                'fleetLogin.driverAppDownloadLabel': '下载 ARTALOG Driver 安卓应用',
+                'fleetLogin.driverAppDownload': '下载司机应用',
+                'fleetLogin.driverAppDetails': '官方 APK • Android 8 及以上',
                 'marquee.s1': '货运代理服务（JPT）',
                 'marquee.s2': '多式联运（陆运与海运）',
                 'marquee.s3': '专车与包车运输服务',
@@ -3039,6 +3061,6 @@
             }
         });
     </script>
-    <script type="module" src="./monitoring/login-modal.js?v=3"></script>
+    <script type="module" src="./monitoring/login-modal.js?v=4"></script>
 </body>
 </html>
