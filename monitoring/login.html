@@ -21,6 +21,7 @@
     .role-links{display:flex;gap:8px;margin:0 0 18px}
     .role-links a{flex:1;padding:9px 6px;border:1px solid #dfe7ef;border-radius:8px;color:#52647a;text-align:center;text-decoration:none;font-size:11px;font-weight:800}
     .role-links a[aria-current="page"]{border-color:#0f4c81;background:#eff8ff;color:#0f4c81}
+    body.native-driver .role-links,body.native-driver .back{display:none}
     label{display:block;margin:14px 0 6px;color:#40536a;font-size:12px;font-weight:700}
     input{width:100%;height:44px;padding:0 12px;border:1px solid #cbd6e2;border-radius:9px;font:inherit;font-size:14px;color:#14243a}
     input:focus{outline:2px solid #0284c7;outline-offset:1px}
@@ -66,6 +67,7 @@
     <div id="auth-status" role="status" aria-live="polite"></div>
     <a class="back" href="./index.html">← Kembali ke portal aplikasi</a>
   </main>
+  <script src="./native-driver-bridge.js"></script>
   <script type="module">
     import { requestPasswordReset, signIn } from "./auth.js";
 
@@ -86,8 +88,13 @@
       driver: { title: "Masuk Driver — ARTALOG Driver", description: "Halaman ini hanya menerima akun Driver." },
       client: { title: "Masuk Klien — Client Portal", description: "Halaman ini hanya menerima akun Klien." }
     };
-    const requestedRole = new URLSearchParams(location.search).get("role");
-    const expectedRole = Object.prototype.hasOwnProperty.call(roles, requestedRole) ? requestedRole : "";
+    const query = new URLSearchParams(location.search);
+    const nativeDriverMode = query.get("native") === "1";
+    const requestedRole = query.get("role");
+    const expectedRole = nativeDriverMode
+      ? "driver"
+      : Object.prototype.hasOwnProperty.call(roles, requestedRole) ? requestedRole : "";
+    if (nativeDriverMode) document.body.classList.add("native-driver");
     if (expectedRole) {
       document.getElementById("login-title").textContent = roles[expectedRole].title;
       document.getElementById("login-intro").textContent = roles[expectedRole].description;
@@ -109,11 +116,20 @@
       submit.disabled = true;
       showStatus("Memeriksa akun…");
       try {
+        const email = document.getElementById("email").value.trim();
+        const password = passwordInput.value;
+        if (nativeDriverMode) {
+          if (typeof window.nativeDriverCall !== "function") {
+            throw new Error("Komponen aplikasi Android belum siap. Perbarui Android System WebView.");
+          }
+          await window.nativeDriverCall("signIn", { email, password });
+        }
         const destination = await signIn(
-          document.getElementById("email").value.trim(),
-          document.getElementById("password").value,
+          email,
+          password,
           expectedRole || undefined
         );
+        passwordInput.value = "";
         window.location.replace(destination);
       } catch (error) {
         console.error("Login gagal:", error);
@@ -122,7 +138,8 @@
           "auth/invalid-email": "Format email tidak valid.",
           "auth/role-mismatch": "Akun ini tidak memiliki akses untuk halaman login ini.",
           "auth/too-many-requests": "Terlalu banyak percobaan. Coba kembali nanti.",
-          "auth/network-request-failed": "Koneksi gagal. Periksa jaringan lalu coba lagi."
+          "auth/network-request-failed": "Koneksi gagal. Periksa jaringan lalu coba lagi.",
+          "auth/session-expired": "Sesi Driver berakhir. Masuk kembali."
         };
         showStatus(messages[error.code] || error.message || "Login gagal.", true);
       } finally {

@@ -55,7 +55,8 @@ service cloud.firestore {
           && request.resource.data.clientName == resource.data.clientName
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             "status", "speed", "heading", "engineStatus", "eta", "lat", "lng",
-            "routeIndex", "waypointsJson", "timelineJson", "epodJson", "epod"
+            "routeIndex", "waypointsJson", "timelineJson", "epodJson", "epod",
+            "gpsActive", "gpsUpdatedAt", "gpsLastSeenAt"
           ])
         ));
     }

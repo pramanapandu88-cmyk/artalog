@@ -47,25 +47,33 @@ function waitForUser(auth) {
   });
 }
 
+function getLoginUrl(expectedRole, reason) {
+  const params = new URLSearchParams();
+  if (expectedRole) params.set("role", expectedRole);
+  if (reason) params.set("reason", reason);
+  if (window.nativeDriverCall) params.set("native", "1");
+  return `./login.html?${params.toString()}`;
+}
+
 export async function requireRole(expectedRole) {
   try {
     const services = getFirebaseServices();
     const user = services.auth.currentUser || await waitForUser(services.auth);
     if (!user) {
-      window.location.replace(`./login.html?role=${encodeURIComponent(expectedRole)}`);
+      window.location.replace(getLoginUrl(expectedRole));
       return null;
     }
 
     const token = await getIdTokenResult(user, true);
     if (token.claims.role !== expectedRole) {
-      window.location.replace(`./login.html?role=${encodeURIComponent(expectedRole)}&reason=auth-required`);
+      window.location.replace(getLoginUrl(expectedRole, "auth-required"));
       return null;
     }
     document.documentElement.classList.add("auth-ready");
     return { ...services, user, claims: token.claims };
   } catch (error) {
     console.error("Validasi sesi dan role gagal:", error);
-    window.location.replace(`./login.html?role=${encodeURIComponent(expectedRole)}&reason=auth-required`);
+    window.location.replace(getLoginUrl(expectedRole, "auth-required"));
     return null;
   }
 }
@@ -96,7 +104,9 @@ export async function signIn(email, password, expectedRole) {
 export async function signOutToLogin() {
   const { auth } = getFirebaseServices();
   await signOut(auth);
-  window.location.replace("./login.html");
+  window.location.replace(window.nativeDriverCall
+    ? "./login.html?role=driver&native=1"
+    : "./login.html");
 }
 
 export async function requestPasswordReset(email) {

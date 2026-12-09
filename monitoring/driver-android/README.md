@@ -1,0 +1,31 @@
+# Artalog Driver for Android
+
+The APK wraps the existing driver portal and uses an Android location foreground service. The portal and native service both use the existing Driver accounts, trip codes, and Firestore shipment records.
+
+## Build
+
+Requirements: JDK 17, Android SDK Platform 35, and Android Build Tools 35.0.0.
+
+```powershell
+.\gradlew.bat assembleDebug
+```
+
+The debug APK is written to `app\build\outputs\apk\debug\app-debug.apk`.
+This debug build is signed with the development key and is intended for testing, not Play Store or production distribution.
+
+## Driver setup
+
+1. Install the APK and sign in using a Firebase account with the `driver` role.
+2. Enter the trip code issued by Admin.
+3. Tap **Aktifkan GPS HP** and grant precise location and **Allow all the time**.
+4. Turn on the device's Location/GPS setting when prompted.
+5. Allow notifications (required for the persistent GPS status). If prompted, exempt ARTALOG Driver from battery optimization.
+6. Keep the persistent ARTALOG Driver notification visible while tracking.
+
+The service uses Android's built-in GPS provider, requesting updates about every 30 seconds after at least 20 m of movement. Android and device manufacturers can still stop or restrict an app, including after force-stop, reboot, low-memory events, or aggressive battery management.
+
+## Firestore rules
+
+Deploy the updated `monitoring\firestore.rules` before using background GPS. Driver updates are restricted to the shipment linked to that driver's claimed trip code and the GPS/telemetry fields allowed by the rules. Deploying rules is a separate Firebase operation and is not performed by the local APK build.
+
+The refresh token is encrypted with Android Keystore and is not stored as a password. Firebase ID tokens are validated by Firebase/Firestore; the APK does not contain a server credential.

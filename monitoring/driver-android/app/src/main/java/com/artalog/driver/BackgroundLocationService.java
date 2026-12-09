@@ -1,0 +1,432 @@
+package com.artalog.driver;
+
+import android.Manifest;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.content.pm.ServiceInfo;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
+import android.os.Bundle;
+import android.os.Build;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.util.Log;
+
+import java.io.IOException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+public final class BackgroundLocationService extends Service {
+    static final String ACTION_START = "com.artalog.driver.START_GPS";
+    static final String ACTION_STOP = "com.artalog.driver.STOP_GPS";
+
+    private static final String CHANNEL_ID = "driver_location";
+    private static final int NOTIFICATION_ID = 2301;
+    private static final String PREFS = "artalog_driver_tracking";
+    private static final String TAG = "ArtalogDriverGps";
+
+    private final ExecutorService networkExecutor = Executors.newSingleThreadExecutor();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private LocationManager locationManager;
+    private LocationListener locationListener;
+    private boolean locationUpdatesRequested;
+    private boolean startValidationPending;
+    private boolean stopped;
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        locationManager = getSystemService(LocationManager.class);
+        locationListener = new LocationListener() {
+            @Override
+            public void onLocationChanged(Location location) {
+                onLocation(location);
+            }
+
+            @Override
+            public void onProviderEnabled(String provider) {
+                if (LocationManager.GPS_PROVIDER.equals(provider) && !stopped) {
+                    updateNotification("GPS aktif - mencari posisi");
+                    broadcastStatus(null, null, null);
+                }
+            }
+
+            @Override
+            public void onProviderDisabled(String provider) {
+                if (LocationManager.GPS_PROVIDER.equals(provider)) onGpsProviderDisabled();
+            }
+
+            @Override
+            public void onStatusChanged(String provider, int status, Bundle extras) {
+            }
+        };
+        createNotificationChannel();
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        String action = intent == null ? ACTION_START : intent.getAction();
+        if (ACTION_STOP.equals(action)) {
+            stopTracking(intent == null ? null : intent.getStringExtra("requestId"));
+            return START_NOT_STICKY;
+        }
+
+        SharedPreferences prefs = preferences();
+        if (intent == null && !prefs.getBoolean("tracking_enabled", false)) {
+            stopSelf(startId);
+            return START_NOT_STICKY;
+        }
+
+        stopped = false;
+        try {
+            startAsForeground();
+        } catch (RuntimeException error) {
+            failStart("Android tidak dapat menampilkan notifikasi GPS.");
+            return START_NOT_STICKY;
+        }
+
+        if (!startValidationPending && !locationUpdatesRequested) {
+            validateTripAndStart();
+        }
+        return START_STICKY;
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+
+    @Override
+    public void onDestroy() {
+        stopped = true;
+        removeLocationUpdates();
+        networkExecutor.shutdown();
+        super.onDestroy();
+    }
+
+    private void validateTripAndStart() {
+        SharedPreferences prefs = preferences();
+        String shipmentId = prefs.getString("shipment_id", "");
+        String tripCode = prefs.getString("trip_code", "");
+        if (shipmentId.isEmpty() || tripCode.isEmpty()) {
+            failStart("Kode Trip Driver tidak tersedia. Masukkan kembali kode Trip.");
+            return;
+        }
+        if (!hasLocationPermissions()) {
+            failStart("Izin lokasi dicabut. Aktifkan kembali izin lokasi sepanjang waktu.");
+            return;
+        }
+
+        startValidationPending = true;
+        networkExecutor.execute(() -> {
+            try {
+                DriverFirebaseRest.verifyClaimedTrip(this, shipmentId, tripCode);
+                mainHandler.post(() -> requestLocationUpdates(shipmentId));
+            } catch (IOException error) {
+                mainHandler.post(() -> failStart(error.getMessage()));
+            }
+        });
+    }
+
+    private void requestLocationUpdates(String shipmentId) {
+        if (stopped) return;
+        startValidationPending = false;
+        if (!hasLocationPermissions()) {
+            failStart("Izin lokasi dicabut sebelum GPS dapat dimulai.");
+            return;
+        }
+
+        try {
+            if (locationManager == null
+                || !locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                failStart("Nyalakan layanan Lokasi perangkat untuk mengaktifkan GPS.");
+                return;
+            }
+            locationManager.requestLocationUpdates(
+                LocationManager.GPS_PROVIDER,
+                30_000L,
+                20f,
+                locationListener,
+                Looper.getMainLooper()
+            );
+            locationUpdatesRequested = true;
+            preferences().edit().putBoolean("tracking_enabled", true).apply();
+            updateNotification("GPS aktif - lokasi dikirim ke admin");
+            broadcastStatus(null, null, null);
+        } catch (SecurityException | IllegalArgumentException error) {
+            failStart("Izin lokasi tidak tersedia. Aktifkan izin lokasi sepanjang waktu.");
+        }
+    }
+
+    private void onGpsProviderDisabled() {
+        if (stopped || !preferences().getBoolean("tracking_enabled", false)) return;
+        String shipmentId = preferences().getString("shipment_id", "");
+        preferences().edit()
+            .putBoolean("gps_active", false)
+            .putLong("gps_updated_at", System.currentTimeMillis())
+            .apply();
+        updateNotification("Layanan Lokasi dimatikan pada perangkat");
+        broadcastStatus(null, null, "Nyalakan layanan Lokasi perangkat agar GPS dapat berlanjut.");
+        if (!shipmentId.isEmpty()) {
+            networkExecutor.execute(() -> {
+                try {
+                    DriverFirebaseRest.writeGpsInactive(this, shipmentId);
+                } catch (IOException error) {
+                    Log.e(TAG, "Status GPS yang dimatikan tidak dapat disinkronkan.", error);
+                }
+            });
+        }
+    }
+
+    private void onLocation(Location location) {
+        if (stopped || !preferences().getBoolean("tracking_enabled", false)) return;
+        long now = System.currentTimeMillis();
+        double latitude = location.getLatitude();
+        double longitude = location.getLongitude();
+        int speedKmh = location.hasSpeed()
+            ? Math.round(location.getSpeed() * 3.6f)
+            : 0;
+        boolean hasHeading = location.hasBearing();
+        int heading = hasHeading ? Math.round(location.getBearing()) : -1;
+        String shipmentId = preferences().getString("shipment_id", "");
+        if (shipmentId.isEmpty()) return;
+
+        preferences().edit()
+            .putBoolean("gps_active", true)
+            .putFloat("last_lat", (float) latitude)
+            .putFloat("last_lng", (float) longitude)
+            .putInt("last_speed", speedKmh)
+            .putInt("last_heading", heading)
+            .putLong("gps_updated_at", now)
+            .putLong("gps_last_seen_at", now)
+            .apply();
+
+        broadcastStatus(null, location, null);
+        updateNotification("GPS aktif - pembaruan lokasi berjalan");
+        networkExecutor.execute(() -> {
+            try {
+                DriverFirebaseRest.writeGpsUpdate(
+                    this,
+                    shipmentId,
+                    latitude,
+                    longitude,
+                    speedKmh,
+                    heading,
+                    hasHeading
+                );
+            } catch (IOException error) {
+                Log.e(TAG, "Lokasi gagal disinkronkan ke Firestore.", error);
+                broadcastStatus(null, null, error.getMessage());
+                updateNotification("GPS aktif - sinkronisasi menunggu jaringan");
+                if (error instanceof DriverFirebaseRest.AuthException) {
+                    String code = ((DriverFirebaseRest.AuthException) error).code;
+                    if ("firebase/PERMISSION_DENIED".equals(code)
+                        || "auth/session-expired".equals(code)
+                        || "auth/role-mismatch".equals(code)) {
+                        mainHandler.post(() -> failStart(
+                            "Firebase menolak pembaruan GPS. Periksa sesi Driver dan Firestore Rules."
+                        ));
+                    }
+                }
+            }
+        });
+    }
+
+    private void stopTracking(String requestId) {
+        stopped = true;
+        SharedPreferences prefs = preferences();
+        String shipmentId = prefs.getString("shipment_id", "");
+        prefs.edit()
+            .putBoolean("tracking_enabled", false)
+            .putBoolean("gps_active", false)
+            .putLong("gps_updated_at", System.currentTimeMillis())
+            .apply();
+
+        removeLocationUpdates();
+        stopForeground(STOP_FOREGROUND_REMOVE);
+
+        if (shipmentId.isEmpty()) {
+            broadcastStatus(requestId, null, null, true);
+            stopSelf();
+            return;
+        }
+
+        networkExecutor.execute(() -> {
+            boolean success = true;
+            String errorMessage = null;
+            try {
+                DriverFirebaseRest.writeGpsInactive(this, shipmentId);
+            } catch (IOException error) {
+                success = false;
+                errorMessage = error.getMessage();
+                Log.e(TAG, "Status GPS berhenti gagal disinkronkan.", error);
+            }
+            boolean finalSuccess = success;
+            String finalErrorMessage = errorMessage;
+            mainHandler.post(() -> {
+                broadcastStatus(requestId, null, finalErrorMessage, finalSuccess);
+                stopSelf();
+            });
+        });
+    }
+
+    private void failStart(String message) {
+        stopped = true;
+        startValidationPending = false;
+        SharedPreferences prefs = preferences();
+        String shipmentId = prefs.getString("shipment_id", "");
+        prefs.edit()
+            .putBoolean("tracking_enabled", false)
+            .putBoolean("gps_active", false)
+            .apply();
+        removeLocationUpdates();
+        stopForeground(STOP_FOREGROUND_REMOVE);
+        broadcastStatus(null, null, message);
+        if (shipmentId.isEmpty()) {
+            stopSelf();
+            return;
+        }
+        networkExecutor.execute(() -> {
+            try {
+                DriverFirebaseRest.writeGpsInactive(this, shipmentId);
+            } catch (IOException error) {
+                Log.e(TAG, "Status GPS tidak dapat diperbarui ke Firestore.", error);
+            } finally {
+                stopSelf();
+            }
+        });
+    }
+
+    private void removeLocationUpdates() {
+        if (locationManager != null && locationListener != null && locationUpdatesRequested) {
+            locationManager.removeUpdates(locationListener);
+        }
+        locationUpdatesRequested = false;
+    }
+
+    private boolean hasLocationPermissions() {
+        boolean foreground = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+            == PackageManager.PERMISSION_GRANTED;
+        boolean background = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
+            || checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+                == PackageManager.PERMISSION_GRANTED;
+        return foreground && background;
+    }
+
+    private void startAsForeground() {
+        Notification notification = buildNotification("Mengaktifkan GPS perangkat...");
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(
+                NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+            );
+        } else {
+            startForeground(NOTIFICATION_ID, notification);
+        }
+    }
+
+    private Notification buildNotification(String status) {
+        Intent openApp = new Intent(this, MainActivity.class);
+        PendingIntent contentIntent = PendingIntent.getActivity(
+            this,
+            1,
+            openApp,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+        Intent stopIntent = new Intent(this, BackgroundLocationService.class)
+            .setAction(ACTION_STOP);
+        PendingIntent stopPendingIntent = PendingIntent.getService(
+            this,
+            2,
+            stopIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+
+        Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+            ? new Notification.Builder(this, CHANNEL_ID)
+            : new Notification.Builder(this);
+        builder
+            .setSmallIcon(R.drawable.ic_driver_notification)
+            .setContentTitle("ARTALOG Driver")
+            .setContentText(status)
+            .setContentIntent(contentIntent)
+            .setCategory(Notification.CATEGORY_SERVICE)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
+            .addAction(new Notification.Action.Builder(
+                0,
+                "Hentikan GPS",
+                stopPendingIntent
+            ).build());
+        return builder.build();
+    }
+
+    private void updateNotification(String status) {
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        if (manager != null) manager.notify(NOTIFICATION_ID, buildNotification(status));
+    }
+
+    private void createNotificationChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        NotificationChannel channel = new NotificationChannel(
+            CHANNEL_ID,
+            "Lokasi Driver",
+            NotificationManager.IMPORTANCE_LOW
+        );
+        channel.setDescription("Status GPS dan lokasi aktif ARTALOG Driver");
+        channel.setShowBadge(false);
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        if (manager != null) manager.createNotificationChannel(channel);
+    }
+
+    private void broadcastStatus(String requestId, Location location, String error) {
+        broadcastStatus(requestId, location, error, error == null);
+    }
+
+    private void broadcastStatus(
+        String requestId,
+        Location location,
+        String error,
+        boolean success
+    ) {
+        SharedPreferences prefs = preferences();
+        Intent status = new Intent("com.artalog.driver.GPS_STATUS")
+            .setPackage(getPackageName())
+            .putExtra("shipmentId", prefs.getString("shipment_id", ""))
+            .putExtra("tracking", prefs.getBoolean("tracking_enabled", false))
+            .putExtra("gpsActive", prefs.getBoolean("gps_active", false))
+            .putExtra("lat", location == null
+                ? (double) prefs.getFloat("last_lat", Float.NaN)
+                : location.getLatitude())
+            .putExtra("lng", location == null
+                ? (double) prefs.getFloat("last_lng", Float.NaN)
+                : location.getLongitude())
+            .putExtra("speed", location == null
+                ? prefs.getInt("last_speed", 0)
+                : location.hasSpeed() ? Math.round(location.getSpeed() * 3.6f) : 0)
+            .putExtra("heading", location == null
+                ? prefs.getInt("last_heading", -1)
+                : location.hasBearing() ? Math.round(location.getBearing()) : -1)
+            .putExtra("gpsUpdatedAt", prefs.getLong("gps_updated_at", 0))
+            .putExtra("gpsLastSeenAt", prefs.getLong("gps_last_seen_at", 0))
+            .putExtra("success", success);
+        if (requestId != null) status.putExtra("requestId", requestId);
+        if (error != null) status.putExtra("error", error);
+        sendBroadcast(status);
+    }
+
+    private SharedPreferences preferences() {
+        return getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+}

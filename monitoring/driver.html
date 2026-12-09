@@ -168,6 +168,19 @@
           Masuk menggunakan akun Driver, lalu masukkan <strong class="text-orange-400">Kode Trip</strong> yang diberikan Admin. Kode ini membuka satu tugas dan tidak memerlukan kecocokan nama Driver.
         </p>
 
+        <a id="driver-apk-download" href="./downloads/artalog-driver.apk" download="ARTALOG-Driver.apk" class="mt-4 w-full rounded-2xl border border-slate-700 bg-slate-800/80 px-4 py-3 text-white hover:bg-slate-800 transition flex items-center justify-between gap-3">
+          <span class="flex items-center gap-3">
+            <span class="w-10 h-10 shrink-0 rounded-xl bg-emerald-500/15 text-emerald-300 flex items-center justify-center">
+              <i class="fa-brands fa-android text-lg" aria-hidden="true"></i>
+            </span>
+            <span>
+              <span class="block text-xs font-extrabold">Unduh Aplikasi Driver Android</span>
+              <span class="block mt-0.5 text-[10px] text-slate-400">APK resmi ARTALOG • Android 8 ke atas</span>
+            </span>
+          </span>
+          <i class="fa-solid fa-download text-slate-400" aria-hidden="true"></i>
+        </a>
+
         <!-- Trip Code Input Form -->
         <form onsubmit="window.driverApp.handleTripCodeLogin(event)" class="mt-4 space-y-2.5">
           <div class="relative">
@@ -710,6 +723,7 @@
   <!-- ======================================================================= -->
   <!-- DRIVER APP LOGIC & REAL-TIME FIREBASE SYNC MODULE                       -->
   <!-- ======================================================================= -->
+  <script src="./native-driver-bridge.js"></script>
   <script type="module">
     import { requireRole, signOutToLogin } from "./auth.js";
     import { doc, getDoc, setDoc, updateDoc, onSnapshot, collection, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
@@ -730,6 +744,8 @@
         // Device GPS state
         this.hasDeviceFix = false;
         this.watchId = null;
+        this.nativeGpsActive = false;
+        this.gpsPermissionCheckPending = false;
 
         // Map Instances
         this.map = null;
@@ -786,6 +802,15 @@
       }
 
       async signOutAccount() {
+        if (window.nativeDriverCall) {
+          try {
+            await window.nativeDriverCall("stopGps");
+            await window.nativeDriverCall("signOut");
+          } catch (error) {
+            this.showToast(error.message || "GPS belum dapat dihentikan. Akun belum dikeluarkan.", "error");
+            return;
+          }
+        }
         await signOutToLogin();
       }
 
@@ -950,6 +975,12 @@
           const shipment = this.deserializeShipment(shipmentSnapshot);
           if (shipment.deletedAt || shipment.tripCode !== tripCode) throw new Error("TRIP_NOT_ACTIVE");
 
+          if (window.nativeDriverCall) {
+            await window.nativeDriverCall("setActiveTrip", {
+              shipmentId: shipment.id,
+              tripCode
+            });
+          }
           this.shipments = [shipment];
           this.activeShipmentId = shipment.id;
           this.subscribeTrip(shipmentRef);
@@ -1016,6 +1047,10 @@
       }
 
       async resumeGpsIfPreviouslyGranted() {
+        if (window.nativeDriverCall) {
+          void this.syncNativeGpsState();
+          return;
+        }
         if (!navigator.permissions || typeof navigator.permissions.query !== "function") return;
         try {
           const permission = await navigator.permissions.query({ name: "geolocation" });
@@ -1033,7 +1068,7 @@
       }
 
       toggleDeviceGps() {
-        if (this.watchId === null) {
+        if (this.watchId === null && !this.nativeGpsActive) {
           this.startDeviceGps();
           return;
         }
@@ -1256,13 +1291,34 @@
       }
 
       async startDeviceGps() {
-        if (this.watchId !== null || this.gpsPermissionCheckPending) return;
+        if (this.watchId !== null || this.nativeGpsActive || this.gpsPermissionCheckPending) return;
         if (!this.getActiveShipment()) {
           this.showToast("Pilih pengiriman aktif sebelum mengaktifkan GPS.", "warning");
           return;
         }
         this.hasDeviceFix = false;
         this.updateMapVisuals(true);
+        if (window.nativeDriverCall) {
+          this.gpsPermissionCheckPending = true;
+          document.getElementById("gps-mode-title").textContent = "Meminta izin GPS Android";
+          this.showToast("Siapkan izin GPS agar lokasi tetap berjalan di background.", "info");
+          try {
+            await window.nativeDriverCall("startGps");
+            this.nativeGpsActive = true;
+            this.setGpsButtonState(true);
+            this.setGpsBadge("GPS MENUNGGU", false);
+            document.getElementById("gps-mode-title").textContent = "Menunggu posisi GPS Android";
+          } catch (error) {
+            this.nativeGpsActive = false;
+            this.setGpsButtonState(false);
+            this.setGpsBadge("GPS TIDAK AKTIF", false);
+            document.getElementById("gps-mode-title").textContent = "GPS Android belum aktif";
+            this.showToast(error.message || "GPS Android tidak dapat diaktifkan.", "warning");
+          } finally {
+            this.gpsPermissionCheckPending = false;
+          }
+          return;
+        }
         if (!window.isSecureContext) {
           document.getElementById("gps-mode-title").textContent = "GPS perlu koneksi aman";
           this.setGpsBadge("KONTEKS TIDAK AMAN", false);
@@ -1345,6 +1401,13 @@
       }
 
       stopDeviceGps() {
+        if (window.nativeDriverCall) {
+          this.nativeGpsActive = false;
+          void window.nativeDriverCall("stopGps").catch((error) => {
+            console.error("GPS Android gagal dihentikan:", error);
+            this.showToast(error.message || "Status GPS belum tersinkron.", "warning");
+          });
+        }
         if (this.watchId !== null && "geolocation" in navigator) {
           navigator.geolocation.clearWatch(this.watchId);
           this.watchId = null;
@@ -1357,6 +1420,77 @@
           void this.pushShipmentToFirestore(s);
         }
         this.setGpsButtonState(false);
+      }
+
+      async syncNativeGpsState() {
+        try {
+          const state = await window.nativeDriverCall("getGpsState");
+          const shipment = this.getActiveShipment();
+          if (!shipment || state.shipmentId !== shipment.id) return;
+
+          this.nativeGpsActive = Boolean(state.tracking);
+          if (state.lat !== null && state.lng !== null
+            && Number.isFinite(Number(state.lat)) && Number.isFinite(Number(state.lng))) {
+            shipment.lat = Number(Number(state.lat).toFixed(5));
+            shipment.lng = Number(Number(state.lng).toFixed(5));
+            shipment.speed = Number(state.speed) || 0;
+            if (Number(state.heading) >= 0) shipment.heading = Number(state.heading);
+          }
+          shipment.gpsActive = Boolean(state.gpsActive);
+          if (Number(state.gpsUpdatedAt) > 0) shipment.gpsUpdatedAt = Number(state.gpsUpdatedAt);
+          if (Number(state.gpsLastSeenAt) > 0) shipment.gpsLastSeenAt = Number(state.gpsLastSeenAt);
+          this.setGpsButtonState(this.nativeGpsActive);
+          this.handleNativeGpsUpdate({
+            shipmentId: shipment.id,
+            tracking: this.nativeGpsActive,
+            gpsActive: shipment.gpsActive,
+            lat: shipment.lat,
+            lng: shipment.lng,
+            speed: shipment.speed,
+            heading: shipment.heading,
+            gpsUpdatedAt: shipment.gpsUpdatedAt,
+            gpsLastSeenAt: shipment.gpsLastSeenAt
+          });
+        } catch (error) {
+          console.error("Status GPS Android tidak dapat dimuat:", error);
+          this.showToast(error.message || "Status GPS Android tidak dapat dimuat.", "warning");
+        }
+      }
+
+      handleNativeGpsUpdate(update) {
+        if (!update || update.shipmentId !== this.activeShipmentId) return;
+        const shipment = this.getActiveShipment();
+        if (!shipment) return;
+
+        this.nativeGpsActive = Boolean(update.tracking);
+        if (update.lat !== null && update.lng !== null
+          && Number.isFinite(Number(update.lat)) && Number.isFinite(Number(update.lng))) {
+          shipment.lat = Number(Number(update.lat).toFixed(5));
+          shipment.lng = Number(Number(update.lng).toFixed(5));
+        }
+        if (Number.isFinite(Number(update.speed))) shipment.speed = Number(update.speed);
+        if (Number(update.heading) >= 0) shipment.heading = Number(update.heading);
+        shipment.gpsActive = Boolean(update.gpsActive);
+        if (Number(update.gpsUpdatedAt) > 0) shipment.gpsUpdatedAt = Number(update.gpsUpdatedAt);
+        if (Number(update.gpsLastSeenAt) > 0) shipment.gpsLastSeenAt = Number(update.gpsLastSeenAt);
+
+        this.setGpsButtonState(this.nativeGpsActive);
+        if (shipment.gpsActive) {
+          this.hasDeviceFix = true;
+          document.getElementById("gps-mode-title").textContent = "GPS Android aktif";
+          this.setGpsBadge("GPS AKTIF", true);
+        } else if (this.nativeGpsActive) {
+          this.hasDeviceFix = false;
+          document.getElementById("gps-mode-title").textContent = "Menunggu posisi GPS Android";
+          this.setGpsBadge("GPS MENUNGGU", false);
+        } else {
+          this.hasDeviceFix = false;
+          document.getElementById("gps-mode-title").textContent = "GPS HP dihentikan";
+          this.setGpsBadge("GPS TIDAK AKTIF", false);
+        }
+        this.renderTelemetryMetrics();
+        this.updateMapVisuals(true);
+        if (update.error) this.showToast(update.error, "warning");
       }
 
       calculateRemainingKm(s) {
@@ -1997,11 +2131,18 @@
     }
 
     window.addEventListener("DOMContentLoaded", () => {
+      const apkDownload = document.getElementById("driver-apk-download");
+      if (apkDownload && window.nativeDriverCall) apkDownload.hidden = true;
       window.driverApp = new ArtalogDriverApp();
       window.driverApp.init();
-      if ("serviceWorker" in navigator && location.protocol !== "file:") {
+      if (!window.nativeDriverCall && "serviceWorker" in navigator && location.protocol !== "file:") {
         navigator.serviceWorker.register("./sw.js").catch((error) => console.error("Service worker gagal dipasang:", error));
       }
+    });
+  </script>
+  <script>
+    window.addEventListener("artalog-native-gps-update", (event) => {
+      window.driverApp?.handleNativeGpsUpdate(event.detail);
     });
   </script>
 </body>
