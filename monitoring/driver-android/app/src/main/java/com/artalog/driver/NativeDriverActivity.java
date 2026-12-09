@@ -221,6 +221,8 @@ public final class NativeDriverActivity extends Activity {
             }
         });
         root = new FrameLayout(this);
+        root.setClipChildren(true);
+        root.setClipToPadding(true);
         root.setBackgroundColor(BRAND_NAVY);
         root.setOnApplyWindowInsetsListener((view, insets) -> {
             int topInset;
@@ -1810,7 +1812,15 @@ public final class NativeDriverActivity extends Activity {
             if (driverRouteMapView.getParent() instanceof ViewGroup) {
                 ((ViewGroup) driverRouteMapView.getParent()).removeView(driverRouteMapView);
             }
-            root.addView(driverRouteMapView);
+            root.addView(driverRouteMapView, new FrameLayout.LayoutParams(
+                mapWidth,
+                mapHeight,
+                Gravity.TOP | Gravity.START
+            ));
+            homeMapLeft = -1;
+            homeMapTop = -1;
+            homeMapWidth = -1;
+            homeMapHeight = -1;
         }
 
         driverRouteMapView.setVisibility(View.VISIBLE);

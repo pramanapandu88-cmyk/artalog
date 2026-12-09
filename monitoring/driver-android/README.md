@@ -4,7 +4,7 @@ The APK uses the supplied ARTALOG Driver prototype as its local application UI. 
 
 The encrypted Firebase refresh token keeps the Driver signed in across app restarts. A temporary network failure keeps the session and provides a retry screen; the session is cleared only when the Driver chooses **Keluar akun**, or Firebase invalidates the account session. Passwords are never stored.
 
-The home screen shows an OpenStreetMap route map with the Driver position and planned loading, intermediate, and unloading points. It uses the same Valhalla truck-routing endpoint as the web pages, prioritizes the latest GPS position, and keeps the last position visible when GPS is lost. GPS is marked green only after a recent fix has been acknowledged by Firestore; otherwise the app shows a red lost/unsynced status and explains whether Admin and Client panels are using the last position. Checkpoint actions follow the web Driver flow, from loading and departure through each stop, unloading, and e-POD. The app respects Android status-bar, camera-cutout, and navigation-bar insets. Internet access is required for map tiles and route calculations. OpenStreetMap attribution is shown on the map. Turn-by-turn navigation can be opened in Google Maps.
+The home screen shows an OpenStreetMap route map with the Driver position and planned loading, intermediate, and unloading points. The native map is clipped to its visible map area and its bounds follow the app viewport, keeping map gestures from covering adjacent controls. It uses the same Valhalla truck-routing endpoint as the web pages, prioritizes the latest GPS position, and keeps the last position visible when GPS is lost. GPS is marked green only after a recent fix has been acknowledged by Firestore; otherwise the app shows a red lost/unsynced status and explains whether Admin and Client panels are using the last position. Checkpoint actions follow the web Driver flow, from loading and departure through each stop, unloading, and e-POD. The app respects Android status-bar, camera-cutout, and navigation-bar insets. Internet access is required for map tiles and route calculations. OpenStreetMap attribution is shown on the map. Turn-by-turn navigation can be opened in Google Maps.
 
 ## Build
 
@@ -32,7 +32,7 @@ npx --yes tailwindcss@3.4.17 --config tailwind.config.cjs --input tailwind.input
 5. Allow notifications (required for the persistent GPS status). If prompted, exempt ARTALOG Driver from battery optimization.
 6. Keep the persistent ARTALOG Driver notification visible while tracking.
 
-The service uses Android's built-in GPS provider, requesting updates about every 30 seconds after at least 20 m of movement. Android and device manufacturers can still stop or restrict an app, including after force-stop, reboot, low-memory events, or aggressive battery management.
+The service uses Android's built-in GPS provider, requesting updates about every 30 seconds without a minimum movement distance. This keeps the location heartbeat fresh while the vehicle is stationary. If no fix arrives for 90 seconds, the app marks GPS as lost and keeps the last position. Android and device manufacturers can still stop or restrict an app, including after force-stop, reboot, low-memory events, or aggressive battery management.
 
 ## Firestore rules
 

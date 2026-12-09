@@ -35,8 +35,12 @@ final class DriverRouteMapView extends FrameLayout {
 
     DriverRouteMapView(Context context) {
         super(context);
+        setClipChildren(true);
+        setClipToPadding(true);
         Configuration.getInstance().setUserAgentValue(context.getPackageName());
         map = new MapView(context);
+        map.setClipChildren(true);
+        map.setClipToPadding(true);
         map.setTileSource(TileSourceFactory.MAPNIK);
         map.setMultiTouchControls(true);
         map.setTilesScaledToDpi(true);

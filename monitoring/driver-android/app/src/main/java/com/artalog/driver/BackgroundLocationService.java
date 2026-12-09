@@ -171,7 +171,7 @@ public final class BackgroundLocationService extends Service {
             locationManager.requestLocationUpdates(
                 LocationManager.GPS_PROVIDER,
                 30_000L,
-                20f,
+                0f,
                 locationListener,
                 Looper.getMainLooper()
             );

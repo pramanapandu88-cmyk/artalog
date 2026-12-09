@@ -70,6 +70,23 @@
     #native-home-map {
       height: 224px;
     }
+    .artalog-login-banner {
+      padding-top: 24px;
+      padding-bottom: 24px;
+      border-bottom-left-radius: 24px;
+      border-bottom-right-radius: 24px;
+    }
+    .artalog-login-content {
+      margin-top: 0;
+      padding-top: 16px;
+    }
+    .artalog-login-tagline {
+      margin: 0;
+      padding: 0 4px;
+      color: #475569;
+      font-size: 12px;
+      line-height: 1.5;
+    }
     body > main {
       display: flex !important;
       width: 100% !important;
@@ -319,8 +336,8 @@
       ================================================================== -->
       <section id="screen-login" class="hidden min-h-full flex flex-col bg-slate-50">
         <!-- Header Geometris Korporat -->
-        <div class="artalog-geo-bg text-white px-6 pt-8 pb-10 rounded-b-[32px] shadow-lg relative overflow-hidden">
-          <div class="flex items-center gap-3 mb-4">
+        <div class="artalog-geo-bg artalog-login-banner text-white px-6 shadow-lg relative overflow-hidden">
+          <div class="flex items-center gap-3">
             <!-- Logo Geometris Biru ARTALOG -->
             <div class="w-14 h-14 rounded-2xl bg-white p-2.5 shadow-lg flex items-center justify-center">
               <svg class="w-full h-full" viewBox="0 0 40 40" fill="none">
@@ -336,12 +353,12 @@
               <h1 class="text-2xl font-extrabold tracking-tight leading-none">ARTALOG <span class="text-amber-400">Driver</span></h1>
             </div>
           </div>
-          <p class="text-xs text-blue-100 leading-relaxed">
-            Sistem Manajemen Pengiriman Terpadu — Freight Forwarding, Trucking & Cold Storage.
-          </p>
         </div>
 
-        <div class="px-5 -mt-5 flex-1 flex flex-col gap-4 pb-6">
+        <div class="artalog-login-content px-5 flex-1 flex flex-col gap-4 pb-6">
+          <p class="artalog-login-tagline">
+            Sistem Manajemen Pengiriman Terpadu — Freight Forwarding, Trucking & Cold Storage.
+          </p>
           <!-- Kartu Opsi Pulihkan Sesi Terakhir (Bisa ditampilkan/disembunyikan) -->
           <div id="login-restore-card" class="bg-amber-50 border-2 border-amber-400 rounded-2xl p-4 shadow-md">
             <div class="flex items-start justify-between gap-2">

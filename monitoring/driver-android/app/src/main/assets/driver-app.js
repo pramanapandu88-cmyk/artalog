@@ -420,6 +420,10 @@
   window.addEventListener("resize", scheduleNativeMapBounds, { passive: true });
   const mapScrollContainer = byId("screen-container");
   if (mapScrollContainer) mapScrollContainer.addEventListener("scroll", scheduleNativeMapBounds, { passive: true });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", scheduleNativeMapBounds, { passive: true });
+    window.visualViewport.addEventListener("scroll", scheduleNativeMapBounds, { passive: true });
+  }
 
   window.showNativeError = function (message, screen) {
     const target = screen || (currentState && currentState.screen) || "home";
