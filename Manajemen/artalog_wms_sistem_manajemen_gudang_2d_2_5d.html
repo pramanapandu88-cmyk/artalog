@@ -54,6 +54,11 @@
     canvas {
       touch-action: none;
     }
+    #canvas-stage:fullscreen {
+      width: 100vw !important;
+      height: 100vh !important;
+      border-radius: 0;
+    }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col">
@@ -75,11 +80,7 @@
       <!-- Identitas Korporat PT Artha Tama Logistik -->
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-white text-[#0F2A4A] flex items-center justify-center shadow-md shrink-0">
-          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none">
-            <path d="M12 2L2 7L12 12L22 7L12 2Z" fill="#0F2A4A"/>
-            <path d="M2 17L12 22L22 17" stroke="#0F2A4A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M2 12L12 17L22 12" stroke="#0284C7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
+          <img src="../monitoring/artalog-logo.png" alt="ARTALOG" class="w-8 h-8 object-contain">
         </div>
         <div>
           <div class="flex items-center gap-2">
@@ -355,6 +356,18 @@
             <i data-lucide="package-plus" class="w-4 h-4"></i>
             <span>+ Tempatkan Produk / Pallet</span>
           </button>
+          <button onclick="openAutoFitModal()" id="btn-auto-fit" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 transition">
+            <i data-lucide="scan-line" class="w-4 h-4"></i>
+            <span>Auto Fit Gudang</span>
+          </button>
+          <button onclick="clearWarehouseMap()" id="btn-clear-map" class="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold text-xs flex items-center gap-1.5 transition">
+            <i data-lucide="map-pin-off" class="w-4 h-4"></i>
+            <span>Bersihkan Peta</span>
+          </button>
+          <button onclick="undoAutoFitChange()" id="btn-auto-fit-undo" class="hidden px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-bold text-xs flex items-center gap-1.5 transition">
+            <i data-lucide="undo-2" class="w-4 h-4"></i>
+            <span>Undo Perubahan Peta</span>
+          </button>
           <button onclick="openZonesModal()" id="btn-admin-zones" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs flex items-center gap-1.5 transition">
             <i data-lucide="grid-2x2" class="w-4 h-4"></i>
             <span>Zona Gudang</span>
@@ -373,6 +386,10 @@
             <button onclick="setMapMode('2.5d')" id="btn-mode-25d" class="px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition bg-[#0F2A4A] text-white shadow-xs">
               <i data-lucide="box" class="w-3.5 h-3.5"></i>
               <span>2.5D Isometrik</span>
+            </button>
+            <button onclick="setMapMode('3d')" id="btn-mode-3d" class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition text-slate-600 hover:text-slate-900">
+              <i data-lucide="rotate-3d" class="w-3.5 h-3.5"></i>
+              <span>3D Rotasi</span>
             </button>
             <button onclick="setMapMode('split')" id="btn-mode-split" class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition text-slate-600 hover:text-slate-900">
               <i data-lucide="columns-2" class="w-3.5 h-3.5"></i>
@@ -394,6 +411,14 @@
           </div>
         </div>
 
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <span class="text-[10px] font-extrabold uppercase tracking-wide text-slate-500 mr-1">Alat Peta</span>
+          <button onclick="setMapTool('move-items')" id="btn-tool-items" class="px-2.5 py-1.5 rounded-lg font-bold bg-[#0F2A4A] text-white">Pindah Produk/Pallet</button>
+          <button onclick="setMapTool('move-zones')" id="btn-tool-zones" class="px-2.5 py-1.5 rounded-lg font-bold bg-slate-100 text-slate-600">Atur Zona</button>
+          <button onclick="toggleGroupSelectionMode()" id="btn-group-select" class="px-2.5 py-1.5 rounded-lg font-bold bg-slate-100 text-slate-600">Pilih Grup</button>
+          <button onclick="mergeSelectedMapGroups()" id="btn-group-merge" class="px-2.5 py-1.5 rounded-lg font-bold bg-indigo-600 text-white disabled:opacity-40 disabled:cursor-not-allowed" disabled>Gabungkan Terpilih</button>
+        </div>
+
         <!-- Legenda Visual Produk vs Pallet -->
         <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-600">
           <span class="inline-flex items-center gap-1.5 bg-blue-50 text-[#0F2A4A] px-2.5 py-1 rounded-lg border border-blue-200">
@@ -413,26 +438,31 @@
         <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
           <div class="px-4 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
             <span class="font-bold text-slate-700" id="canvas-mode-title">Visualisasi Spasial 2.5D Isometrik</span>
-            <span class="text-slate-500">Scroll untuk Zoom • Seret (Drag) produk/pallet untuk memindahkan (anti-tabrakan) • Drag lantai untuk geser peta</span>
+            <span class="text-slate-500" id="canvas-help-text">Scroll untuk Zoom • Seret produk/pallet untuk memindahkan • Drag lantai untuk geser peta</span>
           </div>
 
           <div id="canvas-stage" class="relative w-full h-[570px] bg-slate-900 overflow-hidden grid grid-cols-1">
+            <button type="button" id="btn-map-fullscreen" onclick="toggleMapFullscreen()" class="absolute top-3 right-3 z-20 px-3 py-2 rounded-lg bg-slate-950/85 hover:bg-slate-800 text-white border border-slate-600 shadow-lg text-xs font-bold flex items-center gap-1.5" title="Buka peta layar penuh" aria-label="Buka peta layar penuh">
+              <i data-lucide="maximize" class="w-4 h-4"></i>
+              <span>Layar Penuh</span>
+            </button>
             <div id="pane-2d" class="hidden relative w-full h-full border-r border-slate-700">
-              <span class="absolute top-2.5 left-2.5 z-10 px-2 py-0.5 rounded bg-slate-950/80 text-sky-300 font-mono text-[10px] font-bold border border-slate-700">DENAH 2D (TOP-DOWN)</span>
+              <span class="absolute top-2.5 left-2.5 z-10 px-2 py-0.5 rounded bg-slate-950/80 text-sky-300 font-mono text-[10px] font-bold border border-slate-700 pointer-events-none">DENAH 2D (TOP-DOWN)</span>
               <canvas id="canvas-2d" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
             </div>
 
             <div id="pane-25d" class="relative w-full h-full">
-              <span class="absolute top-2.5 left-2.5 z-10 px-2 py-0.5 rounded bg-slate-950/80 text-amber-300 font-mono text-[10px] font-bold border border-slate-700">VISUALISASI 2.5D ISOMETRIK</span>
+              <span class="absolute top-2.5 left-2.5 z-10 px-2 py-0.5 rounded bg-slate-950/80 text-amber-300 font-mono text-[10px] font-bold border border-slate-700 pointer-events-none" id="pane-25d-title">VISUALISASI 2.5D ISOMETRIK</span>
               <canvas id="canvas-25d" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
             </div>
 
             <!-- Legenda Zona & Koordinat Kursor -->
-            <div class="absolute bottom-3 left-3 z-10 bg-slate-950/85 backdrop-blur-xs text-white p-2.5 rounded-xl border border-slate-700/80 text-[11px] space-y-1.5 max-w-[310px]">
+            <div class="absolute bottom-3 left-3 z-10 bg-slate-950/85 backdrop-blur-xs text-white p-2.5 rounded-xl border border-slate-700/80 text-[11px] space-y-1.5 max-w-[310px] pointer-events-none">
               <div class="font-bold text-sky-300 flex items-center justify-between gap-4">
                 <span>Zona Gudang</span>
                 <span class="font-mono text-[10px] text-emerald-400" id="cursor-coord-readout">X: 0m, Y: 0m</span>
               </div>
+              <span id="map-xray-status" class="hidden inline-flex px-1.5 py-0.5 rounded bg-fuchsia-950 text-fuchsia-200 text-[10px] font-bold">X-RAY: tumpukan penghalang disembunyikan</span>
               <div id="canvas-zone-legend" class="flex flex-wrap gap-1.5"></div>
             </div>
           </div>
@@ -479,7 +509,7 @@
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-xl font-extrabold text-slate-900">Daftar Produk & Stok Gudang (Filter Multi-Dimensi & Sync Excel)</h2>
-          <p class="text-xs text-slate-500">Filter berdasarkan periode (Harian, Mingguan, Bulanan, Tahunan), Perusahaan Klien, Kategori, Zona, & Status — hasil filter langsung tersinkron ke Export Excel (.xlsx).</p>
+          <p class="text-xs text-slate-500">Filter berdasarkan periode atau rentang tanggal manual, Perusahaan Klien, Kategori, Zona, & Status — hasil filter langsung tersinkron ke Export Excel (.xlsx).</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="openPlacementModal()" class="px-4 py-2.5 rounded-xl bg-[#1D4ED8] hover:bg-blue-800 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition">
@@ -508,17 +538,29 @@
               <button type="button" onclick="setStockPeriod('weekly')" data-period="weekly" class="speriod-btn px-3 py-1.5 rounded-lg font-semibold text-slate-600 hover:text-slate-900 transition">Mingguan</button>
               <button type="button" onclick="setStockPeriod('monthly')" data-period="monthly" class="speriod-btn px-3 py-1.5 rounded-lg font-semibold text-slate-600 hover:text-slate-900 transition">Bulanan</button>
               <button type="button" onclick="setStockPeriod('yearly')" data-period="yearly" class="speriod-btn px-3 py-1.5 rounded-lg font-semibold text-slate-600 hover:text-slate-900 transition">Tahunan</button>
+              <button type="button" onclick="setStockPeriod('custom')" data-period="custom" class="speriod-btn px-3 py-1.5 rounded-lg font-semibold text-slate-600 hover:text-slate-900 transition">Rentang Manual</button>
             </div>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <label class="flex items-center gap-2 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-xl">
+            <label id="stock-ref-date-wrap" class="flex items-center gap-2 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-xl">
               <span class="font-bold text-[#0F2A4A]">Tanggal Acuan:</span>
               <input type="date" id="stock-ref-date" onchange="renderStockListTable()" class="bg-white border border-blue-300 rounded-lg px-2 py-1 font-mono font-bold text-slate-900" />
             </label>
+            <div id="stock-custom-range-wrap" class="hidden flex flex-wrap items-center gap-2">
+              <label class="flex items-center gap-2 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-xl">
+                <span class="font-bold text-[#0F2A4A]">Dari:</span>
+                <input type="date" id="stock-range-start" onchange="setStockPeriod('custom')" class="bg-white border border-blue-300 rounded-lg px-2 py-1 font-mono font-bold text-slate-900" />
+              </label>
+              <label class="flex items-center gap-2 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-xl">
+                <span class="font-bold text-[#0F2A4A]">Sampai:</span>
+                <input type="date" id="stock-range-end" onchange="setStockPeriod('custom')" class="bg-white border border-blue-300 rounded-lg px-2 py-1 font-mono font-bold text-slate-900" />
+              </label>
+            </div>
             <span id="stock-period-badge" class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-semibold border border-slate-200">
               Rentang: Semua Tanggal Masuk
             </span>
+            <span id="stock-range-error" class="hidden text-red-600 font-semibold">Tanggal awal tidak boleh setelah tanggal akhir.</span>
           </div>
         </div>
 
@@ -675,8 +717,14 @@
           <div class="flex flex-wrap items-center gap-2">
             <div class="flex items-center gap-2 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-xl">
               <i data-lucide="calendar" class="w-4 h-4 text-[#0F2A4A]"></i>
-              <span class="text-xs font-bold text-[#0F2A4A]">Tanggal:</span>
-              <input type="date" id="gate-date-filter" onchange="onGateDateChange()" class="bg-white border border-blue-300 rounded-lg px-2 py-1 text-xs font-mono font-bold text-slate-900" />
+              <span class="text-xs font-bold text-[#0F2A4A]">Periode:</span>
+              <label class="flex items-center gap-1 text-xs font-semibold text-slate-700">Dari
+                <input type="date" id="gate-date-from" onchange="onGateDateChange()" class="bg-white border border-blue-300 rounded-lg px-2 py-1 text-xs font-mono font-bold text-slate-900" />
+              </label>
+              <label class="flex items-center gap-1 text-xs font-semibold text-slate-700">Sampai
+                <input type="date" id="gate-date-to" onchange="onGateDateChange()" class="bg-white border border-blue-300 rounded-lg px-2 py-1 text-xs font-mono font-bold text-slate-900" />
+              </label>
+              <span id="gate-date-range-error" class="hidden text-xs font-semibold text-red-600">Tanggal awal tidak boleh setelah tanggal akhir.</span>
             </div>
 
             <button onclick="setGateDatePreset('today')" id="btn-date-today" class="px-3 py-2 rounded-xl text-xs font-bold bg-[#0F2A4A] text-white transition">
@@ -779,7 +827,12 @@
             <div class="bg-blue-50/70 p-2.5 rounded-xl border border-blue-200 space-y-2">
               <div>
                 <label class="block font-bold text-[#0F2A4A] mb-1">Pilih Barang / Pallet dari Master <span class="text-red-600">*</span></label>
-                <select id="gate-master-item" onchange="onSingleGateMasterChange()" required class="w-full px-2.5 py-2 rounded-lg border border-blue-300 font-semibold text-slate-900 bg-white"></select>
+                <div id="gate-master-combobox" class="relative" onfocusout="handleGateMasterFocusOut(event)">
+                  <input type="search" id="gate-master-search" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="gate-master-options" aria-expanded="false" aria-required="true" required oninput="filterGateMasterOptions()" onfocus="openGateMasterOptions()" onkeydown="handleGateMasterSearchKeydown(event)" placeholder="Cari kode atau nama produk/pallet..." autocomplete="off" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none" />
+                  <div id="gate-master-options" role="listbox" class="hidden absolute top-full left-0 right-0 z-30 mt-1 max-h-60 overflow-y-auto rounded-lg border border-slate-300 bg-white shadow-xl"></div>
+                  <select id="gate-master-item" aria-hidden="true" tabindex="-1" onchange="onSingleGateMasterChange()" class="hidden"></select>
+                </div>
+                <p id="gate-master-search-feedback" class="mt-1 text-[10px] text-slate-500" aria-live="polite">Ketik kode atau nama untuk menyaring pilihan.</p>
               </div>
 
               <div class="grid grid-cols-3 gap-2">
@@ -789,12 +842,16 @@
                 </div>
                 <div>
                   <label class="block text-[11px] font-bold text-slate-700 mb-1">Total Berat (kg)</label>
-                  <input type="number" id="gate-weight" min="1" value="1260" required class="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono font-bold bg-white" />
+                  <input type="number" id="gate-weight" step="any" readonly placeholder="Berat belum tersedia" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono font-bold bg-slate-50" />
                 </div>
                 <div>
-                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Zona Gudang</label>
-                  <select id="gate-zone" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold bg-white"></select>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Total Kubikasi (m³)</label>
+                  <input type="number" id="gate-volume-m3" step="any" readonly placeholder="Volume belum tersedia" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono font-bold bg-slate-50" />
                 </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Zona Gudang</label>
+                <select id="gate-zone" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold bg-white"></select>
               </div>
             </div>
 
@@ -935,8 +992,14 @@
         <div class="flex flex-wrap items-center gap-2.5">
           <div class="flex items-center gap-1.5 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-xl">
             <i data-lucide="calendar" class="w-4 h-4 text-[#0F2A4A]"></i>
-            <span class="font-bold text-[#0F2A4A]">Tanggal Opname:</span>
-            <input type="date" id="opname-date-filter" onchange="renderStockOpnameTab()" class="bg-white border border-blue-300 rounded-lg px-2 py-1 font-mono font-bold text-slate-900" />
+            <span class="font-bold text-[#0F2A4A]">Periode Opname:</span>
+            <label class="flex items-center gap-1 font-semibold text-slate-700">Dari
+              <input type="date" id="opname-date-from" onchange="renderStockOpnameTab()" class="bg-white border border-blue-300 rounded-lg px-2 py-1 font-mono font-bold text-slate-900" />
+            </label>
+            <label class="flex items-center gap-1 font-semibold text-slate-700">Sampai
+              <input type="date" id="opname-date-to" onchange="renderStockOpnameTab()" class="bg-white border border-blue-300 rounded-lg px-2 py-1 font-mono font-bold text-slate-900" />
+            </label>
+            <span id="opname-date-range-error" class="hidden font-semibold text-red-600">Tanggal awal tidak boleh setelah tanggal akhir.</span>
           </div>
 
           <div class="flex items-center gap-1.5">
@@ -1015,8 +1078,14 @@
         <div class="flex flex-wrap items-center gap-2">
           <div class="flex items-center gap-1.5 bg-blue-50 border border-blue-200 px-2.5 py-1.5 rounded-xl text-xs">
             <i data-lucide="calendar" class="w-3.5 h-3.5 text-[#0F2A4A]"></i>
-            <span class="font-bold text-[#0F2A4A]">Tanggal:</span>
-            <input type="date" id="history-date-filter" onchange="renderInventoryHistory()" class="bg-white border border-blue-300 rounded-lg px-2 py-1 font-mono font-bold text-slate-900" />
+            <span class="font-bold text-[#0F2A4A]">Periode:</span>
+            <label class="flex items-center gap-1 font-semibold text-slate-700">Dari
+              <input type="date" id="history-date-from" onchange="renderInventoryHistory()" class="bg-white border border-blue-300 rounded-lg px-2 py-1 font-mono font-bold text-slate-900" />
+            </label>
+            <label class="flex items-center gap-1 font-semibold text-slate-700">Sampai
+              <input type="date" id="history-date-to" onchange="renderInventoryHistory()" class="bg-white border border-blue-300 rounded-lg px-2 py-1 font-mono font-bold text-slate-900" />
+            </label>
+            <span id="history-date-range-error" class="hidden font-semibold text-red-600">Tanggal awal tidak boleh setelah tanggal akhir.</span>
           </div>
           <select id="history-client-filter" onchange="renderInventoryHistory()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-800 bg-white max-w-[230px]">
             <option value="all">Semua Perusahaan Klien</option>
@@ -1212,7 +1281,7 @@
         <input type="hidden" id="place-id" />
         <div id="place-unlocated-qty-wrap" class="hidden rounded-xl border border-amber-200 bg-amber-50 p-3">
           <label class="block font-bold text-amber-950 mb-1">Jumlah Unit dari Saldo Belum di Lokasi</label>
-          <input type="number" id="place-unlocated-qty" min="1" step="1" class="w-full px-3 py-2 rounded-lg border border-amber-300 bg-white font-mono font-bold" />
+          <input type="number" id="place-unlocated-qty" min="1" step="1" oninput="updatePlacementPreviewCalc()" class="w-full px-3 py-2 rounded-lg border border-amber-300 bg-white font-mono font-bold" />
           <p id="place-unlocated-qty-hint" class="mt-1 text-[11px] text-amber-900"></p>
         </div>
 
@@ -1306,6 +1375,7 @@
             <div class="col-span-3">
               <label class="block text-[11px] font-bold text-slate-700 mb-1">Tumpukan (Layer)</label>
               <input type="number" id="place-stacks" min="1" max="25" value="3" oninput="updatePlacementPreviewCalc()" required class="w-full px-2.5 py-1.5 rounded-lg border border-blue-300 bg-white font-mono font-extrabold text-sm text-[#1D4ED8]" />
+              <p id="place-stack-qty-hint" class="mt-1 text-[10px] text-slate-600">Layer tidak dapat melebihi unit stok.</p>
             </div>
             <div class="col-span-2">
               <label class="block text-[11px] font-bold text-slate-700 mb-1">Pos X (m)</label>
@@ -1328,6 +1398,14 @@
                 <option value="Karantina / Hold">Karantina / Hold</option>
               </select>
             </div>
+          </div>
+
+          <div id="place-stack-target-wrap">
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Tumpuk pada lokasi produk lain (opsional)</label>
+            <select id="place-stack-target" onchange="onStackTargetChange()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-sm">
+              <option value="">Lokasi baru</option>
+            </select>
+            <p class="mt-1 text-[10px] text-slate-600">Pilih lokasi untuk menempatkan produk ini di atas tumpukan yang sudah ada.</p>
           </div>
 
           <div>
@@ -1614,6 +1692,60 @@
     </div>
   </div>
 
+  <div id="modal-auto-fit" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      <div class="bg-emerald-700 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="font-extrabold text-base flex items-center gap-2"><i data-lucide="scan-line" class="w-5 h-5"></i>Auto Fit Gudang</h3>
+          <p class="text-xs text-emerald-100">Tinjau susunan dan filter sebelum menyimpan perubahan ke peta.</p>
+        </div>
+        <button onclick="closeModal('modal-auto-fit')" class="p-1.5 rounded-lg hover:bg-white/15" aria-label="Tutup Auto Fit"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-5 space-y-4 text-xs max-h-[75vh] overflow-y-auto">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="font-bold text-slate-700">Cakupan penyusunan
+            <select id="auto-fit-scope" onchange="invalidateAutoFitPreview()" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 bg-white">
+              <option value="placed">Susun ulang item yang sudah ada di peta</option>
+              <option value="unlocated">Tempatkan stok belum berlokasi</option>
+              <option value="both">Susun ulang peta + tempatkan stok belum berlokasi</option>
+            </select>
+          </label>
+          <label class="font-bold text-slate-700">Tujuan zona
+            <select id="auto-fit-zone" onchange="invalidateAutoFitPreview()" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 bg-white"></select>
+          </label>
+          <label class="font-bold text-slate-700">Perusahaan
+            <select id="auto-fit-client" onchange="invalidateAutoFitPreview()" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 bg-white"></select>
+          </label>
+          <label class="font-bold text-slate-700">Jenis barang
+            <select id="auto-fit-type" onchange="invalidateAutoFitPreview()" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 bg-white">
+              <option value="all">Semua jenis</option><option value="Produk">Produk</option><option value="Pallet">Pallet</option>
+            </select>
+          </label>
+          <label class="font-bold text-slate-700 sm:col-span-2">Filter SKU / nama
+            <input id="auto-fit-search" type="search" oninput="invalidateAutoFitPreview()" placeholder="Kosongkan untuk semua SKU" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+          </label>
+          <label class="font-bold text-slate-700 sm:col-span-2">Prioritas penataan
+            <select id="auto-fit-order" onchange="invalidateAutoFitPreview()" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 bg-white">
+              <option value="efficient">Efisiensi ruang — area footprint terbesar lebih dulu</option>
+              <option value="sku">Kelompok SKU dan perusahaan berdekatan</option>
+              <option value="height">Tumpukan tertinggi lebih dulu</option>
+            </select>
+          </label>
+        </div>
+        <div class="rounded-xl border border-blue-200 bg-blue-50 p-3 space-y-2 text-slate-700">
+          <label class="flex items-start gap-2 font-semibold"><input id="auto-fit-group" type="checkbox" checked onchange="invalidateAutoFitPreview()" class="mt-0.5 rounded border-slate-300" /><span>Gabungkan SKU + perusahaan + dimensi yang sama dalam satu lokasi dan grup gerak.</span></label>
+          <p class="text-[11px]">Produk disusun tanpa jarak antar-footprint. Tinggi dibatasi oleh plafon gudang, batas zona, dan maxStack master. Stok tanpa dimensi master yang valid akan dilewati dan dilaporkan.</p>
+        </div>
+        <div id="auto-fit-preview" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-3 text-slate-700"></div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+          <button onclick="closeModal('modal-auto-fit')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700">Batal</button>
+          <button onclick="previewAutoFit()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold">Hitung Pratinjau</button>
+          <button id="btn-auto-fit-apply" onclick="applyAutoFitPlan()" disabled class="px-4 py-2 rounded-xl bg-emerald-700 text-white font-bold disabled:opacity-40 disabled:cursor-not-allowed">Terapkan & Simpan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- =====================================================================
        MODAL 6: KONFIRMASI RESET DATA
   ====================================================================== -->
@@ -1810,13 +1942,20 @@
       placements: [],
       gateLogs: [],
       opnameRecords: [],
-      inventoryHistory: []
+      inventoryHistory: [],
+      autoFitUndo: null
     };    let state = loadState();
     let currentTab = 'dashboard';
     let mapMode = '2.5d';
     let mapZoom = 1.0;
     let pan2D = { x: 24, y: 24 };
     let pan25D = { x: 0, y: 10 };
+    let map3DYaw = Math.PI / 4;
+    let map3DTilt = 0.52;
+    let mapTool = 'move-items';
+    let groupSelectMode = false;
+    let selectedMoveGroupIds = new Set();
+    let selectedZoneId = null;
     let selectedPlacementId = state.placements[0]?.id || null;
     let pendingBalancePlacementId = null;
     let mapListFilter = 'all';
@@ -1825,6 +1964,7 @@
     let gateFlowFilter = 'all';
     let gateReportView = 'inout'; // 'inout' (Mutasi Barang Klien) | 'fleet' (Log Armada & Dock)
     let masterCatFilter = 'all';
+    let pendingAutoFitPlan = null;
 
     function normalizeKpiConfig(config) {
       const savedById = new Map((Array.isArray(config) ? config : []).map(item => [item.id, item]));
@@ -1844,6 +1984,12 @@
     function normalizeState(parsed) {
       const base = JSON.parse(JSON.stringify(DEFAULT_DATA));
       const source = parsed && typeof parsed === 'object' ? parsed : {};
+      const placements = Array.isArray(source.placements) ? source.placements.map(item => {
+        const quantity = Number(item.qty);
+        if (!item.sourceBalanceId || !Number.isFinite(quantity) || quantity < 1) return item;
+        const layers = Number(item.stacks) || 1;
+        return { ...item, stacks: Math.max(1, Math.min(25, layers, Math.floor(quantity))) };
+      }) : [];
       return {
         ...base,
         ...source,
@@ -1854,7 +2000,7 @@
         masterVendors: Array.isArray(source.masterVendors) ? source.masterVendors : [],
         masterCatalog: Array.isArray(source.masterCatalog) ? source.masterCatalog : [],
         unlocatedStocks: Array.isArray(source.unlocatedStocks) ? source.unlocatedStocks : [],
-        placements: Array.isArray(source.placements) ? source.placements : [],
+        placements,
         gateLogs: Array.isArray(source.gateLogs) ? source.gateLogs : [],
         opnameRecords: Array.isArray(source.opnameRecords) ? source.opnameRecords : [],
         inventoryHistory: Array.isArray(source.inventoryHistory) ? source.inventoryHistory : []
@@ -1876,7 +2022,11 @@
       if (window.wmsAppInitialized) refreshAllUI();
     };
 
-    function saveState() {
+    function saveState(preserveAutoFitUndo = false) {
+      if (state.autoFitUndo && !preserveAutoFitUndo) {
+        state.autoFitUndo = null;
+        renderAutoFitControls();
+      }
       if (typeof window.queueWmsStateSave === 'function') window.queueWmsStateSave(state);
     }
 
@@ -1914,6 +2064,10 @@
       }
 
       const isAdmin = role === 'admin';
+      ['btn-auto-fit', 'btn-clear-map', 'btn-auto-fit-undo'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', !isAdmin || (id === 'btn-auto-fit-undo' && !state.autoFitUndo));
+      });
       document.getElementById('btn-reset-wms').classList.toggle('hidden', !isAdmin);
       document.getElementById('btn-customize-kpi').classList.toggle('hidden', !isAdmin);
       document.getElementById('btn-admin-zones').classList.toggle('hidden', !isAdmin);
@@ -1976,6 +2130,8 @@
       renderInventoryHistory();
       renderMasterCatalog();
       renderPartnersMaster();
+      renderMapToolControls();
+      renderAutoFitControls();
 
       document.getElementById('nav-stock-count-badge').textContent = getInventorySkuCount();
       const activeTrucks = state.gateLogs.filter(g => g.status !== 'Selesai' && g.status !== 'Selesai / Keluar').length;
@@ -2063,6 +2219,7 @@
     }
 
     function autoFindFreeCoordinate() {
+      document.getElementById('place-stack-target').value = '';
       const l = Number(document.getElementById('place-length-m').value) || 2;
       const w = Number(document.getElementById('place-width-m').value) || 1.5;
       const pos = findFreeSpotInZone('Z-A', l, w);
@@ -2070,6 +2227,40 @@
       document.getElementById('place-y').value = pos.y;
       updatePlacementPreviewCalc();
       showToast(`Koordinat kosong ditemukan di X: ${pos.x}m, Y: ${pos.y}m.`, 'info');
+    }
+
+    function populateStackTargetOptions() {
+      const select = document.getElementById('place-stack-target');
+      select.replaceChildren(new Option('Lokasi baru', ''));
+      const groups = new Map();
+      state.placements.forEach(item => {
+        const groupId = getPlacementStackGroupId(item);
+        if (!groups.has(groupId)) groups.set(groupId, []);
+        groups.get(groupId).push(item);
+      });
+      groups.forEach((items, groupId) => {
+        const anchor = items[0];
+        const productNames = [...new Set(items.map(item => item.sku || item.name))].join(' + ');
+        select.add(new Option(
+          `${productNames} (${items.reduce((sum, item) => sum + (Number(item.stacks) || 0), 0)} layer) — X:${anchor.x}, Y:${anchor.y}`,
+          groupId
+        ));
+      });
+    }
+
+    function onStackTargetChange() {
+      const groupId = document.getElementById('place-stack-target').value;
+      const anchor = groupId ? getStackGroupMembers(groupId)[0] : null;
+      if (anchor) {
+        document.getElementById('place-length-m').value = anchor.lengthM;
+        document.getElementById('place-width-m').value = anchor.widthM;
+        document.getElementById('place-x').value = anchor.x;
+        document.getElementById('place-y').value = anchor.y;
+      } else if (groupId) {
+        showToast('Lokasi tumpukan tujuan sudah tidak tersedia. Pilih lokasi lain.', 'error');
+        document.getElementById('place-stack-target').value = '';
+      }
+      updatePlacementPreviewCalc();
     }
 
     function savePlacement(e) {
@@ -2083,22 +2274,44 @@
         showToast('Jumlah unit tidak valid atau melebihi saldo yang belum ditempatkan.', 'error');
         return;
       }
-      const productMaster = state.masterCatalog.find(item =>
+      const existingPlacement = id ? state.placements.find(p => p.id === id) : null;
+      const layerMaster = state.masterCatalog.find(item =>
         item.sku === document.getElementById('place-sku').value.trim().toUpperCase() &&
         item.defaultClient === document.getElementById('place-client').value.trim()
       );
-      const candX = Number(document.getElementById('place-x').value) || 0;
-      const candY = Number(document.getElementById('place-y').value) || 0;
-      const candL = Number(document.getElementById('place-length-m').value) || 1;
-      const candW = Number(document.getElementById('place-width-m').value) || 1;
-
-      if (checkItemCollision(candX, candY, candL, candW, id || null)) {
-        showToast('Gagal menyimpan! Posisi bertabrakan dengan produk/pallet lain atau melewati dinding gudang.', 'error');
+      const requestedStackCount = Number(document.getElementById('place-stacks').value);
+      const existingQty = existingPlacement
+        ? (Number.isFinite(Number(existingPlacement.qty))
+          ? Number(existingPlacement.qty)
+          : Number(existingPlacement.stacks) * (existingPlacement.mainType === 'Pallet' ? 1 : 25))
+        : null;
+      const availableQty = sourceBalance ? sourceQty : existingQty;
+      const maxLayerCount = Math.min(25, Number(layerMaster?.maxStack) || 25,
+        availableQty === null ? 25 : Math.max(1, Math.floor(availableQty)));
+      if (!Number.isInteger(requestedStackCount) || requestedStackCount < 1 || requestedStackCount > maxLayerCount ||
+          (availableQty !== null && requestedStackCount > availableQty)) {
+        showToast('Jumlah layer harus bilangan bulat dan tidak boleh melebihi unit stok yang tersedia.', 'error');
         return;
       }
+      const stackTargetId = !id ? document.getElementById('place-stack-target').value : '';
+      const stackTarget = stackTargetId ? getStackGroupMembers(stackTargetId)[0] : null;
+      if (stackTargetId && !stackTarget) {
+        showToast('Lokasi tumpukan tujuan sudah tidak tersedia. Pilih lokasi lain.', 'error');
+        return;
+      }
+      const stackGroupId = existingPlacement
+        ? getPlacementStackGroupId(existingPlacement)
+        : (stackTargetId || null);
+      const productMaster = layerMaster;
+      const candX = stackTarget ? Number(stackTarget.x) : (Number(document.getElementById('place-x').value) || 0);
+      const candY = stackTarget ? Number(stackTarget.y) : (Number(document.getElementById('place-y').value) || 0);
+      const candL = stackTarget ? Number(stackTarget.lengthM) : (Number(document.getElementById('place-length-m').value) || 1);
+      const candW = stackTarget ? Number(stackTarget.widthM) : (Number(document.getElementById('place-width-m').value) || 1);
+      const placementId = id || makeEntityId('STK');
 
       const data = {
-        id: id || makeEntityId('STK'),
+        id: placementId,
+        stackGroupId: stackGroupId || placementId,
         entryDate: document.getElementById('place-entry-date').value || TODAY_STR,
         mainType: document.getElementById('place-main-type').value,
         sku: document.getElementById('place-sku').value.trim().toUpperCase(),
@@ -2107,8 +2320,8 @@
         clientName: document.getElementById('place-client').value.trim(),
         picName: document.getElementById('place-pic').value.trim(),
         doNumber: document.getElementById('place-do').value.trim(),
-        lengthM: Number(document.getElementById('place-length-m').value) || 1,
-        widthM: Number(document.getElementById('place-width-m').value) || 1,
+        lengthM: candL,
+        widthM: candW,
         heightM: Number(document.getElementById('place-height-m').value) || 1,
         weightKg: Number(document.getElementById('place-weight').value) || 100,
         unitVolumeM3: Number(sourceBalance
@@ -2118,18 +2331,41 @@
           ? (Number(sourceBalance.unitWeightKg) || Number(document.getElementById('place-weight').value) || 0)
           : (Number(document.getElementById('place-weight').value) || 0),
         stacks: Number(document.getElementById('place-stacks').value) || 1,
-        x: Number(document.getElementById('place-x').value) || 0,
-        y: Number(document.getElementById('place-y').value) || 0,
+        x: candX,
+        y: candY,
         color: document.getElementById('place-color').value || '#2563EB',
         status: document.getElementById('place-status').value,
         stackNote: document.getElementById('place-stack-note').value.trim(),
         sourceBalanceId: sourceBalance?.id || state.placements.find(p => p.id === id)?.sourceBalanceId || ''
       };
 
+      const linkedBalance = existingPlacement && state.unlocatedStocks.find(item => item.id === existingPlacement.sourceBalanceId);
+      if (linkedBalance &&
+          (data.sku !== linkedBalance.sku || data.name !== linkedBalance.name || data.clientName !== linkedBalance.clientName ||
+           data.mainType !== existingPlacement.mainType)) {
+        showToast('Identitas produk dan perusahaan yang terhubung ke saldo tidak dapat diubah dari peta.', 'error');
+        return;
+      }
+
+      if (checkItemCollision(candX, candY, candL, candW, id || null, stackGroupId)) {
+        showToast('Gagal menyimpan! Posisi bertabrakan dengan produk/pallet lain atau melewati dinding gudang.', 'error');
+        return;
+      }
+
       if (id) {
         const idx = state.placements.findIndex(p => p.id === id);
         if (idx !== -1) {
-          data.qty = state.placements[idx].qty || (data.mainType === 'Pallet' ? data.stacks : data.stacks * 25);
+          data.qty = Number.isFinite(Number(state.placements[idx].qty))
+            ? Number(state.placements[idx].qty)
+            : (data.mainType === 'Pallet' ? data.stacks : data.stacks * 25);
+          state.placements
+            .filter(p => getPlacementStackGroupId(p) === data.stackGroupId)
+            .forEach(p => {
+              p.x = data.x;
+              p.y = data.y;
+              p.lengthM = data.lengthM;
+              p.widthM = data.widthM;
+            });
           state.placements[idx] = data;
         }
       } else {
@@ -2182,7 +2418,9 @@
       refreshAllUI();
       showToast(sourceBalance
         ? `${sourceQty} unit ${data.name} berhasil ditempatkan.`
-        : `Item ${data.name} (${data.stacks} layer) berhasil disimpan ke peta & stok.`, 'success');
+        : stackTarget
+          ? `${data.name} berhasil ditumpuk bersama produk lain di lokasi yang dipilih.`
+          : `Item ${data.name} (${data.stacks} layer) berhasil disimpan ke peta & stok.`, 'success');
     }
 
     function deletePlacement(id) {
@@ -2242,19 +2480,56 @@
           ? 'speriod-btn px-3 py-1.5 rounded-lg font-bold bg-[#0F2A4A] text-white shadow-xs transition'
           : 'speriod-btn px-3 py-1.5 rounded-lg font-semibold text-slate-600 hover:text-slate-900 transition';
       });
+      const refDateWrap = document.getElementById('stock-ref-date-wrap');
+      const customRangeWrap = document.getElementById('stock-custom-range-wrap');
+      if (refDateWrap) refDateWrap.classList.toggle('hidden', period === 'all' || period === 'custom');
+      if (customRangeWrap) customRangeWrap.classList.toggle('hidden', period !== 'custom');
       renderStockListTable();
     }
 
-    function getPeriodDateRange(period, refDateStr) {
+    function makeDateRange(start, end) {
+      return { start: start || '', end: end || '', valid: !(start && end && start > end) };
+    }
+
+    function getDateRangeFilter(startId, endId) {
+      return makeDateRange(
+        document.getElementById(startId)?.value || '',
+        document.getElementById(endId)?.value || ''
+      );
+    }
+
+    function isDateInRange(dateValue, range) {
+      if (!range.valid) return false;
+      const date = dateValue || '';
+      return (!range.start || date >= range.start) && (!range.end || date <= range.end);
+    }
+
+    function getDateRangeLabel(range, allLabel = 'Semua Tanggal') {
+      if (!range.valid) return 'Rentang tanggal tidak valid';
+      if (!range.start && !range.end) return allLabel;
+      return `${range.start || 'Tanpa batas awal'} s/d ${range.end || 'Tanpa batas akhir'}`;
+    }
+
+    function updateDateRangeError(elementId, range) {
+      const element = document.getElementById(elementId);
+      if (!element) return;
+      element.classList.toggle('hidden', range.valid);
+    }
+
+    function getPeriodDateRange(period, refDateStr, customStart, customEnd) {
+      if (period === 'custom') {
+        return makeDateRange(customStart, customEnd);
+      }
+
       const ref = new Date((refDateStr || TODAY_STR) + 'T00:00:00');
       if (isNaN(ref.getTime()) || period === 'all') {
-        return { start: null, end: null, label: 'Semua Tanggal Masuk' };
+        return makeDateRange('', '');
       }
 
       const fmt = (d) => d.toISOString().slice(0, 10);
       if (period === 'daily') {
         const s = fmt(ref);
-        return { start: s, end: s, label: `Harian: ${s}` };
+        return makeDateRange(s, s);
       }
       if (period === 'weekly') {
         const day = ref.getDay();
@@ -2263,19 +2538,28 @@
         mon.setDate(ref.getDate() + diffToMon);
         const sun = new Date(mon);
         sun.setDate(mon.getDate() + 6);
-        return { start: fmt(mon), end: fmt(sun), label: `Mingguan: ${fmt(mon)} s/d ${fmt(sun)}` };
+        return makeDateRange(fmt(mon), fmt(sun));
       }
       if (period === 'monthly') {
         const y = ref.getFullYear();
         const m = String(ref.getMonth() + 1).padStart(2, '0');
         const lastDay = new Date(y, ref.getMonth() + 1, 0).getDate();
-        return { start: `${y}-${m}-01`, end: `${y}-${m}-${String(lastDay).padStart(2, '0')}`, label: `Bulanan: ${y}-${m}` };
+        return makeDateRange(`${y}-${m}-01`, `${y}-${m}-${String(lastDay).padStart(2, '0')}`);
       }
       if (period === 'yearly') {
         const y = ref.getFullYear();
-        return { start: `${y}-01-01`, end: `${y}-12-31`, label: `Tahunan: Tahun ${y}` };
+        return makeDateRange(`${y}-01-01`, `${y}-12-31`);
       }
-      return { start: null, end: null, label: 'Semua Tanggal Masuk' };
+      return makeDateRange('', '');
+    }
+
+    function getCurrentStockDateRange() {
+      return getPeriodDateRange(
+        stockPeriodFilter,
+        document.getElementById('stock-ref-date')?.value || TODAY_STR,
+        document.getElementById('stock-range-start')?.value || '',
+        document.getElementById('stock-range-end')?.value || ''
+      );
     }
 
     function populateStockFilterDropdowns() {
@@ -2319,10 +2603,18 @@
     }
 
     function getFilteredStockItems() {
-      const refDate = document.getElementById('stock-ref-date')?.value || TODAY_STR;
-      const range = getPeriodDateRange(stockPeriodFilter, refDate);
+      const range = getCurrentStockDateRange();
       const badge = document.getElementById('stock-period-badge');
-      if (badge) badge.textContent = `Rentang: ${range.label}`;
+      const periodName = {
+        all: 'Semua Waktu',
+        daily: 'Harian',
+        weekly: 'Mingguan',
+        monthly: 'Bulanan',
+        yearly: 'Tahunan',
+        custom: 'Manual'
+      }[stockPeriodFilter] || 'Semua Waktu';
+      if (badge) badge.textContent = `Rentang: ${periodName} — ${getDateRangeLabel(range, 'Semua Tanggal Masuk')}`;
+      updateDateRangeError('stock-range-error', range);
 
       const clientVal = document.getElementById('stock-filter-client')?.value || 'all';
       const catVal = document.getElementById('stock-filter-cat')?.value || 'all';
@@ -2332,8 +2624,7 @@
 
       return state.placements.filter(p => {
         const entry = p.entryDate || TODAY_STR;
-        if (range.start && entry < range.start) return false;
-        if (range.end && entry > range.end) return false;
+        if (!isDateInRange(entry, range)) return false;
         if (clientVal !== 'all' && p.clientName !== clientVal) return false;
         if (catVal !== 'all' && p.mainType !== catVal) return false;
 
@@ -2342,7 +2633,7 @@
         if (zoneVal !== 'all' && zId !== zoneVal) return false;
 
         const maxH = z ? z.maxHeightM : state.warehouse.heightM;
-        const isOver = (p.heightM * p.stacks) > maxH;
+        const isOver = getStackGroupHeight(getPlacementStackGroupId(p)) > maxH;
         const effectiveStatus = isOver ? 'Overstack' : (p.status || 'Normal / Baik');
         if (statusVal !== 'all' && effectiveStatus !== statusVal) return false;
 
@@ -2362,7 +2653,11 @@
           ? 'speriod-btn px-3 py-1.5 rounded-lg font-bold bg-[#0F2A4A] text-white shadow-xs transition'
           : 'speriod-btn px-3 py-1.5 rounded-lg font-semibold text-slate-600 hover:text-slate-900 transition';
       });
+      document.getElementById('stock-ref-date-wrap').classList.add('hidden');
+      document.getElementById('stock-custom-range-wrap').classList.add('hidden');
       document.getElementById('stock-ref-date').value = TODAY_STR;
+      document.getElementById('stock-range-start').value = '';
+      document.getElementById('stock-range-end').value = '';
       document.getElementById('stock-filter-client').value = 'all';
       document.getElementById('stock-filter-cat').value = 'all';
       document.getElementById('stock-filter-zone').value = 'all';
@@ -2382,11 +2677,15 @@
       document.getElementById('stock-filter-count').textContent = `Menampilkan ${filtered.length} dari ${state.placements.length} stok`;
 
       let sumStacks = 0, sumArea = 0, sumVol = 0, sumWeight = 0;
+      const countedStackGroups = new Set();
       filtered.forEach(p => {
         const area = p.lengthM * p.widthM;
-        const hTot = p.heightM * p.stacks;
+        const groupId = getPlacementStackGroupId(p);
         sumStacks += p.stacks;
-        sumArea += area;
+        if (!countedStackGroups.has(groupId)) {
+          countedStackGroups.add(groupId);
+          sumArea += area;
+        }
         sumVol += getPlacementVolumeM3(p);
         sumWeight += getPlacementWeightKg(p);
       });
@@ -2405,7 +2704,7 @@
       tbody.innerHTML = filtered.map(p => {
         const z = findZoneAt(p.x + 0.1, p.y + 0.1);
         const maxH = z ? z.maxHeightM : state.warehouse.heightM;
-        const hTot = p.heightM * p.stacks;
+        const hTot = getStackGroupHeight(getPlacementStackGroupId(p));
         const volTot = getPlacementVolumeM3(p);
         const wTot = getPlacementWeightKg(p);
         const utilVal = computeItemUtilizationPct(p);
@@ -2449,6 +2748,7 @@
                 <button onclick="quickAdjustStack('${p.id}', 1)" class="w-6 h-6 rounded bg-slate-100 hover:bg-slate-200 font-bold">+</button>
               </div>
               <span class="text-[10px] ${isOver ? 'text-red-600 font-bold' : 'text-slate-500'} block mt-0.5">Tinggi: ${hTot.toFixed(2)}m</span>
+              <span class="text-[10px] text-slate-600 block">Stok: ${getPlacementQty(p).toLocaleString('id-ID')} unit</span>
             </td>
             <td class="py-3 px-3 font-mono">
               <span class="font-bold text-slate-900 block">${volTot.toFixed(2)} m³</span>
@@ -2492,7 +2792,10 @@
       const summary = document.getElementById('unlocated-stock-summary');
       if (!tbody || !summary) return;
 
-      const stocks = state.unlocatedStocks || [];
+      const range = getCurrentStockDateRange();
+      const stocks = (state.unlocatedStocks || []).filter(item =>
+        isDateInRange(item.snapshotDate || TODAY_STR, range)
+      );
       const totalQty = stocks.reduce((sum, item) => sum + Math.max(0, Number(item.qtyTotal) || 0), 0);
       const unlocatedQty = stocks.reduce((sum, item) => sum + Math.max(0, Number(item.qtyRemaining) || 0), 0);
       const locatedQty = Math.max(0, totalQty - unlocatedQty);
@@ -2557,10 +2860,19 @@
       if (mstSel) {
         const prev = mstSel.value;
         mstSel.innerHTML = '<option value="">Pilih produk atau pallet…</option>' + state.masterCatalog.map(m =>
-          `<option value="${m.id}">[${m.mainType}] ${m.sku} — ${m.name}</option>`
+          `<option value="${m.id}">${getGateMasterDisplayLabel(m)}</option>`
         ).join('');
-        if (state.masterCatalog.some(m => m.id === prev)) mstSel.value = prev;
+        const selectedMaster = state.masterCatalog.find(master => master.id === prev);
+        if (selectedMaster) {
+          mstSel.value = prev;
+          const searchInput = document.getElementById('gate-master-search');
+          if (searchInput) searchInput.value = getGateMasterDisplayLabel(selectedMaster);
+        } else if (prev) {
+          const searchInput = document.getElementById('gate-master-search');
+          if (searchInput) searchInput.value = '';
+        }
         onSingleGateMasterChange();
+        filterGateMasterOptions(false);
       }
 
       if (zoneSel) {
@@ -2584,6 +2896,161 @@
       if (singleTime && !singleTime.value) singleTime.value = getCurrentTimeHHMM();
     }
 
+    function getGateMasterDisplayLabel(master) {
+      return `[${master.mainType}] ${master.sku} — ${master.name}`;
+    }
+
+    function filterGateMasterOptions(showDropdown = true) {
+      const searchInput = document.getElementById('gate-master-search');
+      const masterSelect = document.getElementById('gate-master-item');
+      const optionList = document.getElementById('gate-master-options');
+      if (!searchInput || !masterSelect || !optionList) return;
+
+      let selectedMaster = state.masterCatalog.find(master => master.id === masterSelect.value);
+      const searchValue = searchInput.value.trim();
+      const inputShowsSelection = selectedMaster && searchValue === getGateMasterDisplayLabel(selectedMaster);
+      if (selectedMaster && !inputShowsSelection) {
+        masterSelect.value = '';
+        selectedMaster = null;
+        const clientSelect = document.getElementById('gate-client');
+        if (clientSelect) clientSelect.value = '';
+        recalcSingleGateWeight();
+      }
+
+      const query = inputShowsSelection ? '' : searchValue.toLowerCase();
+      const matches = inputShowsSelection
+        ? [selectedMaster]
+        : state.masterCatalog.filter(master =>
+          `${master.sku} ${master.name} ${master.mainType} ${master.subType} ${master.defaultClient}`
+            .toLowerCase()
+            .includes(query)
+        );
+      while (optionList.firstChild) optionList.removeChild(optionList.firstChild);
+
+      matches.forEach(master => {
+        const option = document.createElement('button');
+        option.type = 'button';
+        option.setAttribute('role', 'option');
+        option.setAttribute('aria-selected', String(master.id === masterSelect.value));
+        option.className = 'w-full px-3 py-2 text-left hover:bg-blue-50 focus:bg-blue-50 focus:outline-none border-b border-slate-100 last:border-b-0';
+        option.dataset.masterId = master.id;
+
+        const label = document.createElement('span');
+        label.className = 'block font-semibold text-slate-900';
+        label.textContent = getGateMasterDisplayLabel(master);
+        option.appendChild(label);
+
+        if (master.defaultClient) {
+          const client = document.createElement('span');
+          client.className = 'block text-[10px] text-slate-500';
+          client.textContent = master.defaultClient;
+          option.appendChild(client);
+        }
+
+        option.addEventListener('mousedown', event => event.preventDefault());
+        option.addEventListener('click', () => selectGateMasterItem(master.id));
+        option.addEventListener('keydown', event => {
+          const options = Array.from(optionList.querySelectorAll('[role="option"]'));
+          const index = options.indexOf(option);
+          if (event.key === 'ArrowDown' && options[index + 1]) {
+            event.preventDefault();
+            options[index + 1].focus();
+          } else if (event.key === 'ArrowUp') {
+            event.preventDefault();
+            if (options[index - 1]) options[index - 1].focus();
+            else searchInput.focus();
+          } else if (event.key === 'Escape') {
+            closeGateMasterOptions();
+            searchInput.focus();
+          }
+        });
+        optionList.appendChild(option);
+      });
+
+      if (!matches.length) {
+        const empty = document.createElement('div');
+        empty.className = 'px-3 py-3 text-xs text-slate-500';
+        empty.textContent = 'Tidak ada barang/pallet yang cocok.';
+        optionList.appendChild(empty);
+      }
+
+      const feedback = document.getElementById('gate-master-search-feedback');
+      if (feedback) {
+        feedback.textContent = inputShowsSelection
+          ? `Dipilih: ${selectedMaster.sku} — ${selectedMaster.name}`
+          : query
+            ? matches.length
+              ? `${matches.length} barang/pallet cocok. Pilih dari daftar.`
+              : 'Tidak ada barang/pallet yang cocok.'
+            : `${matches.length} barang/pallet tersedia.`;
+      }
+
+      const shouldShowDropdown = showDropdown || !optionList.classList.contains('hidden');
+      optionList.classList.toggle('hidden', !shouldShowDropdown);
+      searchInput.setAttribute('aria-expanded', String(shouldShowDropdown));
+      searchInput.setCustomValidity(masterSelect.value ? '' : 'Pilih satu produk atau pallet dari daftar pencarian.');
+    }
+
+    function openGateMasterOptions() {
+      const searchInput = document.getElementById('gate-master-search');
+      const selectedMaster = state.masterCatalog.find(master =>
+        master.id === document.getElementById('gate-master-item').value
+      );
+      if (searchInput && selectedMaster && searchInput.value === getGateMasterDisplayLabel(selectedMaster)) {
+        searchInput.select();
+      }
+      filterGateMasterOptions(true);
+    }
+
+    function closeGateMasterOptions() {
+      const optionList = document.getElementById('gate-master-options');
+      const searchInput = document.getElementById('gate-master-search');
+      if (optionList) optionList.classList.add('hidden');
+      if (searchInput) searchInput.setAttribute('aria-expanded', 'false');
+    }
+
+    function handleGateMasterFocusOut() {
+      setTimeout(() => {
+        const combobox = document.getElementById('gate-master-combobox');
+        if (combobox && !combobox.contains(document.activeElement)) closeGateMasterOptions();
+      }, 0);
+    }
+
+    function handleGateMasterSearchKeydown(event) {
+      const optionList = document.getElementById('gate-master-options');
+      if (event.key === 'Escape') {
+        closeGateMasterOptions();
+      } else if (event.key === 'ArrowDown') {
+        if (optionList?.classList.contains('hidden')) openGateMasterOptions();
+        const firstOption = optionList?.querySelector('[role="option"]');
+        if (firstOption) {
+          event.preventDefault();
+          firstOption.focus();
+        }
+      } else if (event.key === 'Enter' && optionList && !optionList.classList.contains('hidden')) {
+        const firstOption = optionList.querySelector('[role="option"]');
+        if (firstOption) {
+          event.preventDefault();
+          firstOption.click();
+        }
+      }
+    }
+
+    function selectGateMasterItem(masterId) {
+      const master = state.masterCatalog.find(item => item.id === masterId);
+      const masterSelect = document.getElementById('gate-master-item');
+      const searchInput = document.getElementById('gate-master-search');
+      if (!master || !masterSelect || !searchInput) return;
+
+      masterSelect.value = master.id;
+      searchInput.value = getGateMasterDisplayLabel(master);
+      searchInput.setCustomValidity('');
+      onSingleGateMasterChange();
+      const feedback = document.getElementById('gate-master-search-feedback');
+      if (feedback) feedback.textContent = `Dipilih: ${master.sku} — ${master.name}`;
+      closeGateMasterOptions();
+    }
+
     function onSingleGateTypeChange() {
       const flow = document.getElementById('gate-single-type').value;
       const st = document.getElementById('gate-status');
@@ -2595,7 +3062,10 @@
     function onSingleGateMasterChange() {
       const mstId = document.getElementById('gate-master-item').value;
       const m = state.masterCatalog.find(item => item.id === mstId);
-      if (!m) return;
+      if (!m) {
+        recalcSingleGateWeight();
+        return;
+      }
       const clientSel = document.getElementById('gate-client');
       if (m.defaultClient && !Array.from(clientSel.options).some(o => o.value === m.defaultClient)) {
         const opt = document.createElement('option');
@@ -2605,27 +3075,42 @@
       }
       clientSel.value = m.defaultClient || '';
       onSingleGateClientChange();
-      const qty = Number(document.getElementById('gate-qty').value) || 1;
-      const unitWeight = m.mainType === 'Pallet' ? m.weightKg : Math.max(1, Math.round(m.weightKg / 20));
-      document.getElementById('gate-weight').value = unitWeight * qty;
+      recalcSingleGateWeight();
     }
 
     function recalcSingleGateWeight() {
       const mstId = document.getElementById('gate-master-item').value;
       const m = state.masterCatalog.find(item => item.id === mstId);
-      const qty = Number(document.getElementById('gate-qty').value) || 1;
-      if (m) {
-        const unitWeight = m.mainType === 'Pallet' ? m.weightKg : Math.max(1, Math.round(m.weightKg / 20));
-        document.getElementById('gate-weight').value = unitWeight * qty;
+      const qty = Number(document.getElementById('gate-qty').value);
+      let totalWeight = null;
+      let totalVolume = null;
+
+      if (m && Number.isFinite(qty) && qty > 0) {
+        const unitWeight = Number(m.weightKg);
+        if (Number.isFinite(unitWeight) && unitWeight > 0) totalWeight = unitWeight * qty;
+
+        let unitVolume = Number(m.unitVolumeM3);
+        if (!Number.isFinite(unitVolume) || unitVolume <= 0) {
+          const dimensions = [Number(m.lengthM), Number(m.widthM), Number(m.heightM)];
+          if (dimensions.every(value => Number.isFinite(value) && value > 0)) {
+            unitVolume = dimensions.reduce((volume, dimension) => volume * dimension, 1);
+          }
+        }
+        if (Number.isFinite(unitVolume) && unitVolume > 0) totalVolume = unitVolume * qty;
       }
+
+      document.getElementById('gate-weight').value = totalWeight === null ? '' : String(totalWeight);
+      document.getElementById('gate-volume-m3').value = totalVolume === null ? '' : String(totalVolume);
     }
 
     function setGateDatePreset(preset) {
       gateDatePreset = preset;
-      const dateInput = document.getElementById('gate-date-filter');
-      if (preset === 'today') dateInput.value = TODAY_STR;
-      else if (preset === 'yesterday') dateInput.value = YESTERDAY_STR;
-      else dateInput.value = '';
+      const startInput = document.getElementById('gate-date-from');
+      const endInput = document.getElementById('gate-date-to');
+      const start = preset === 'today' ? TODAY_STR : (preset === 'yesterday' ? YESTERDAY_STR : '');
+      const end = start;
+      if (startInput) startInput.value = start;
+      if (endInput) endInput.value = end;
 
       ['today', 'yesterday', 'all'].forEach(p => {
         const btn = document.getElementById(`btn-date-${p}`);
@@ -2635,6 +3120,7 @@
             : 'px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition';
         }
       });
+      updateDateRangeError('gate-date-range-error', makeDateRange(start, end));
       renderGateLogs();
     }
 
@@ -2644,6 +3130,7 @@
         const btn = document.getElementById(`btn-date-${p}`);
         if (btn) btn.className = 'px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition';
       });
+      updateDateRangeError('gate-date-range-error', getDateRangeFilter('gate-date-from', 'gate-date-to'));
       renderGateLogs();
     }
 
@@ -2659,12 +3146,13 @@
     }
 
     function getFilteredGateLogs() {
-      const dateVal = document.getElementById('gate-date-filter')?.value || '';
+      const dateRange = getDateRangeFilter('gate-date-from', 'gate-date-to');
+      updateDateRangeError('gate-date-range-error', dateRange);
       const clientVal = document.getElementById('gate-client-filter')?.value || 'all';
       const q = (document.getElementById('gate-search')?.value || '').trim().toLowerCase();
 
       return state.gateLogs.filter(t => {
-        if (dateVal && t.date !== dateVal) return false;
+        if (!isDateInRange(t.date, dateRange)) return false;
         if (clientVal !== 'all' && t.clientName !== clientVal) return false;
 
         const flow = t.flowType || (t.type === 'Bongkar' ? 'Inbound' : 'Outbound');
@@ -2683,13 +3171,46 @@
       });
     }
 
+    function adjustBalanceStock(balance, deltaQty, unlocatedDelta = 0) {
+      const oldTotal = Math.max(0, Number(balance.qtyTotal) || 0);
+      const nextTotal = Math.max(0, oldTotal + deltaQty);
+      balance.qtyTotal = nextTotal;
+      balance.qtyRemaining = Math.max(
+        0,
+        Math.min(nextTotal, (Number(balance.qtyRemaining) || 0) + unlocatedDelta)
+      );
+      if (Number.isFinite(Number(balance.totalVolumeM3))) {
+        const oldVolume = Number(balance.totalVolumeM3);
+        balance.totalVolumeM3 = oldTotal > 0
+          ? oldVolume * (nextTotal / oldTotal)
+          : (Number(balance.unitVolumeM3) || 0) * nextTotal;
+      }
+    }
+
+    function getInventoryQtyBySku(sku, clientName) {
+      const balances = state.unlocatedStocks || [];
+      const balanceIds = new Set(balances.map(item => item.id));
+      const matches = item => item.sku === sku && (!clientName || item.clientName === clientName);
+      return balances.filter(matches).reduce((sum, item) => sum + (Number(item.qtyTotal) || 0), 0) +
+        state.placements
+          .filter(item => !item.sourceBalanceId || !balanceIds.has(item.sourceBalanceId))
+          .filter(matches)
+          .reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
+    }
+
     // ENGINE SINKRONISASI 2-ARAH: INBOUND MENAMBAH QTY PRODUK, OUTBOUND MENGURANGI QTY PRODUK
     function applyMovementSyncToStock(logItem) {
       if (!logItem || logItem.syncedToStock) return { ok: false, msg: 'Sudah tersinkron.' };
 
       const isInbound = (logItem.flowType || logItem.type) === 'Inbound' || logItem.type === 'Bongkar';
-      const moveQty = Number(logItem.qty || logItem.stacks) || 1;
-      const master = state.masterCatalog.find(m => m.id === logItem.masterId || m.sku === logItem.sku) || state.masterCatalog[0];
+      const moveQty = Number(logItem.qty ?? logItem.stacks);
+      if (!Number.isInteger(moveQty) || moveQty < 1) {
+        return { ok: false, msg: 'Jumlah pergerakan harus berupa bilangan bulat lebih besar dari nol.' };
+      }
+      const master = state.masterCatalog.find(m =>
+        (logItem.masterId && m.id === logItem.masterId) ||
+        (logItem.sku && m.sku === logItem.sku && (!logItem.clientName || m.defaultClient === logItem.clientName))
+      );
       const unitsPerStack = (logItem.mainType || master?.mainType) === 'Pallet' ? 1 : 25;
 
       if (isInbound) {
@@ -2702,6 +3223,8 @@
         if (existing) {
           existing.qty = (existing.qty || existing.stacks * unitsPerStack) + moveQty;
           existing.stacks = Math.max(1, Math.min(master?.maxStack || 10, Math.ceil(existing.qty / unitsPerStack)));
+          const sourceBalance = state.unlocatedStocks.find(item => item.id === existing.sourceBalanceId);
+          if (sourceBalance) adjustBalanceStock(sourceBalance, moveQty);
           existing.doNumber = logItem.doNumber || existing.doNumber;
           existing.entryDate = logItem.date || existing.entryDate;
           existing.stackNote = `Update Inbound +${moveQty} Unit (${logItem.plate})`;
@@ -2717,6 +3240,7 @@
           const newId = makeEntityId('STK');
           state.placements.push({
             id: newId,
+            stackGroupId: newId,
             entryDate: logItem.date || TODAY_STR,
             mainType: logItem.mainType || master?.mainType || 'Produk',
             sku: logItem.sku || master?.sku || 'ART-IN-01',
@@ -2749,51 +3273,73 @@
           clientName: logItem.clientName || 'Klien Umum',
           zoneId: logItem.zoneId || 'Z-A',
           deltaQty: moveQty,
-          balanceQty: moveQty,
+          balanceQty: getInventoryQtyBySku(logItem.sku || master?.sku || '', logItem.clientName),
           actor: `${logItem.driver || 'Driver'} (${logItem.plate || 'Gate'})`,
           refNote: `${logItem.doNumber || logItem.id} • ${logItem.vendor || ''}`
         });
         return { ok: true, msg: `Inbound +${moveQty} unit (${logItem.itemName}) berhasil masuk ke Stok & Peta!` };
       } else {
-        let remainingToDeduct = moveQty;
-        const candidates = state.placements.filter(p =>
-          (p.sku === logItem.sku || p.name === logItem.itemName) &&
-          (!logItem.clientName || p.clientName === logItem.clientName)
-        );
-        const targets = candidates.length > 0
-          ? candidates
-          : state.placements.filter(p => p.sku === logItem.sku || p.name === logItem.itemName);
+        const sku = logItem.sku || master?.sku || '';
+        const matchesItem = item =>
+          (sku ? item.sku === sku : item.name === logItem.itemName) &&
+          (!logItem.clientName || item.clientName === logItem.clientName);
+        const targets = state.placements.filter(matchesItem);
+        const balances = state.unlocatedStocks.filter(matchesItem);
+        const availableQty = targets.reduce((sum, item) => {
+          const itemQty = Number(item.qty);
+          return sum + (Number.isFinite(itemQty) ? itemQty : (Number(item.stacks) || 0) * unitsPerStack);
+        }, 0) + balances.reduce((sum, item) => sum + (Number(item.qtyRemaining) || 0), 0);
 
-        if (targets.length === 0) {
-          logItem.syncedToStock = true;
-          return { ok: true, msg: `Outbound ${moveQty} unit tercatat.` };
+        if (availableQty < moveQty) {
+          return {
+            ok: false,
+            msg: `Stok ${sku || logItem.itemName} tidak cukup: tersedia ${availableQty.toLocaleString('id-ID')} unit, diminta ${moveQty.toLocaleString('id-ID')} unit.`
+          };
         }
 
+        let remainingToDeduct = moveQty;
         for (let i = 0; i < targets.length && remainingToDeduct > 0; i++) {
           const item = targets[i];
-          const curQty = item.qty || (item.stacks * unitsPerStack);
-          if (curQty > remainingToDeduct) {
-            item.qty = curQty - remainingToDeduct;
-            item.stacks = Math.max(1, Math.ceil(item.qty / unitsPerStack));
-            item.stackNote = `Sisa ${item.qty} unit pasca Outbound -${remainingToDeduct} unit (${logItem.plate})`;
-            remainingToDeduct = 0;
+          const storedQty = Number(item.qty);
+          const currentQty = Number.isFinite(storedQty)
+            ? storedQty
+            : (Number(item.stacks) || 0) * unitsPerStack;
+          const deductedQty = Math.min(currentQty, remainingToDeduct);
+          const remainingQty = currentQty - deductedQty;
+          const sourceBalance = state.unlocatedStocks.find(balance => balance.id === item.sourceBalanceId);
+          if (sourceBalance) adjustBalanceStock(sourceBalance, -deductedQty);
+          remainingToDeduct -= deductedQty;
+
+          if (remainingQty > 0) {
+            item.qty = remainingQty;
+            item.stacks = Math.max(1, Math.min(25, Math.ceil(item.qty / unitsPerStack)));
+            item.stackNote = `Sisa ${item.qty} unit pasca Outbound -${deductedQty} unit (${logItem.plate})`;
           } else {
-            remainingToDeduct -= curQty;
             state.placements = state.placements.filter(p => p.id !== item.id);
             if (selectedPlacementId === item.id) selectedPlacementId = state.placements[0]?.id || null;
           }
         }
 
+        for (const balance of balances) {
+          if (remainingToDeduct <= 0) break;
+          const deductedQty = Math.min(Number(balance.qtyRemaining) || 0, remainingToDeduct);
+          adjustBalanceStock(balance, -deductedQty, -deductedQty);
+          remainingToDeduct -= deductedQty;
+        }
+
+        if (remainingToDeduct > 0) {
+          return { ok: false, msg: 'Stok berubah saat sinkronisasi. Muat ulang data sebelum mencoba kembali.' };
+        }
         logItem.syncedToStock = true;
         recordInventoryHistory({
           date: logItem.date || TODAY_STR,
           activityType: 'Outbound',
-          sku: logItem.sku || master?.sku || 'ART-OUT-01',
+          sku: sku || 'ART-OUT-01',
           itemName: logItem.itemName || master?.name || 'Muatan Outbound',
           clientName: logItem.clientName || 'Klien Umum',
           zoneId: logItem.zoneId || 'Z-A',
           deltaQty: -moveQty,
-          balanceQty: Math.max(0, (targets[0]?.qty || 0)),
+          balanceQty: getInventoryQtyBySku(sku, logItem.clientName),
           actor: `${logItem.driver || 'Driver'} (${logItem.plate || 'Gate'})`,
           refNote: `${logItem.doNumber || logItem.id} • ${logItem.vendor || ''}`
         });
@@ -2809,25 +3355,29 @@
       const res = applyMovementSyncToStock(log);
       saveState();
       refreshAllUI();
-      showToast(res.msg, 'success');
+      showToast(res.msg, res.ok ? 'success' : 'error');
     }
 
     function syncAllCompletedMovements() {
       let count = 0;
+      const failures = [];
       state.gateLogs.forEach(log => {
         const isDone = log.status === 'Selesai' || log.status === 'Selesai / Keluar';
         if (isDone && !log.syncedToStock) {
           const r = applyMovementSyncToStock(log);
           if (r.ok) count++;
+          else failures.push(r.msg);
         }
       });
       saveState();
       refreshAllUI();
       showToast(
-        count > 0
-          ? `${count} transaksi selesai berhasil disinkronkan ke Stok & Peta 2D/2.5D.`
-          : 'Semua transaksi selesai sudah tersinkron dengan stok gudang.',
-        count > 0 ? 'success' : 'info'
+        failures.length
+          ? `${count} transaksi tersinkron. ${failures.length} gagal: ${failures[0]}`
+          : count > 0
+            ? `${count} transaksi selesai berhasil disinkronkan ke Stok & Peta 2D/2.5D.`
+            : 'Semua transaksi selesai sudah tersinkron dengan stok gudang.',
+        failures.length ? 'error' : (count > 0 ? 'success' : 'info')
       );
     }
 
@@ -2835,14 +3385,17 @@
       e.preventDefault();
       const flowType = document.getElementById('gate-single-type').value;
       const mstId = document.getElementById('gate-master-item').value;
-      const master = state.masterCatalog.find(m => m.id === mstId) || state.masterCatalog[0];
+      const master = state.masterCatalog.find(m => m.id === mstId);
       if (!master) {
-        showToast('Tambahkan produk atau pallet di Master terlebih dahulu.', 'error');
+        showToast('Pilih produk atau pallet yang cocok dari daftar pencarian terlebih dahulu.', 'error');
+        document.getElementById('gate-master-search').focus();
         return;
       }
       const status = document.getElementById('gate-status').value;
       const autoSync = document.getElementById('gate-auto-sync').checked;
       const timeInVal = document.getElementById('gate-time-in').value || getCurrentTimeHHMM();
+      const weightValue = document.getElementById('gate-weight').value;
+      const volumeValue = document.getElementById('gate-volume-m3').value;
       let timeStartWork = (status === 'Proses Bongkar' || status === 'Proses Muat' || status === 'Selesai') ? timeInVal : '';
       let timeOut = document.getElementById('gate-time-out').value;
       if (status === 'Selesai' && !timeOut) timeOut = getCurrentTimeHHMM();
@@ -2859,7 +3412,8 @@
         itemName: master ? master.name : 'Barang Gudang',
         mainType: master ? master.mainType : 'Produk',
         qty: Number(document.getElementById('gate-qty').value) || 1,
-        weightKg: Number(document.getElementById('gate-weight').value) || 0,
+        weightKg: weightValue === '' ? null : Number(weightValue),
+        volumeM3: volumeValue === '' ? null : Number(volumeValue),
         zoneId: document.getElementById('gate-zone').value || 'Z-A',
         plate: document.getElementById('gate-plate').value.trim().toUpperCase(),
         driver: document.getElementById('gate-driver').value.trim(),
@@ -2874,15 +3428,20 @@
       };
 
       let syncMsg = '';
+      let syncError = '';
       if (status === 'Selesai' && autoSync) {
         const res = applyMovementSyncToStock(newLog);
-        syncMsg = ' & ' + res.msg;
+        if (res.ok) syncMsg = ' & ' + res.msg;
+        else syncError = res.msg;
       }
 
       state.gateLogs.unshift(newLog);
       saveState();
       refreshAllUI();
-      showToast(`Transaksi ${flowType} (${newLog.plate}) disimpan${syncMsg}`, 'success');
+      showToast(
+        `Transaksi ${flowType} (${newLog.plate}) disimpan${syncMsg}${syncError ? ` • Gagal sinkron: ${syncError}` : ''}`,
+        syncError ? 'error' : 'success'
+      );
     }
 
     function advanceTruckStage(id, targetStage) {
@@ -2910,7 +3469,7 @@
           const res = applyMovementSyncToStock(log);
           saveState();
           refreshAllUI();
-          showToast(`Tahap 3 Selesai (${now} WIB) & ${res.msg}`, 'success');
+          showToast(`Tahap 3 Selesai (${now} WIB) & ${res.msg}`, res.ok ? 'success' : 'error');
           return;
         }
         showToast(`Tahap 3: Mobil ${log.plate} selesai pukul ${now} WIB.`, 'success');
@@ -2945,7 +3504,7 @@
           const res = applyMovementSyncToStock(log);
           saveState();
           refreshAllUI();
-          showToast(res.msg, 'success');
+          showToast(res.msg, res.ok ? 'success' : 'error');
           return;
         }
       }
@@ -2993,19 +3552,25 @@
       const filtered = getFilteredGateLogs();
       document.getElementById('gate-report-badge').textContent = `${filtered.length} Baris`;
 
-      let inTrucks = 0, inQty = 0, inWeight = 0;
-      let outTrucks = 0, outQty = 0, outWeight = 0;
+      let inTrucks = 0, inQty = 0, inWeight = 0, inVolume = 0;
+      let outTrucks = 0, outQty = 0, outWeight = 0, outVolume = 0;
+      let volumeRecords = 0;
 
       filtered.forEach(x => {
         const flow = x.flowType || (x.type === 'Bongkar' ? 'Inbound' : 'Outbound');
+        const volume = Number(x.volumeM3);
+        const hasVolume = x.volumeM3 !== null && x.volumeM3 !== undefined && x.volumeM3 !== '' && Number.isFinite(volume);
+        if (hasVolume) volumeRecords++;
         if (flow === 'Inbound') {
           inTrucks++;
           inQty += Number(x.qty || x.stacks) || 0;
           inWeight += Number(x.weightKg) || 0;
+          if (hasVolume) inVolume += volume;
         } else {
           outTrucks++;
           outQty += Number(x.qty || x.stacks) || 0;
           outWeight += Number(x.weightKg) || 0;
+          if (hasVolume) outVolume += volume;
         }
       });
 
@@ -3028,12 +3593,13 @@
             <th class="py-3 px-3 text-right bg-emerald-900/70">Qty Masuk (Inbound)</th>
             <th class="py-3 px-3 text-right bg-amber-900/70">Qty Keluar (Outbound)</th>
             <th class="py-3 px-3 text-right">Berat (kg)</th>
+            <th class="py-3 px-3 text-right">Kubikasi (m³)</th>
             <th class="py-3 px-3">Ref. Armada & Status Stok</th>
           </tr>
         `;
 
         if (filtered.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400">Tidak ada mutasi Inbound / Outbound untuk filter ini.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="9" class="py-10 text-center text-slate-400">Tidak ada mutasi Inbound / Outbound untuk filter ini.</td></tr>`;
           tfoot.innerHTML = '';
           return;
         }
@@ -3042,6 +3608,7 @@
           const flow = t.flowType || (t.type === 'Bongkar' ? 'Inbound' : 'Outbound');
           const isIn = flow === 'Inbound';
           const itemQty = Number(t.qty || t.stacks) || 1;
+          const hasVolume = t.volumeM3 !== null && t.volumeM3 !== undefined && t.volumeM3 !== '' && Number.isFinite(Number(t.volumeM3));
           return `
             <tr class="hover:bg-slate-50 transition">
               <td class="py-3 px-3 font-mono font-bold text-slate-900">${t.date}</td>
@@ -3061,6 +3628,7 @@
                 ${!isIn ? '-' + itemQty.toLocaleString('id-ID') + ' Unit' : '0'}
               </td>
               <td class="py-3 px-3 text-right font-mono font-bold text-slate-800">${(t.weightKg || 0).toLocaleString('id-ID')} kg</td>
+              <td class="py-3 px-3 text-right font-mono font-bold text-slate-800">${hasVolume ? `${Number(t.volumeM3).toLocaleString('id-ID', { maximumFractionDigits: 4 })} m³` : '—'}</td>
               <td class="py-3 px-3">
                 <span class="font-mono text-[11px] text-slate-700 block">${t.plate} (${t.dock})</span>
                 ${t.syncedToStock
@@ -3078,6 +3646,7 @@
             <td class="py-3 px-3 text-right text-emerald-300">+${inQty.toLocaleString('id-ID')} Unit</td>
             <td class="py-3 px-3 text-right text-amber-300">-${outQty.toLocaleString('id-ID')} Unit</td>
             <td class="py-3 px-3 text-right text-white">${(inWeight + outWeight).toLocaleString('id-ID')} kg</td>
+            <td class="py-3 px-3 text-right text-white">${volumeRecords === filtered.length ? `${(inVolume + outVolume).toLocaleString('id-ID', { maximumFractionDigits: 4 })} m³` : '—'}</td>
             <td class="py-3 px-3 text-right text-sky-200">Net: ${(inQty - outQty) >= 0 ? '+' : ''}${(inQty - outQty).toLocaleString('id-ID')} Unit</td>
           </tr>
         `;
@@ -3202,7 +3771,7 @@
         showToast('Tambahkan produk atau pallet di Master sebelum membuat batch bongkar muat.', 'error');
         return;
       }
-      document.getElementById('batch-gate-date').value = document.getElementById('gate-date-filter')?.value || TODAY_STR;
+      document.getElementById('batch-gate-date').value = document.getElementById('gate-date-from')?.value || TODAY_STR;
       const tbody = document.getElementById('batch-gate-tbody');
       tbody.innerHTML = '';
       addBatchGateRows(3);
@@ -3308,6 +3877,8 @@
 
       let savedCount = 0;
       let syncedCount = 0;
+      let syncFailureCount = 0;
+      let firstSyncFailure = '';
 
       rows.forEach(r => {
         const plate = r.querySelector('.b-plate').value.trim().toUpperCase();
@@ -3359,6 +3930,10 @@
         if (status === 'Selesai' && autoSync) {
           const res = applyMovementSyncToStock(logObj);
           if (res.ok) syncedCount++;
+          else {
+            syncFailureCount++;
+            firstSyncFailure = firstSyncFailure || res.msg;
+          }
         }
 
         state.gateLogs.unshift(logObj);
@@ -3373,7 +3948,11 @@
       saveState();
       closeModal('modal-batch-gate');
       refreshAllUI();
-      showToast(`${savedCount} armada disimpan (${syncedCount} tersinkron otomatis ke stok).`, 'success');
+      showToast(
+        `${savedCount} armada disimpan (${syncedCount} tersinkron otomatis ke stok).` +
+          (syncFailureCount ? ` ${syncFailureCount} gagal sinkron: ${firstSyncFailure}` : ''),
+        syncFailureCount ? 'error' : 'success'
+      );
     }
 
     // =====================================================================
@@ -3857,13 +4436,56 @@
       return p.weightKg * p.stacks;
     }
 
-    function checkItemCollision(x, y, lengthM, widthM, ignoreId = null) {
+    function getPlacementQty(placement) {
+      const quantity = Number(placement.qty);
+      return Number.isFinite(quantity)
+        ? Math.max(0, quantity)
+        : Math.max(0, Number(placement.stacks) || 0) * (placement.mainType === 'Pallet' ? 1 : 25);
+    }
+
+    function getPlacementStackGroupId(placement) {
+      return String(placement.stackGroupId || placement.id);
+    }
+
+    function getStackGroupMembers(groupId) {
+      return state.placements.filter(item => getPlacementStackGroupId(item) === String(groupId));
+    }
+
+    function getMoveGroupId(placement) {
+      return String(placement.moveGroupId || placement.stackGroupId || placement.id);
+    }
+
+    function getMoveGroupMembers(groupId) {
+      return state.placements.filter(item => getMoveGroupId(item) === String(groupId));
+    }
+
+    function getStackGroupHeight(groupId, excludeId = null) {
+      return getStackGroupMembers(groupId).reduce((height, item) => {
+        return height + (item.id === excludeId ? 0 : (Number(item.heightM) || 0) * (Number(item.stacks) || 0));
+      }, 0);
+    }
+
+    function getPlacementBaseHeight(placement) {
+      const groupId = getPlacementStackGroupId(placement);
+      let baseHeight = 0;
+      for (const item of state.placements) {
+        if (item.id === placement.id) break;
+        if (getPlacementStackGroupId(item) === groupId) {
+          baseHeight += (Number(item.heightM) || 0) * (Number(item.stacks) || 0);
+        }
+      }
+      return baseHeight;
+    }
+
+    function checkItemCollision(x, y, lengthM, widthM, ignoreId = null, allowedGroupId = null, ignoredMoveGroupId = null) {
       if (x < 0 || y < 0 || (x + lengthM) > state.warehouse.lengthM || (y + widthM) > state.warehouse.widthM) {
         return true;
       }
       const eps = 0.05;
       return state.placements.some(p => {
         if (ignoreId && p.id === ignoreId) return false;
+        if (allowedGroupId && getPlacementStackGroupId(p) === String(allowedGroupId)) return false;
+        if (ignoredMoveGroupId && getMoveGroupId(p) === String(ignoredMoveGroupId)) return false;
         const noOverlap =
           (x + lengthM - eps) <= p.x ||
           (x + eps) >= (p.x + p.lengthM) ||
@@ -4227,8 +4849,52 @@
     // TAB 2: KANVAS PETA 2D & 2.5D ISOMETRIK, ZOOM & DRAG ANTI-TABRAKAN
     // =====================================================================
     let draggingItem = null;
+    let draggingZone = null;
     let panningMode = null;
     let lastPointer = { x: 0, y: 0 };
+
+    function updateMapFullscreenButton() {
+      const stage = document.getElementById('canvas-stage');
+      const button = document.getElementById('btn-map-fullscreen');
+      if (!stage || !button) return;
+      const isFullscreen = document.fullscreenElement === stage;
+      button.innerHTML = isFullscreen
+        ? '<i data-lucide="minimize" class="w-4 h-4"></i><span>Keluar layar penuh</span>'
+        : '<i data-lucide="maximize" class="w-4 h-4"></i><span>Layar Penuh</span>';
+      button.title = isFullscreen ? 'Keluar dari layar penuh' : 'Buka peta layar penuh';
+      button.setAttribute('aria-label', button.title);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    async function toggleMapFullscreen() {
+      const stage = document.getElementById('canvas-stage');
+      if (!stage) return;
+      if (!stage.requestFullscreen) {
+        showToast('Browser ini tidak mendukung mode layar penuh.', 'error');
+        return;
+      }
+      try {
+        if (document.fullscreenElement === stage) {
+          await document.exitFullscreen();
+        } else {
+          if (document.fullscreenElement) await document.exitFullscreen();
+          await stage.requestFullscreen();
+        }
+      } catch (error) {
+        console.error('Gagal mengubah mode layar penuh peta:', error);
+        showToast('Mode layar penuh tidak dapat dibuka. Periksa izin browser.', 'error');
+      }
+    }
+
+    function bindMapFullscreenControls() {
+      document.addEventListener('fullscreenchange', () => {
+        updateMapFullscreenButton();
+        setTimeout(() => {
+          if (currentTab === 'map') renderAllCanvases();
+        }, 50);
+      });
+      updateMapFullscreenButton();
+    }
 
     function setMapMode(mode) {
       mapMode = mode;
@@ -4236,8 +4902,9 @@
       const pane25d = document.getElementById('pane-25d');
       const stage = document.getElementById('canvas-stage');
       const title = document.getElementById('canvas-mode-title');
+      const paneTitle = document.getElementById('pane-25d-title');
 
-      ['2d', '25d', 'split'].forEach(m => {
+      ['2d', '25d', '3d', 'split'].forEach(m => {
         const key = m === '25d' ? '2.5d' : m;
         const btn = document.getElementById(`btn-mode-${m}`);
         if (btn) {
@@ -4257,13 +4924,753 @@
         pane25d.classList.remove('hidden');
         stage.className = 'relative w-full h-[570px] bg-slate-900 overflow-hidden grid grid-cols-1';
         title.textContent = 'Visualisasi Spasial 2.5D Isometrik';
+        paneTitle.textContent = 'VISUALISASI 2.5D ISOMETRIK';
+      } else if (mode === '3d') {
+        pane2d.classList.add('hidden');
+        pane25d.classList.remove('hidden');
+        stage.className = 'relative w-full h-[570px] bg-slate-900 overflow-hidden grid grid-cols-1';
+        title.textContent = 'Peta 3D Interaktif — seret area kosong untuk rotasi';
+        paneTitle.textContent = 'PETA 3D • SERET AREA KOSONG UNTUK ROTASI';
       } else {
         pane2d.classList.remove('hidden');
         pane25d.classList.remove('hidden');
         stage.className = 'relative w-full h-[570px] bg-slate-900 overflow-hidden grid grid-cols-1 md:grid-cols-2';
         title.textContent = 'Split View — Denah 2D + 2.5D Isometrik Tersinkron';
+        paneTitle.textContent = 'VISUALISASI 2.5D ISOMETRIK';
       }
+      updateMapHelpText();
       setTimeout(renderAllCanvases, 20);
+    }
+
+    function setMapTool(tool) {
+      if (tool === 'move-zones' && state.role !== 'admin') {
+        showToast('Hanya admin yang dapat mengubah zona gudang.', 'error');
+        return;
+      }
+      mapTool = tool;
+      groupSelectMode = false;
+      selectedMoveGroupIds.clear();
+      ['items', 'zones'].forEach(name => {
+        const button = document.getElementById(`btn-tool-${name}`);
+        const active = (name === 'items' && tool === 'move-items') || (name === 'zones' && tool === 'move-zones');
+        button.className = active
+          ? 'px-2.5 py-1.5 rounded-lg font-bold bg-[#0F2A4A] text-white'
+          : 'px-2.5 py-1.5 rounded-lg font-bold bg-slate-100 text-slate-600';
+      });
+      renderMapToolControls();
+      updateMapHelpText();
+      renderAllCanvases();
+    }
+
+    function toggleGroupSelectionMode() {
+      groupSelectMode = !groupSelectMode;
+      mapTool = 'move-items';
+      selectedMoveGroupIds.clear();
+      document.getElementById('btn-tool-items').className = 'px-2.5 py-1.5 rounded-lg font-bold bg-[#0F2A4A] text-white';
+      document.getElementById('btn-tool-zones').className = 'px-2.5 py-1.5 rounded-lg font-bold bg-slate-100 text-slate-600';
+      renderMapToolControls();
+      updateMapHelpText();
+      renderAllCanvases();
+    }
+
+    function renderMapToolControls() {
+      const selectButton = document.getElementById('btn-group-select');
+      const mergeButton = document.getElementById('btn-group-merge');
+      if (selectButton) {
+        selectButton.className = groupSelectMode
+          ? 'px-2.5 py-1.5 rounded-lg font-bold bg-indigo-100 text-indigo-800 ring-1 ring-indigo-300'
+          : 'px-2.5 py-1.5 rounded-lg font-bold bg-slate-100 text-slate-600';
+        selectButton.textContent = groupSelectMode
+          ? `Pilih Grup (${selectedMoveGroupIds.size})`
+          : 'Pilih Grup';
+      }
+      if (mergeButton) mergeButton.disabled = selectedMoveGroupIds.size < 2;
+      const zoneButton = document.getElementById('btn-tool-zones');
+      if (zoneButton) zoneButton.classList.toggle('hidden', state.role !== 'admin');
+    }
+
+    function renderAutoFitControls() {
+      const isAdmin = state.role === 'admin';
+      const autoFitButton = document.getElementById('btn-auto-fit');
+      const clearButton = document.getElementById('btn-clear-map');
+      const undoButton = document.getElementById('btn-auto-fit-undo');
+      if (autoFitButton) autoFitButton.classList.toggle('hidden', !isAdmin);
+      if (clearButton) {
+        clearButton.classList.toggle('hidden', !isAdmin);
+        clearButton.disabled = state.placements.length === 0;
+        clearButton.classList.toggle('opacity-50', state.placements.length === 0);
+      }
+      if (undoButton) undoButton.classList.toggle('hidden', !isAdmin || !state.autoFitUndo);
+    }
+
+    function updateMapHelpText() {
+      const help = document.getElementById('canvas-help-text');
+      if (!help) return;
+      if (groupSelectMode) {
+        help.textContent = 'Klik beberapa produk/pallet untuk memilih grup geraknya, lalu pilih Gabungkan Terpilih.';
+      } else if (mapTool === 'move-zones') {
+        help.textContent = 'Seret zona untuk memindahkan • Seret pegangan sudut kanan bawah untuk mengubah ukuran.';
+      } else if (mapMode === '3d') {
+        help.textContent = 'Seret produk/pallet untuk memindahkan • Seret area kosong untuk rotasi • Zoom dekat mengaktifkan X-ray tumpukan.';
+      } else {
+        help.textContent = 'Scroll untuk Zoom • Seret produk/pallet untuk memindahkan • Seret lantai untuk geser peta.';
+      }
+    }
+
+    function openAutoFitModal() {
+      if (state.role !== 'admin') return;
+      const clients = [...new Set([
+        ...state.unlocatedStocks.map(item => item.clientName),
+        ...state.placements.map(item => item.clientName),
+        ...state.masterCatalog.map(item => item.defaultClient)
+      ].filter(Boolean))].sort((a, b) => a.localeCompare(b));
+      const clientSelect = document.getElementById('auto-fit-client');
+      clientSelect.replaceChildren(new Option('Semua perusahaan', 'all'));
+      clients.forEach(client => clientSelect.add(new Option(client, client)));
+
+      const zoneSelect = document.getElementById('auto-fit-zone');
+      zoneSelect.replaceChildren(new Option('Otomatis — zona paling sesuai', 'all'));
+      state.zones.forEach(zone => zoneSelect.add(new Option(`${zone.id} — ${zone.name}`, zone.id)));
+      document.getElementById('auto-fit-scope').value = 'both';
+      document.getElementById('auto-fit-type').value = 'all';
+      document.getElementById('auto-fit-search').value = '';
+      document.getElementById('auto-fit-order').value = 'efficient';
+      document.getElementById('auto-fit-group').checked = true;
+      invalidateAutoFitPreview();
+      openModal('modal-auto-fit');
+    }
+
+    function invalidateAutoFitPreview() {
+      pendingAutoFitPlan = null;
+      const preview = document.getElementById('auto-fit-preview');
+      const applyButton = document.getElementById('btn-auto-fit-apply');
+      if (preview) preview.classList.add('hidden');
+      if (applyButton) applyButton.disabled = true;
+    }
+
+    function getAutoFitFingerprint() {
+      return JSON.stringify([
+        state.placements,
+        state.unlocatedStocks,
+        state.masterCatalog,
+        state.zones,
+        state.warehouse
+      ]);
+    }
+
+    function getAutoFitMaster(sku, clientName) {
+      return state.masterCatalog.find(item =>
+        item.sku === sku && item.defaultClient === clientName
+      ) || state.masterCatalog.find(item =>
+        item.sku === sku && (!item.defaultClient || !clientName)
+      ) || null;
+    }
+
+    function getAutoFitOptions() {
+      return {
+        scope: document.getElementById('auto-fit-scope').value,
+        zoneId: document.getElementById('auto-fit-zone').value,
+        clientName: document.getElementById('auto-fit-client').value,
+        mainType: document.getElementById('auto-fit-type').value,
+        search: document.getElementById('auto-fit-search').value.trim().toLowerCase(),
+        order: document.getElementById('auto-fit-order').value,
+        groupSimilar: document.getElementById('auto-fit-group').checked
+      };
+    }
+
+    function autoFitMatchesFilter(item, options) {
+      if (options.clientName !== 'all' && item.clientName !== options.clientName) return false;
+      if (options.mainType !== 'all' && item.mainType !== options.mainType) return false;
+      if (options.search) {
+        const searchText = `${item.sku || ''} ${item.name || ''} ${item.subType || ''}`.toLowerCase();
+        if (!searchText.includes(options.search)) return false;
+      }
+      return true;
+    }
+
+    function getAutoFitEligibleZones(options) {
+      const zones = options.zoneId === 'all'
+        ? state.zones
+        : state.zones.filter(zone => zone.id === options.zoneId);
+      return zones.length ? zones : [{
+        id: 'AUTO-WH',
+        name: 'Gudang',
+        x: 0,
+        y: 0,
+        w: state.warehouse.lengthM,
+        h: state.warehouse.widthM,
+        maxHeightM: state.warehouse.heightM
+      }];
+    }
+
+    function getAutoFitZoneHeight(zone) {
+      return Math.min(
+        Number(state.warehouse.heightM) || 0,
+        Number(zone.maxHeightM) || Number(state.warehouse.heightM) || 0
+      );
+    }
+
+    function makeAutoFitCandidate(item, details) {
+      return {
+        item,
+        existing: Boolean(details.existing),
+        originalId: details.originalId || null,
+        sourceBalanceId: details.sourceBalanceId || '',
+        preferredZoneId: details.preferredZoneId || null,
+        maxStack: details.maxStack,
+        skuKey: JSON.stringify([
+          item.clientName || '',
+          item.sku || item.name || '',
+          item.mainType || '',
+          Number(item.lengthM).toFixed(3),
+          Number(item.widthM).toFixed(3),
+          Number(item.heightM).toFixed(3)
+        ])
+      };
+    }
+
+    function makeCompactAutoFitId(prefix, index) {
+      const bytes = new Uint8Array(4);
+      window.crypto.getRandomValues(bytes);
+      const random = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+      return `${prefix}-${Date.now().toString(36)}-${index.toString(36)}-${random}`;
+    }
+
+    function splitAutoFitPlacement(item, maxLayers, preferredZoneId) {
+      const totalLayers = Math.max(1, Math.floor(Number(item.stacks) || 1));
+      const totalQty = Math.max(0, getPlacementQty(item));
+      const parts = Math.ceil(totalLayers / maxLayers);
+      const candidates = [];
+      let remainingLayers = totalLayers;
+      let remainingQty = totalQty;
+
+      for (let index = 0; index < parts; index++) {
+        const layers = Math.min(maxLayers, remainingLayers);
+        const qty = index === parts - 1
+          ? remainingQty
+          : Math.floor(totalQty * layers / totalLayers);
+        const split = {
+          ...item,
+          id: index === 0 ? item.id : `SPLIT-${item.id}-${index}`,
+          stacks: layers,
+          qty
+        };
+        candidates.push(makeAutoFitCandidate(split, {
+          existing: true,
+          originalId: item.id,
+          preferredZoneId,
+          maxStack: maxLayers
+        }));
+        remainingLayers -= layers;
+        remainingQty -= qty;
+      }
+      return candidates;
+    }
+
+    function buildAutoFitCandidates(options, zones) {
+      const candidates = [];
+      const affectedExistingIds = new Set();
+      const skipped = { missingDimensions: 0, invalidQuantity: 0, tooTall: 0 };
+      const safeHeight = Math.min(...zones.map(getAutoFitZoneHeight));
+
+      if (options.scope === 'placed' || options.scope === 'both') {
+        state.placements.forEach(item => {
+          if (!autoFitMatchesFilter(item, options)) return;
+          affectedExistingIds.add(item.id);
+          const master = getAutoFitMaster(item.sku, item.clientName);
+          const lengthM = Number(item.lengthM);
+          const widthM = Number(item.widthM);
+          const heightM = Number(item.heightM);
+          if (![lengthM, widthM, heightM].every(value => Number.isFinite(value) && value > 0)) {
+            skipped.missingDimensions++;
+            affectedExistingIds.delete(item.id);
+            return;
+          }
+          const maxStack = Math.min(
+            25,
+            Math.max(1, Math.floor(Number(master && master.maxStack) || 25)),
+            Math.floor(safeHeight / heightM)
+          );
+          if (maxStack < 1) {
+            skipped.tooTall++;
+            affectedExistingIds.delete(item.id);
+            return;
+          }
+          const currentZone = findZoneAt(item.x + 0.1, item.y + 0.1);
+          candidates.push(...splitAutoFitPlacement(
+            item,
+            maxStack,
+            options.zoneId !== 'all' ? options.zoneId : (currentZone && currentZone.id)
+          ));
+        });
+      }
+
+      if (options.scope === 'unlocated' || options.scope === 'both') {
+        state.unlocatedStocks.forEach(balance => {
+          const remainingQty = Number(balance.qtyRemaining) || 0;
+          if (remainingQty <= 0) return;
+          const master = getAutoFitMaster(balance.sku, balance.clientName);
+          const item = {
+            sku: balance.sku,
+            name: balance.name || (master && master.name) || balance.sku,
+            subType: (master && master.subType) || '',
+            clientName: balance.clientName || (master && master.defaultClient) || '',
+            mainType: (master && master.mainType) || 'Produk'
+          };
+          if (!autoFitMatchesFilter(item, options)) return;
+          const lengthM = Number(master && master.lengthM);
+          const widthM = Number(master && master.widthM);
+          const heightM = Number(master && master.heightM);
+          if (![lengthM, widthM, heightM].every(value => Number.isFinite(value) && value > 0)) {
+            skipped.missingDimensions++;
+            return;
+          }
+          if (!Number.isInteger(remainingQty)) {
+            skipped.invalidQuantity++;
+            return;
+          }
+          const maxStack = Math.min(
+            25,
+            Math.max(1, Math.floor(Number(master.maxStack) || 25)),
+            Math.floor(safeHeight / heightM)
+          );
+          if (maxStack < 1) {
+            skipped.tooTall++;
+            return;
+          }
+          const unitsPerLayer = item.mainType === 'Pallet' ? 1 : 25;
+          let unitsLeft = remainingQty;
+          let index = 0;
+          while (unitsLeft > 0) {
+            const qty = Math.min(unitsLeft, maxStack * unitsPerLayer);
+            const layers = Math.ceil(qty / unitsPerLayer);
+            const placement = {
+              id: `BALANCE-${balance.id}-${index}`,
+              stackGroupId: '',
+              moveGroupId: '',
+              entryDate: TODAY_STR,
+              mainType: item.mainType,
+              sku: item.sku,
+              name: item.name,
+              subType: item.subType,
+              clientName: item.clientName,
+              picName: master.defaultPic || '',
+              doNumber: '',
+              lengthM,
+              widthM,
+              heightM,
+              weightKg: Number(balance.unitWeightKg) || Number(master.weightKg) || 0,
+              unitVolumeM3: Number(balance.unitVolumeM3) || Number(master.unitVolumeM3) || 0,
+              unitWeightKg: Number(balance.unitWeightKg) || Number(master.weightKg) || 0,
+              stacks: layers,
+              x: 0,
+              y: 0,
+              color: master.color || '#2563EB',
+              status: 'Normal / Baik',
+              stackNote: 'Auto Fit dari saldo belum berlokasi',
+              sourceBalanceId: balance.id,
+              qty
+            };
+            candidates.push(makeAutoFitCandidate(placement, {
+              sourceBalanceId: balance.id,
+              preferredZoneId: options.zoneId !== 'all' ? options.zoneId : null,
+              maxStack
+            }));
+            unitsLeft -= qty;
+            index++;
+          }
+        });
+      }
+
+      return { candidates, affectedExistingIds, skipped };
+    }
+
+    function buildAutoFitBins(candidates, groupSimilar) {
+      const candidateGroups = new Map();
+      candidates.forEach(candidate => {
+        const key = groupSimilar ? candidate.skuKey : `${candidate.skuKey}:${candidate.item.id}`;
+        if (!candidateGroups.has(key)) candidateGroups.set(key, []);
+        candidateGroups.get(key).push(candidate);
+      });
+
+      const bins = [];
+      candidateGroups.forEach((items, key) => {
+        const maxLayers = Math.min(...items.map(item => item.maxStack));
+        const first = items[0].item;
+        const preferredZones = new Map();
+        items.forEach(item => {
+          if (item.preferredZoneId) {
+            preferredZones.set(item.preferredZoneId, (preferredZones.get(item.preferredZoneId) || 0) + 1);
+          }
+        });
+        const preferredZoneId = [...preferredZones.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+        let currentBin = null;
+        items.forEach(item => {
+          if (!groupSimilar || !currentBin || currentBin.layers + item.item.stacks > maxLayers) {
+            currentBin = {
+              id: '',
+              skuKey: key,
+              moveGroupKey: groupSimilar ? items[0].skuKey : `${key}:${bins.length}`,
+              members: [],
+              layers: 0,
+              maxLayers,
+              lengthM: Number(first.lengthM),
+              widthM: Number(first.widthM),
+              heightM: Number(first.heightM),
+              preferredZoneId
+            };
+            bins.push(currentBin);
+          }
+          currentBin.members.push(item);
+          currentBin.layers += Number(item.item.stacks) || 1;
+        });
+      });
+      return bins;
+    }
+
+    function autoFitRectanglesOverlap(a, b) {
+      return a.x < b.x + b.w - 0.0001 &&
+        a.x + a.w > b.x + 0.0001 &&
+        a.y < b.y + b.h - 0.0001 &&
+        a.y + a.h > b.y + 0.0001;
+    }
+
+    function findAutoFitPosition(bin, zoneStates, preferredZoneId) {
+      const orderedZones = [...zoneStates].sort((a, b) => {
+        if (a.zone.id === preferredZoneId) return -1;
+        if (b.zone.id === preferredZoneId) return 1;
+        return getAutoFitZoneHeight(b.zone) * b.zone.w * b.zone.h -
+          getAutoFitZoneHeight(a.zone) * a.zone.w * a.zone.h;
+      });
+
+      for (const zoneState of orderedZones) {
+        const zone = zoneState.zone;
+        const zoneHeight = getAutoFitZoneHeight(zone);
+        const layerLimit = Math.min(bin.maxLayers, Math.floor(zoneHeight / bin.heightM));
+        if (bin.layers > layerLimit) continue;
+        const orientations = [
+          { w: bin.lengthM, h: bin.widthM, rotated: false },
+          { w: bin.widthM, h: bin.lengthM, rotated: true }
+        ];
+        for (const orientation of orientations) {
+          if (orientation.rotated && bin.lengthM === bin.widthM) continue;
+          let x = zoneState.cursorX;
+          let y = zoneState.cursorY;
+          let rowHeight = zoneState.rowHeight;
+          let attempts = 0;
+          while (y + orientation.h <= zone.y + zone.h + 0.0001 &&
+                 attempts <= zoneState.occupied.length + 2) {
+            if (x + orientation.w > zone.x + zone.w + 0.0001) {
+              if (rowHeight <= 0) break;
+              x = zone.x;
+              y += rowHeight;
+              rowHeight = 0;
+              continue;
+            }
+            const rect = {
+              x: Number(x.toFixed(3)),
+              y: Number(y.toFixed(3)),
+              w: orientation.w,
+              h: orientation.h
+            };
+            const collisions = zoneState.occupied.filter(other => autoFitRectanglesOverlap(rect, other));
+            if (!collisions.length) {
+              zoneState.cursorX = rect.x + rect.w;
+              zoneState.cursorY = rect.y;
+              zoneState.rowHeight = Math.max(rowHeight, rect.h);
+              zoneState.occupied.push(rect);
+              return { ...rect, rotated: orientation.rotated, zoneId: zone.id };
+            }
+            x = Math.max(...collisions.map(other => other.x + other.w));
+            attempts++;
+          }
+        }
+      }
+      return null;
+    }
+
+    function previewAutoFit() {
+      if (state.role !== 'admin') return;
+      const options = getAutoFitOptions();
+      const zones = getAutoFitEligibleZones(options);
+      const { candidates, affectedExistingIds, skipped } = buildAutoFitCandidates(options, zones);
+      const bins = buildAutoFitBins(candidates, options.groupSimilar);
+      if (options.order === 'sku') {
+        bins.sort((a, b) => a.skuKey.localeCompare(b.skuKey) || b.layers - a.layers);
+      } else if (options.order === 'height') {
+        bins.sort((a, b) => b.layers * b.heightM - a.layers * a.heightM);
+      } else {
+        bins.sort((a, b) => b.lengthM * b.widthM - a.lengthM * a.widthM || b.layers - a.layers);
+      }
+
+      const fixed = state.placements.filter(item => !affectedExistingIds.has(item.id));
+      const fixedRects = fixed.map(item => ({
+        x: Number(item.x) || 0,
+        y: Number(item.y) || 0,
+        w: Number(item.lengthM) || 0,
+        h: Number(item.widthM) || 0
+      }));
+      const keptExistingIds = new Set();
+      let placedBins = [];
+      let skippedNoSpace = 0;
+      for (let attempt = 0; attempt <= affectedExistingIds.size; attempt++) {
+        const keptRects = state.placements
+          .filter(item => keptExistingIds.has(item.id))
+          .map(item => ({ x: item.x, y: item.y, w: item.lengthM, h: item.widthM }));
+        const occupiedRects = [...fixedRects, ...keptRects];
+        const zoneStates = zones.map(zone => ({
+          zone,
+          cursorX: zone.x,
+          cursorY: zone.y,
+          rowHeight: 0,
+          occupied: occupiedRects.filter(rect => autoFitRectanglesOverlap(rect, {
+            x: zone.x, y: zone.y, w: zone.w, h: zone.h
+          }))
+        }));
+        placedBins = [];
+        const failedBins = [];
+        let keptBinsNoSpace = 0;
+        bins.forEach(bin => {
+          if (bin.members.some(member => member.existing && keptExistingIds.has(member.originalId))) {
+            keptBinsNoSpace++;
+            return;
+          }
+          const position = findAutoFitPosition(bin, zoneStates, bin.preferredZoneId);
+          if (!position) {
+            failedBins.push(bin);
+            return;
+          }
+          placedBins.push({ ...bin, ...position });
+        });
+        const newlyKeptIds = failedBins.flatMap(bin =>
+          bin.members.filter(member => member.existing).map(member => member.originalId)
+        ).filter(id => !keptExistingIds.has(id));
+        if (!newlyKeptIds.length) {
+          skippedNoSpace = keptBinsNoSpace + failedBins.length;
+          break;
+        }
+        newlyKeptIds.forEach(id => keptExistingIds.add(id));
+      }
+
+      const newPlacementCount = placedBins.reduce((sum, bin) =>
+        sum + bin.members.filter(member => !member.existing).length, 0);
+      const existingCount = placedBins.reduce((sum, bin) =>
+        sum + bin.members.filter(member => member.existing).length, 0);
+      const unlocatedQty = placedBins.reduce((sum, bin) =>
+        sum + bin.members.filter(member => !member.existing).reduce((qty, member) => qty + member.item.qty, 0), 0);
+
+      pendingAutoFitPlan = {
+        options,
+        fingerprint: getAutoFitFingerprint(),
+        keptExistingIds: [...keptExistingIds],
+        placedBins,
+        skipped: { ...skipped, noSpace: skippedNoSpace },
+        newPlacementCount,
+        existingCount,
+        unlocatedQty
+      };
+
+      const preview = document.getElementById('auto-fit-preview');
+      preview.innerHTML = `
+        <strong class="block text-slate-900 mb-1">Pratinjau hasil</strong>
+        <div>${placedBins.length} lokasi/tumpukan • ${existingCount} item peta ditata ulang • ${newPlacementCount} penempatan baru • ${unlocatedQty.toLocaleString('id-ID')} unit dari saldo belum berlokasi.</div>
+        <div class="mt-1 text-amber-800">Dilewati: ${skipped.missingDimensions} tanpa dimensi master, ${skipped.tooTall} melebihi tinggi aman, ${skipped.invalidQuantity} dengan qty tidak valid, ${skippedNoSpace} tidak muat di zona tujuan.</div>
+        <div class="mt-1 text-[10px] text-slate-500">Gap antar-footprint: 0 m. Batas tumpuk mengikuti plafon, tinggi zona, dan maxStack. Gunakan Undo Perubahan Peta untuk membatalkan hasil.</div>`;
+      preview.classList.remove('hidden');
+      document.getElementById('btn-auto-fit-apply').disabled = placedBins.length === 0;
+    }
+
+    function createAutoFitUndoSnapshot(action) {
+      return {
+        action,
+        createdAt: new Date().toISOString(),
+        placements: JSON.parse(JSON.stringify(state.placements)),
+        unlocatedStocks: JSON.parse(JSON.stringify(state.unlocatedStocks))
+      };
+    }
+
+    function getAutoFitUndoDocumentBytes(snapshot) {
+      return new Blob([JSON.stringify({ kind: 'autoFitUndo', value: snapshot })]).size;
+    }
+
+    function applyAutoFitPlan() {
+      if (state.role !== 'admin' || !pendingAutoFitPlan) return;
+      if (pendingAutoFitPlan.fingerprint !== getAutoFitFingerprint()) {
+        invalidateAutoFitPreview();
+        showToast('Data berubah sejak pratinjau dibuat. Hitung pratinjau kembali sebelum menerapkan.', 'error');
+        return;
+      }
+      const plan = pendingAutoFitPlan;
+      const balanceDeductions = new Map();
+      plan.placedBins.forEach(bin => bin.members.forEach(member => {
+        if (!member.existing && member.sourceBalanceId) {
+          balanceDeductions.set(
+            member.sourceBalanceId,
+            (balanceDeductions.get(member.sourceBalanceId) || 0) + (Number(member.item.qty) || 0)
+          );
+        }
+      }));
+      for (const [balanceId, qty] of balanceDeductions) {
+        const balance = state.unlocatedStocks.find(item => item.id === balanceId);
+        if (!balance || qty > (Number(balance.qtyRemaining) || 0)) {
+          invalidateAutoFitPreview();
+          showToast('Saldo belum berlokasi berubah atau tidak cukup. Hitung ulang pratinjau.', 'error');
+          return;
+        }
+      }
+
+      const movedExistingIds = new Set(plan.placedBins.flatMap(bin =>
+        bin.members.filter(member => member.existing).map(member => member.originalId)
+      ));
+      const nextPlacements = state.placements.filter(item => !movedExistingIds.has(item.id));
+      const moveGroupIds = new Map();
+      let generatedIdIndex = 0;
+      plan.placedBins.forEach(bin => {
+        const moveGroupId = moveGroupIds.get(bin.moveGroupKey) ||
+          makeCompactAutoFitId('AFM', moveGroupIds.size);
+        moveGroupIds.set(bin.moveGroupKey, moveGroupId);
+        const stackGroupId = makeCompactAutoFitId('AFG', generatedIdIndex);
+        bin.members.forEach(member => {
+          const placement = {
+            ...member.item,
+            id: member.existing && member.item.id === member.originalId
+              ? member.item.id
+              : makeCompactAutoFitId('AFI', generatedIdIndex),
+            stackGroupId,
+            moveGroupId,
+            x: bin.x,
+            y: bin.y,
+            lengthM: bin.rotated ? bin.widthM : bin.lengthM,
+            widthM: bin.rotated ? bin.lengthM : bin.widthM,
+            autoFitZoneId: bin.zoneId
+          };
+          nextPlacements.push(placement);
+          generatedIdIndex++;
+        });
+      });
+      const nextUnlocatedStocks = state.unlocatedStocks.map(balance => {
+        const deduction = balanceDeductions.get(balance.id);
+        return deduction
+          ? { ...balance, qtyRemaining: Math.max(0, (Number(balance.qtyRemaining) || 0) - deduction) }
+          : balance;
+      });
+      const undoSnapshot = createAutoFitUndoSnapshot('auto-fit');
+      const undoBytes = getAutoFitUndoDocumentBytes(undoSnapshot);
+      if (undoBytes > 850000) {
+        showToast(`Data Undo terlalu besar untuk satu dokumen server (${undoBytes.toLocaleString('id-ID')} byte). Persempit cakupan dan terapkan perubahan secara bertahap.`, 'error');
+        return;
+      }
+      state.autoFitUndo = undoSnapshot;
+      state.placements = nextPlacements;
+      state.unlocatedStocks = nextUnlocatedStocks;
+      selectedPlacementId = state.placements[0]?.id || null;
+      saveState(true);
+      pendingAutoFitPlan = null;
+      closeModal('modal-auto-fit');
+      refreshAllUI();
+      showToast(`Auto Fit diterapkan: ${plan.placedBins.length} tumpukan; ${plan.newPlacementCount} penempatan baru.`, 'success');
+    }
+
+    function clearWarehouseMap() {
+      if (state.role !== 'admin') return;
+      if (!state.placements.length) {
+        showToast('Peta sudah kosong.', 'info');
+        return;
+      }
+      const confirmed = window.confirm(
+        `Bersihkan ${state.placements.length} item dari peta? Stok tidak dihapus; saldo terhubung dikembalikan ke belum berlokasi. Perubahan dapat di-undo.`
+      );
+      if (!confirmed) return;
+
+      const undoSnapshot = createAutoFitUndoSnapshot('clear-map');
+      const undoBytes = getAutoFitUndoDocumentBytes(undoSnapshot);
+      if (undoBytes > 850000) {
+        showToast(`Data Undo terlalu besar untuk satu dokumen server (${undoBytes.toLocaleString('id-ID')} byte). Kosongkan peta dalam cakupan yang lebih kecil.`, 'error');
+        return;
+      }
+      state.autoFitUndo = undoSnapshot;
+      state.placements.forEach(placement => {
+        const qty = getPlacementQty(placement);
+        const linkedBalance = state.unlocatedStocks.find(item => item.id === placement.sourceBalanceId);
+        if (linkedBalance) {
+          linkedBalance.qtyRemaining = Math.min(
+            Number(linkedBalance.qtyTotal) || 0,
+            (Number(linkedBalance.qtyRemaining) || 0) + qty
+          );
+          return;
+        }
+        if (qty <= 0) return;
+        const volume = getPlacementVolumeM3(placement);
+        const weight = getPlacementWeightKg(placement);
+        let balance = state.unlocatedStocks.find(item =>
+          item.sku === placement.sku && item.clientName === placement.clientName
+        );
+        if (!balance) {
+          balance = {
+            id: makeEntityId('BAL'),
+            sku: placement.sku,
+            name: placement.name,
+            clientName: placement.clientName || 'Umum',
+            qtyTotal: 0,
+            qtyRemaining: 0,
+            unitVolumeM3: 0,
+            totalVolumeM3: 0,
+            unitWeightKg: 0,
+            snapshotDate: TODAY_STR
+          };
+          state.unlocatedStocks.push(balance);
+        }
+        const oldQty = Number(balance.qtyTotal) || 0;
+        const oldVolume = getUnlocatedStockVolumeM3(balance, oldQty);
+        const oldWeight = oldQty * (Number(balance.unitWeightKg) || 0);
+        balance.qtyTotal = oldQty + qty;
+        balance.qtyRemaining = Math.min(balance.qtyTotal, (Number(balance.qtyRemaining) || 0) + qty);
+        balance.totalVolumeM3 = oldVolume + volume;
+        balance.unitVolumeM3 = balance.qtyTotal > 0 ? balance.totalVolumeM3 / balance.qtyTotal : 0;
+        balance.unitWeightKg = balance.qtyTotal > 0 ? (oldWeight + weight) / balance.qtyTotal : 0;
+      });
+      state.placements = [];
+      selectedPlacementId = null;
+      saveState(true);
+      refreshAllUI();
+      showToast('Peta dikosongkan. Stok tetap tersimpan dan dapat dikembalikan dengan Undo.', 'success');
+    }
+
+    function undoAutoFitChange() {
+      if (state.role !== 'admin' || !state.autoFitUndo) return;
+      if (!Array.isArray(state.autoFitUndo.placements) || !Array.isArray(state.autoFitUndo.unlocatedStocks)) {
+        showToast('Data Undo tidak lengkap; perubahan tidak diterapkan.', 'error');
+        return;
+      }
+      const snapshot = state.autoFitUndo;
+      state.placements = JSON.parse(JSON.stringify(snapshot.placements));
+      state.unlocatedStocks = JSON.parse(JSON.stringify(snapshot.unlocatedStocks));
+      state.autoFitUndo = null;
+      selectedPlacementId = state.placements[0]?.id || null;
+      saveState();
+      refreshAllUI();
+      showToast(snapshot.action === 'clear-map' ? 'Peta dan saldo dikembalikan.' : 'Susunan Auto Fit dibatalkan.', 'success');
+    }
+
+    function mergeSelectedMapGroups() {
+      if (selectedMoveGroupIds.size < 2) return;
+      const selectedItems = state.placements.filter(item => selectedMoveGroupIds.has(getMoveGroupId(item)));
+      const stackGroupIds = new Set(selectedItems.map(getPlacementStackGroupId));
+      const memberIds = new Set(selectedItems.map(item => item.id));
+      state.placements.forEach(item => {
+        if (stackGroupIds.has(getPlacementStackGroupId(item))) memberIds.add(item.id);
+      });
+      const moveGroupId = makeEntityId('MOVE');
+      state.placements.forEach(item => {
+        if (memberIds.has(item.id)) item.moveGroupId = moveGroupId;
+      });
+      selectedMoveGroupIds.clear();
+      groupSelectMode = false;
+      saveState();
+      refreshAllUI();
+      renderMapToolControls();
+      updateMapHelpText();
+      showToast(`${memberIds.size} produk/pallet digabung sebagai satu grup gerak.`, 'success');
     }
 
     function adjustMapZoom(delta) {
@@ -4276,11 +5683,15 @@
       mapZoom = 1.0;
       pan2D = { x: 24, y: 24 };
       pan25D = { x: 0, y: 10 };
+      map3DYaw = Math.PI / 4;
+      map3DTilt = 0.52;
       document.getElementById('map-zoom-label').textContent = '100%';
       renderAllCanvases();
     }
 
     function renderAllCanvases() {
+      const xrayStatus = document.getElementById('map-xray-status');
+      if (xrayStatus && (mapMode !== '3d' || mapZoom < 1.45)) xrayStatus.classList.add('hidden');
       const legend = document.getElementById('canvas-zone-legend');
       if (legend) {
         legend.innerHTML = state.zones.map(z =>
@@ -4291,6 +5702,57 @@
       }
       draw2DCanvas();
       draw25DCanvas();
+    }
+
+    function getZoneAt(x, y) {
+      return [...state.zones].reverse().find(zone =>
+        x >= zone.x && x <= zone.x + zone.w && y >= zone.y && y <= zone.y + zone.h
+      ) || null;
+    }
+
+    function getZoneGeometry(zone) {
+      if (!draggingZone || draggingZone.zoneId !== zone.id) return zone;
+      return {
+        ...zone,
+        x: draggingZone.candX,
+        y: draggingZone.candY,
+        w: draggingZone.candW,
+        h: draggingZone.candH
+      };
+    }
+
+    function validateZoneGeometry(zoneId, x, y, w, h) {
+      if (x < 0 || y < 0 || x + w > state.warehouse.lengthM || y + h > state.warehouse.widthM) return false;
+      return !state.zones.some(other => {
+        if (other.id === zoneId) return false;
+        const separated =
+          x + w <= other.x || x >= other.x + other.w ||
+          y + h <= other.y || y >= other.y + other.h;
+        return !separated;
+      });
+    }
+
+    function beginZoneDrag(zone, point, canvas, is25d) {
+      if (state.role !== 'admin') return;
+      const handleDistance = Math.hypot(point.gx - (zone.x + zone.w), point.gy - (zone.y + zone.h));
+      const scale = is25d ? 22 * mapZoom : get2DTransform(canvas).scale;
+      const resizing = handleDistance <= 14 / Math.max(1, scale);
+      selectedZoneId = zone.id;
+      draggingZone = {
+        zoneId: zone.id,
+        resizing,
+        startX: point.gx,
+        startY: point.gy,
+        origX: zone.x,
+        origY: zone.y,
+        origW: zone.w,
+        origH: zone.h,
+        candX: zone.x,
+        candY: zone.y,
+        candW: zone.w,
+        candH: zone.h,
+        colliding: false
+      };
     }
 
     function get2DTransform(canvas) {
@@ -4338,14 +5800,19 @@
 
       // Zona
       state.zones.forEach(z => {
+        const zone = getZoneGeometry(z);
         ctx.fillStyle = z.color + '26';
-        ctx.strokeStyle = z.color;
-        ctx.lineWidth = 1.5;
-        ctx.fillRect(ox + z.x * scale, oy + z.y * scale, z.w * scale, z.h * scale);
-        ctx.strokeRect(ox + z.x * scale, oy + z.y * scale, z.w * scale, z.h * scale);
+        ctx.strokeStyle = draggingZone && draggingZone.zoneId === z.id && draggingZone.colliding ? '#EF4444' : z.color;
+        ctx.lineWidth = selectedZoneId === z.id && mapTool === 'move-zones' ? 2.5 : 1.5;
+        ctx.fillRect(ox + zone.x * scale, oy + zone.y * scale, zone.w * scale, zone.h * scale);
+        ctx.strokeRect(ox + zone.x * scale, oy + zone.y * scale, zone.w * scale, zone.h * scale);
         ctx.fillStyle = '#E2E8F0';
         ctx.font = 'bold 11px Inter, sans-serif';
-        ctx.fillText(z.id, ox + z.x * scale + 6, oy + z.y * scale + 15);
+        ctx.fillText(z.id, ox + zone.x * scale + 6, oy + zone.y * scale + 15);
+        if (selectedZoneId === z.id && mapTool === 'move-zones') {
+          ctx.fillStyle = draggingZone && draggingZone.colliding ? '#EF4444' : '#FACC15';
+          ctx.fillRect(ox + (zone.x + zone.w) * scale - 5, oy + (zone.y + zone.h) * scale - 5, 10, 10);
+        }
       });
 
       // Dinding luar
@@ -4354,33 +5821,47 @@
       ctx.strokeRect(ox, oy, whW, whH);
 
       // Item Produk & Pallet
+      const drawnStackGroups = new Set();
       state.placements.forEach(p => {
-        const isDrag = draggingItem && draggingItem.id === p.id;
-        const px = ox + (isDrag ? draggingItem.candX : p.x) * scale;
-        const py = oy + (isDrag ? draggingItem.candY : p.y) * scale;
+        const groupId = getPlacementStackGroupId(p);
+        if (drawnStackGroups.has(groupId)) return;
+        drawnStackGroups.add(groupId);
+        const groupItems = getStackGroupMembers(groupId);
+        const isDrag = draggingItem && groupItems.some(item => getMoveGroupId(item) === draggingItem.moveGroupId);
+        const dragX = isDrag ? draggingItem.candX - draggingItem.startX : 0;
+        const dragY = isDrag ? draggingItem.candY - draggingItem.startY : 0;
+        const px = ox + (p.x + dragX) * scale;
+        const py = oy + (p.y + dragY) * scale;
         const pw = p.lengthM * scale;
         const ph = p.widthM * scale;
-        const selected = p.id === selectedPlacementId;
-
-        ctx.fillStyle = (isDrag && draggingItem.colliding) ? '#EF4444' : p.color;
-        ctx.fillRect(px, py, pw, ph);
-
-        if (p.mainType === 'Pallet') {
-          ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
-          ctx.lineWidth = 1.5;
-          for (let s = 0.25; s < 1; s += 0.25) {
+        const selected = groupItems.some(item => item.id === selectedPlacementId) ||
+          (groupSelectMode && groupItems.some(item => selectedMoveGroupIds.has(getMoveGroupId(item))));
+        const segmentWidth = pw / groupItems.length;
+        if (groupItems.length === 1) {
+          ctx.fillStyle = (isDrag && draggingItem.colliding) ? '#EF4444' : p.color;
+          ctx.fillRect(px, py, pw, ph);
+          if (p.mainType === 'Pallet') {
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+            ctx.lineWidth = 1.5;
+            for (let s = 0.25; s < 1; s += 0.25) {
+              ctx.beginPath();
+              ctx.moveTo(px, py + ph * s);
+              ctx.lineTo(px + pw, py + ph * s);
+              ctx.stroke();
+            }
+          } else {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+            ctx.lineWidth = 1.5;
             ctx.beginPath();
-            ctx.moveTo(px, py + ph * s);
-            ctx.lineTo(px + pw, py + ph * s);
+            ctx.moveTo(px + pw / 2, py);
+            ctx.lineTo(px + pw / 2, py + ph);
             ctx.stroke();
           }
         } else {
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.moveTo(px + pw / 2, py);
-          ctx.lineTo(px + pw / 2, py + ph);
-          ctx.stroke();
+          groupItems.forEach((item, index) => {
+            ctx.fillStyle = (isDrag && draggingItem.colliding) ? '#EF4444' : item.color;
+            ctx.fillRect(px + segmentWidth * index, py, segmentWidth + 0.5, ph);
+          });
         }
 
         ctx.strokeStyle = (isDrag && draggingItem.colliding) ? '#FCA5A5' : (selected ? '#FACC15' : '#0F172A');
@@ -4389,7 +5870,9 @@
 
         ctx.fillStyle = '#FFFFFF';
         ctx.font = 'bold 10px JetBrains Mono, monospace';
-        ctx.fillText(`${p.sku} (${p.stacks}L)`, px + 4, py + 13);
+        const skuLabel = groupItems.map(item => item.sku).join('+');
+        const totalLayers = groupItems.reduce((sum, item) => sum + (Number(item.stacks) || 0), 0);
+        ctx.fillText(`${skuLabel} (${totalLayers}L)`.slice(0, 24), px + 4, py + 13);
         if (isDrag && draggingItem.colliding) {
           ctx.fillStyle = '#FEF2F2';
           ctx.fillText('TABRAK!', px + 4, py + 25);
@@ -4398,10 +5881,77 @@
     }
 
     function isoProject(gx, gy, gz, tileW, tileH, zScale, originX, originY) {
+      if (mapMode === '3d') {
+        const dx = gx - state.warehouse.lengthM / 2;
+        const dy = gy - state.warehouse.widthM / 2;
+        const cosYaw = Math.cos(map3DYaw);
+        const sinYaw = Math.sin(map3DYaw);
+        const horizontal = (dx * cosYaw - dy * sinYaw) * tileW / Math.SQRT2;
+        const depth = (dx * sinYaw + dy * cosYaw) * tileH / Math.SQRT2;
+        return {
+          x: originX + horizontal,
+          y: originY + depth - gz * zScale
+        };
+      }
       return {
         x: originX + (gx - gy) * (tileW / 2),
         y: originY + (gx + gy) * (tileH / 2) - gz * zScale
       };
+    }
+
+    function getOccludedStackGroups(canvas, tileW, tileH, zScale, originX, originY) {
+      const hidden = new Set();
+      if (mapMode !== '3d' || mapZoom < 1.45) return hidden;
+      const seen = new Set();
+      const groups = state.placements.filter(item => {
+        const id = getPlacementStackGroupId(item);
+        if (seen.has(id)) return false;
+        seen.add(id);
+        return true;
+      }).map(item => {
+        const corners = [
+          isoProject(item.x, item.y, 0, tileW, tileH, zScale, originX, originY),
+          isoProject(item.x + item.lengthM, item.y, 0, tileW, tileH, zScale, originX, originY),
+          isoProject(item.x + item.lengthM, item.y + item.widthM, 0, tileW, tileH, zScale, originX, originY),
+          isoProject(item.x, item.y + item.widthM, 0, tileW, tileH, zScale, originX, originY)
+        ];
+        const xs = corners.map(point => point.x);
+        const ys = corners.map(point => point.y);
+        const x = item.x + item.lengthM / 2 - state.warehouse.lengthM / 2;
+        const y = item.y + item.widthM / 2 - state.warehouse.widthM / 2;
+        return {
+          item,
+          groupId: getPlacementStackGroupId(item),
+          minX: Math.min(...xs),
+          maxX: Math.max(...xs),
+          minY: Math.min(...ys),
+          maxY: Math.max(...ys),
+          cameraDepth: x * Math.sin(map3DYaw) + y * Math.cos(map3DYaw)
+        };
+      });
+
+      groups.sort((a, b) => a.minX - b.minX);
+      for (let i = 0; i < groups.length; i++) {
+        for (let j = i + 1; j < groups.length && groups[j].minX < groups[i].maxX; j++) {
+          const a = groups[i], b = groups[j];
+          const worldSeparated =
+            a.item.x + a.item.lengthM <= b.item.x || b.item.x + b.item.lengthM <= a.item.x ||
+            a.item.y + a.item.widthM <= b.item.y || b.item.y + b.item.widthM <= a.item.y;
+          if (!worldSeparated) continue;
+          const overlapW = Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX);
+          const overlapH = Math.min(a.maxY, b.maxY) - Math.max(a.minY, b.minY);
+          if (overlapW <= 0 || overlapH <= 0) continue;
+          const overlapArea = overlapW * overlapH;
+          const smallerArea = Math.min(
+            (a.maxX - a.minX) * (a.maxY - a.minY),
+            (b.maxX - b.minX) * (b.maxY - b.minY)
+          );
+          if (smallerArea <= 0 || overlapArea / smallerArea < 0.12) continue;
+          const foreground = a.cameraDepth > b.cameraDepth ? a : b;
+          hidden.add(foreground.groupId);
+        }
+      }
+      return hidden;
     }
 
     function shadeHex(hex, percent) {
@@ -4425,10 +5975,10 @@
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       const tileW = 22 * mapZoom;
-      const tileH = 11 * mapZoom;
-      const zScale = 14 * mapZoom;
+      const tileH = mapMode === '3d' ? tileW * Math.sin(map3DTilt) : 11 * mapZoom;
+      const zScale = mapMode === '3d' ? tileW * Math.cos(map3DTilt) * 0.8 : 14 * mapZoom;
       const originX = canvas.width * 0.5 + pan25D.x;
-      const originY = 70 + pan25D.y;
+      const originY = (mapMode === '3d' ? canvas.height * 0.5 : 70) + pan25D.y;
 
       const L = state.warehouse.lengthM;
       const W = state.warehouse.widthM;
@@ -4467,33 +6017,55 @@
 
       // Zona 2.5D
       state.zones.forEach(z => {
-        const za = isoProject(z.x, z.y, 0, tileW, tileH, zScale, originX, originY);
-        const zb = isoProject(z.x + z.w, z.y, 0, tileW, tileH, zScale, originX, originY);
-        const zc = isoProject(z.x + z.w, z.y + z.h, 0, tileW, tileH, zScale, originX, originY);
-        const zd = isoProject(z.x, z.y + z.h, 0, tileW, tileH, zScale, originX, originY);
+        const zone = getZoneGeometry(z);
+        const za = isoProject(zone.x, zone.y, 0, tileW, tileH, zScale, originX, originY);
+        const zb = isoProject(zone.x + zone.w, zone.y, 0, tileW, tileH, zScale, originX, originY);
+        const zc = isoProject(zone.x + zone.w, zone.y + zone.h, 0, tileW, tileH, zScale, originX, originY);
+        const zd = isoProject(zone.x, zone.y + zone.h, 0, tileW, tileH, zScale, originX, originY);
         ctx.beginPath();
         ctx.moveTo(za.x, za.y); ctx.lineTo(zb.x, zb.y); ctx.lineTo(zc.x, zc.y); ctx.lineTo(zd.x, zd.y);
         ctx.closePath();
         ctx.fillStyle = z.color + '24';
         ctx.fill();
-        ctx.strokeStyle = z.color;
-        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = draggingZone && draggingZone.zoneId === z.id && draggingZone.colliding ? '#EF4444' : z.color;
+        ctx.lineWidth = selectedZoneId === z.id && mapTool === 'move-zones' ? 2.5 : 1.4;
         ctx.stroke();
+        if (selectedZoneId === z.id && mapTool === 'move-zones') {
+          ctx.fillStyle = draggingZone && draggingZone.colliding ? '#EF4444' : '#FACC15';
+          ctx.fillRect(zc.x - 5, zc.y - 5, 10, 10);
+        }
       });
 
       // Urutkan painter's algorithm (belakang ke depan)
-      const sorted = [...state.placements].sort((a, b) => (a.x + a.y) - (b.x + b.y));
+      const hiddenGroups = getOccludedStackGroups(canvas, tileW, tileH, zScale, originX, originY);
+      const xrayStatus = document.getElementById('map-xray-status');
+      if (xrayStatus) xrayStatus.classList.toggle('hidden', hiddenGroups.size === 0);
+      const sorted = [...state.placements].sort((a, b) => {
+        const depthA = mapMode === '3d'
+          ? (a.x + a.lengthM / 2 - L / 2) * Math.sin(map3DYaw) + (a.y + a.widthM / 2 - W / 2) * Math.cos(map3DYaw)
+          : a.x + a.y;
+        const depthB = mapMode === '3d'
+          ? (b.x + b.lengthM / 2 - L / 2) * Math.sin(map3DYaw) + (b.y + b.widthM / 2 - W / 2) * Math.cos(map3DYaw)
+          : b.x + b.y;
+        return depthA - depthB;
+      });
       sorted.forEach(p => {
-        const isDrag = draggingItem && draggingItem.id === p.id;
-        const gx = isDrag ? draggingItem.candX : p.x;
-        const gy = isDrag ? draggingItem.candY : p.y;
+        const groupId = getPlacementStackGroupId(p);
+        if (hiddenGroups.has(groupId)) return;
+        const isDrag = draggingItem && getMoveGroupId(p) === draggingItem.moveGroupId;
+        const dragX = isDrag ? draggingItem.candX - draggingItem.startX : 0;
+        const dragY = isDrag ? draggingItem.candY - draggingItem.startY : 0;
+        const gx = p.x + dragX;
+        const gy = p.y + dragY;
         const baseColor = (isDrag && draggingItem.colliding) ? '#EF4444' : p.color;
-        const selected = p.id === selectedPlacementId;
+        const selected = p.id === selectedPlacementId ||
+          (groupSelectMode && selectedMoveGroupIds.has(getMoveGroupId(p)));
         const layers = Math.max(1, p.stacks);
+        const groupBaseHeight = getPlacementBaseHeight(p);
 
         for (let l = 0; l < layers; l++) {
-          const z0 = l * p.heightM;
-          const z1 = (l + 1) * p.heightM * (p.mainType === 'Pallet' ? 0.78 : 0.96);
+          const z0 = groupBaseHeight + l * p.heightM;
+          const z1 = groupBaseHeight + (l + 1) * p.heightM * (p.mainType === 'Pallet' ? 0.78 : 0.96);
 
           const b0 = isoProject(gx, gy, z0, tileW, tileH, zScale, originX, originY);
           const b1 = isoProject(gx + p.lengthM, gy, z0, tileW, tileH, zScale, originX, originY);
@@ -4559,24 +6131,83 @@
       const sx = clientX - rect.left;
       const sy = clientY - rect.top;
       const tileW = 22 * mapZoom;
-      const tileH = 11 * mapZoom;
+      const tileH = mapMode === '3d' ? tileW * Math.sin(map3DTilt) : 11 * mapZoom;
       const originX = canvas.width * 0.5 + pan25D.x;
-      const originY = 70 + pan25D.y;
+      const originY = (mapMode === '3d' ? canvas.height * 0.5 : 70) + pan25D.y;
       const dx = sx - originX;
       const dy = sy - originY;
+      if (mapMode === '3d') {
+        const horizontal = dx * Math.SQRT2 / tileW;
+        const depth = dy * Math.SQRT2 / tileH;
+        const cosYaw = Math.cos(map3DYaw);
+        const sinYaw = Math.sin(map3DYaw);
+        return {
+          gx: horizontal * cosYaw + depth * sinYaw + state.warehouse.lengthM / 2,
+          gy: -horizontal * sinYaw + depth * cosYaw + state.warehouse.widthM / 2
+        };
+      }
       const gx = (dx / (tileW / 2) + dy / (tileH / 2)) / 2;
       const gy = (dy / (tileH / 2) - dx / (tileW / 2)) / 2;
       return { gx, gy };
     }
 
-    function hitTestPlacement(gx, gy) {
+    function hitTestPlacement(gx, gy, hiddenGroups = new Set()) {
       for (let i = state.placements.length - 1; i >= 0; i--) {
         const p = state.placements[i];
+        if (hiddenGroups.has(getPlacementStackGroupId(p))) continue;
         if (gx >= p.x && gx <= p.x + p.lengthM && gy >= p.y && gy <= p.y + p.widthM) {
           return p;
         }
       }
       return null;
+    }
+
+    function pointInCanvasPolygon(x, y, points) {
+      let inside = false;
+      for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+        const a = points[i], b = points[j];
+        const crosses = (a.y > y) !== (b.y > y) &&
+          x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x;
+        if (crosses) inside = !inside;
+      }
+      return inside;
+    }
+
+    function hitTestPlacementOnCanvas(canvas, clientX, clientY, gx, gy, is25d) {
+      let hiddenGroups = new Set();
+      if (is25d) {
+        const rect = canvas.getBoundingClientRect();
+        const sx = clientX - rect.left;
+        const sy = clientY - rect.top;
+        const tileW = 22 * mapZoom;
+        const tileH = mapMode === '3d' ? tileW * Math.sin(map3DTilt) : 11 * mapZoom;
+        const zScale = mapMode === '3d' ? tileW * Math.cos(map3DTilt) * 0.8 : 14 * mapZoom;
+        const originX = canvas.width * 0.5 + pan25D.x;
+        const originY = (mapMode === '3d' ? canvas.height * 0.5 : 70) + pan25D.y;
+        hiddenGroups = mapMode === '3d'
+          ? getOccludedStackGroups(canvas, tileW, tileH, zScale, originX, originY)
+          : new Set();
+        const sorted = [...state.placements].sort((a, b) => {
+          const depth = item => mapMode === '3d'
+            ? (item.x + item.lengthM / 2 - state.warehouse.lengthM / 2) * Math.sin(map3DYaw) +
+              (item.y + item.widthM / 2 - state.warehouse.widthM / 2) * Math.cos(map3DYaw)
+            : item.x + item.y;
+          return depth(b) - depth(a);
+        });
+        for (const item of sorted) {
+          if (hiddenGroups.has(getPlacementStackGroupId(item))) continue;
+          const top = getPlacementBaseHeight(item) +
+            (Number(item.stacks) || 1) * (Number(item.heightM) || 0) * (item.mainType === 'Pallet' ? 0.78 : 0.96);
+          const points = [
+            isoProject(item.x, item.y, top, tileW, tileH, zScale, originX, originY),
+            isoProject(item.x + item.lengthM, item.y, top, tileW, tileH, zScale, originX, originY),
+            isoProject(item.x + item.lengthM, item.y + item.widthM, top, tileW, tileH, zScale, originX, originY),
+            isoProject(item.x, item.y + item.widthM, top, tileW, tileH, zScale, originX, originY)
+          ];
+          if (pointInCanvasPolygon(sx, sy, points)) return item;
+        }
+      }
+      return hitTestPlacement(gx, gy, hiddenGroups);
     }
 
     function bindCanvasInteractions() {
@@ -4594,13 +6225,35 @@
           canvas.setPointerCapture(e.pointerId);
           lastPointer = { x: e.clientX, y: e.clientY };
           const pt = is25d ? screenTo25DGrid(canvas, e.clientX, e.clientY) : screenTo2DGrid(canvas, e.clientX, e.clientY);
-          const hit = hitTestPlacement(pt.gx, pt.gy);
+          if (mapTool === 'move-zones') {
+            const zone = getZoneAt(pt.gx, pt.gy);
+            if (zone) {
+              beginZoneDrag(zone, pt, canvas, is25d);
+              renderAllCanvases();
+            } else {
+              panningMode = is25d && mapMode === '3d' ? '3d-orbit' : (is25d ? '25d' : '2d');
+            }
+            return;
+          }
+          const hit = hitTestPlacementOnCanvas(canvas, e.clientX, e.clientY, pt.gx, pt.gy, is25d);
+          if (groupSelectMode && hit) {
+            const moveGroupId = getMoveGroupId(hit);
+            if (selectedMoveGroupIds.has(moveGroupId)) selectedMoveGroupIds.delete(moveGroupId);
+            else selectedMoveGroupIds.add(moveGroupId);
+            selectedPlacementId = hit.id;
+            renderMapToolControls();
+            renderInspector();
+            renderPlacementSidebar();
+            renderAllCanvases();
+            return;
+          }
           if (hit) {
             selectedPlacementId = hit.id;
             draggingItem = {
               id: hit.id,
-              origX: hit.x,
-              origY: hit.y,
+              moveGroupId: getMoveGroupId(hit),
+              startX: hit.x,
+              startY: hit.y,
               candX: hit.x,
               candY: hit.y,
               offsetX: pt.gx - hit.x,
@@ -4611,7 +6264,7 @@
             renderPlacementSidebar();
             renderAllCanvases();
           } else {
-            panningMode = is25d ? '25d' : '2d';
+            panningMode = is25d && mapMode === '3d' ? '3d-orbit' : (is25d ? '25d' : '2d');
           }
         });
 
@@ -4620,20 +6273,53 @@
           const readout = document.getElementById('cursor-coord-readout');
           if (readout) readout.textContent = `X: ${Math.max(0, pt.gx).toFixed(1)}m, Y: ${Math.max(0, pt.gy).toFixed(1)}m`;
 
-          if (draggingItem) {
+          if (draggingZone) {
+            const zoneDeltaX = Math.round((pt.gx - draggingZone.startX) * 2) / 2;
+            const zoneDeltaY = Math.round((pt.gy - draggingZone.startY) * 2) / 2;
+            if (draggingZone.resizing) {
+              draggingZone.candW = Math.max(1, Math.round((draggingZone.origW + zoneDeltaX) * 2) / 2);
+              draggingZone.candH = Math.max(1, Math.round((draggingZone.origH + zoneDeltaY) * 2) / 2);
+            } else {
+              draggingZone.candX = Math.round((draggingZone.origX + zoneDeltaX) * 2) / 2;
+              draggingZone.candY = Math.round((draggingZone.origY + zoneDeltaY) * 2) / 2;
+            }
+            draggingZone.colliding = !validateZoneGeometry(
+              draggingZone.zoneId,
+              draggingZone.candX,
+              draggingZone.candY,
+              draggingZone.candW,
+              draggingZone.candH
+            );
+            renderAllCanvases();
+          } else if (draggingItem) {
             const item = state.placements.find(x => x.id === draggingItem.id);
             if (!item) return;
             const snapX = Math.round((pt.gx - draggingItem.offsetX) * 2) / 2;
             const snapY = Math.round((pt.gy - draggingItem.offsetY) * 2) / 2;
             draggingItem.candX = snapX;
             draggingItem.candY = snapY;
-            draggingItem.colliding = checkItemCollision(snapX, snapY, item.lengthM, item.widthM, item.id);
+            const deltaX = snapX - draggingItem.startX;
+            const deltaY = snapY - draggingItem.startY;
+            draggingItem.colliding = getMoveGroupMembers(draggingItem.moveGroupId).some(member =>
+              checkItemCollision(
+                member.x + deltaX,
+                member.y + deltaY,
+                member.lengthM,
+                member.widthM,
+                member.id,
+                getPlacementStackGroupId(member),
+                draggingItem.moveGroupId
+              )
+            );
             renderAllCanvases();
           } else if (panningMode) {
             const dx = e.clientX - lastPointer.x;
             const dy = e.clientY - lastPointer.y;
             lastPointer = { x: e.clientX, y: e.clientY };
-            if (panningMode === '25d') {
+            if (panningMode === '3d-orbit') {
+              map3DYaw += dx * 0.01;
+              map3DTilt = Math.min(0.9, Math.max(0.3, map3DTilt - dy * 0.006));
+            } else if (panningMode === '25d') {
               pan25D.x += dx;
               pan25D.y += dy;
             } else {
@@ -4645,12 +6331,32 @@
         });
 
         const endDrag = () => {
+          if (draggingZone) {
+            const zone = state.zones.find(item => item.id === draggingZone.zoneId);
+            if (zone && !draggingZone.colliding) {
+              zone.x = draggingZone.candX;
+              zone.y = draggingZone.candY;
+              zone.w = draggingZone.candW;
+              zone.h = draggingZone.candH;
+              saveState();
+              refreshAllUI();
+              showToast(`${zone.id} diperbarui pada peta.`, 'success');
+            } else if (zone) {
+              showToast('Perubahan zona dibatalkan: area keluar dari gudang atau bertumpang tindih dengan zona lain.', 'error');
+            }
+            draggingZone = null;
+            renderAllCanvases();
+          }
           if (draggingItem) {
             const item = state.placements.find(x => x.id === draggingItem.id);
             if (item) {
               if (!draggingItem.colliding) {
-                item.x = draggingItem.candX;
-                item.y = draggingItem.candY;
+                const deltaX = draggingItem.candX - draggingItem.startX;
+                const deltaY = draggingItem.candY - draggingItem.startY;
+                getMoveGroupMembers(draggingItem.moveGroupId).forEach(member => {
+                  member.x += deltaX;
+                  member.y += deltaY;
+                });
                 saveState();
                 refreshAllUI();
                 showToast(`Posisi ${item.sku} dipindahkan ke X:${item.x}m, Y:${item.y}m.`, 'success');
@@ -4702,7 +6408,7 @@
               <span class="w-3 h-3 rounded-xs shrink-0" style="background:${p.color}"></span>
               <div class="min-w-0">
                 <span class="font-bold text-xs text-slate-900 block truncate">${p.name}</span>
-                <span class="font-mono text-[10px] text-slate-500">${p.sku} • X:${p.x}m, Y:${p.y}m</span>
+                <span class="font-mono text-[10px] text-slate-500">${p.sku} • ${getPlacementQty(p).toLocaleString('id-ID')} unit • X:${p.x}m, Y:${p.y}m</span>
               </div>
             </div>
             <span class="font-mono font-extrabold text-[11px] bg-white px-2 py-0.5 rounded border border-slate-200 shrink-0">${p.stacks}L</span>
@@ -4740,9 +6446,17 @@
 
       if (badge) badge.textContent = p.id;
       const z = findZoneAt(p.x + 0.1, p.y + 0.1);
-      const hTot = p.heightM * p.stacks;
+      const groupId = getPlacementStackGroupId(p);
+      const groupItems = getStackGroupMembers(groupId);
+      const hTot = getStackGroupHeight(groupId);
       const volTot = getPlacementVolumeM3(p);
       const wTot = getPlacementWeightKg(p);
+      const groupContents = groupItems.length > 1
+        ? `<div class="bg-indigo-50 border border-indigo-200 p-2.5 rounded-xl">
+            <span class="text-[10px] font-bold uppercase text-indigo-700 block mb-1">Produk dalam tumpukan bersama</span>
+            ${groupItems.map(item => `<p class="text-[11px] text-indigo-950">${item.sku} — ${item.name}: ${getPlacementQty(item).toLocaleString('id-ID')} unit (${item.stacks} layer)</p>`).join('')}
+          </div>`
+        : '';
 
       container.innerHTML = `
         <div class="space-y-3 text-xs">
@@ -4761,6 +6475,7 @@
             <p class="text-[11px] text-slate-600">PIC: ${p.picName || '-'}</p>
             <p class="font-mono text-[11px] text-[#1D4ED8] font-bold">DO: ${p.doNumber || '-'}</p>
           </div>
+          ${groupContents}
 
           <div class="grid grid-cols-2 gap-2 font-mono">
             <div class="bg-blue-50/70 p-2 rounded-xl border border-blue-100">
@@ -4772,7 +6487,11 @@
               <strong class="text-slate-900">${p.lengthM}×${p.widthM}×${p.heightM}m</strong>
             </div>
             <div class="bg-slate-50 p-2 rounded-xl border border-slate-200">
-              <span class="text-[10px] text-slate-500 block font-sans">Tinggi & Volume</span>
+              <span class="text-[10px] text-slate-500 block font-sans">Stok Aktual</span>
+              <strong class="text-slate-900">${getPlacementQty(p).toLocaleString('id-ID')} unit</strong>
+            </div>
+            <div class="bg-slate-50 p-2 rounded-xl border border-slate-200">
+              <span class="text-[10px] text-slate-500 block font-sans">Tinggi Grup • Volume Item</span>
               <strong class="text-slate-900">${hTot.toFixed(2)}m • ${volTot.toFixed(2)}m³</strong>
             </div>
             <div class="bg-slate-50 p-2 rounded-xl border border-slate-200">
@@ -4809,9 +6528,20 @@
     function quickAdjustStack(id, delta) {
       const p = state.placements.find(x => x.id === id);
       if (!p) return;
-      p.stacks = Math.max(1, Math.min(25, (p.stacks || 1) + delta));
-      const unitsPerStack = p.mainType === 'Pallet' ? 1 : 25;
-      if (!p.sourceBalanceId) p.qty = p.stacks * unitsPerStack;
+      const availableQty = getPlacementQty(p);
+      const master = state.masterCatalog.find(item =>
+        item.sku === p.sku && (!item.defaultClient || item.defaultClient === p.clientName)
+      );
+      const maxLayers = Math.max(1, Math.min(25, Number(master?.maxStack) || 25, Math.floor(availableQty)));
+      const currentStacks = Number(p.stacks) || 1;
+      const nextStacks = delta < 0 && currentStacks > maxLayers
+        ? maxLayers
+        : currentStacks + delta;
+      if (nextStacks < 1 || nextStacks > maxLayers || nextStacks === currentStacks) {
+        showToast(`Layer dibatasi oleh stok tersedia (${availableQty.toLocaleString('id-ID')} unit).`, 'error');
+        return;
+      }
+      p.stacks = nextStacks;
       saveState();
       refreshAllUI();
     }
@@ -4824,11 +6554,19 @@
       pendingBalancePlacementId = balanceId;
       const mstSel = document.getElementById('place-master-select');
       const balanceQtyWrap = document.getElementById('place-unlocated-qty-wrap');
+      const stackTargetWrap = document.getElementById('place-stack-target-wrap');
       balanceQtyWrap.classList.toggle('hidden', !balanceId);
       mstSel.innerHTML = `<option value="">-- Input Kustom Manual --</option>` +
         state.masterCatalog.map(m => `<option value="${m.id}">[${m.mainType}] ${m.sku} — ${m.name}</option>`).join('');
+      mstSel.disabled = false;
+      document.getElementById('place-main-type').disabled = false;
+      document.getElementById('place-sku').readOnly = false;
+      document.getElementById('place-name').readOnly = false;
+      document.getElementById('place-client').disabled = false;
 
       if (editId) {
+        stackTargetWrap.classList.add('hidden');
+        document.getElementById('place-stack-target').value = '';
         const p = state.placements.find(x => x.id === editId);
         if (!p) return;
         document.getElementById('modal-placement-title').textContent = `Edit Stok & Posisi Peta (${p.id})`;
@@ -4851,7 +6589,17 @@
         document.getElementById('place-y').value = p.y;
         document.getElementById('place-status').value = p.status || 'Normal / Baik';
         document.getElementById('place-stack-note').value = p.stackNote || '';
+        if (p.sourceBalanceId && state.unlocatedStocks.some(item => item.id === p.sourceBalanceId)) {
+          mstSel.disabled = true;
+          document.getElementById('place-main-type').disabled = true;
+          document.getElementById('place-sku').readOnly = true;
+          document.getElementById('place-name').readOnly = true;
+          document.getElementById('place-client').disabled = true;
+        }
       } else {
+        stackTargetWrap.classList.remove('hidden');
+        populateStackTargetOptions();
+        document.getElementById('place-stack-target').value = '';
         document.getElementById('modal-placement-title').textContent = 'Tempatkan Produk / Pallet ke Gudang & Peta';
         document.getElementById('place-id').value = '';
         document.getElementById('place-entry-date').value = TODAY_STR;
@@ -4904,11 +6652,34 @@
       document.getElementById('place-height-m').value = m.heightM;
       document.getElementById('place-weight').value = m.weightKg;
       document.getElementById('place-stacks').value = Math.min(3, m.maxStack);
+      if (document.getElementById('place-stack-target').value) onStackTargetChange();
       updatePlacementPreviewCalc();
     }
 
     function updatePlacementPreviewCalc() {
       const id = document.getElementById('place-id').value;
+      const existingPlacement = id ? state.placements.find(item => item.id === id) : null;
+      const sourceQty = Number(document.getElementById('place-unlocated-qty').value);
+      const availableQty = pendingBalancePlacementId
+        ? sourceQty
+        : (existingPlacement
+          ? Number(existingPlacement.qty || (existingPlacement.stacks * (existingPlacement.mainType === 'Pallet' ? 1 : 25)))
+          : null);
+      const stackInput = document.getElementById('place-stacks');
+      const stackQtyHint = document.getElementById('place-stack-qty-hint');
+      const layerMaster = state.masterCatalog.find(item =>
+        item.sku === document.getElementById('place-sku').value.trim().toUpperCase() &&
+        item.defaultClient === document.getElementById('place-client').value.trim()
+      );
+      const maxLayers = availableQty === null
+        ? Math.min(25, Number(layerMaster?.maxStack) || 25)
+        : Math.max(1, Math.min(25, Number(layerMaster?.maxStack) || 25, Math.floor(availableQty)));
+      stackInput.max = maxLayers;
+      if (Number(stackInput.value) > maxLayers) stackInput.value = maxLayers;
+      stackQtyHint.textContent = availableQty === null
+        ? `Stok awal dihitung dari layer saat penempatan; batas master ${maxLayers} layer.`
+        : `Stok tersedia: ${availableQty.toLocaleString('id-ID')} unit • maksimal ${maxLayers} layer.`;
+
       const l = Number(document.getElementById('place-length-m').value) || 1;
       const w = Number(document.getElementById('place-width-m').value) || 1;
       const h = Number(document.getElementById('place-height-m').value) || 1;
@@ -4919,20 +6690,25 @@
       const hTot = h * stacks;
       const vol = l * w * hTot;
       document.getElementById('place-calc-vol').textContent = `Total Volume: ${vol.toFixed(2)} m³`;
-      document.getElementById('place-stack-summary').textContent = `Tinggi Total: ${hTot.toFixed(2)} m`;
+      const groupId = id
+        ? getPlacementStackGroupId(existingPlacement)
+        : document.getElementById('place-stack-target').value;
+      const stackedHeight = groupId ? getStackGroupHeight(groupId, id || null) : 0;
+      document.getElementById('place-stack-summary').textContent =
+        `Tinggi Total: ${(stackedHeight + hTot).toFixed(2)} m`;
 
       const warnBox = document.getElementById('place-validation-warning');
       const warnText = document.getElementById('place-validation-warning-text');
-      const collide = checkItemCollision(x, y, l, w, id || null);
+      const collide = checkItemCollision(x, y, l, w, id || null, groupId || null);
       const z = findZoneAt(x + 0.1, y + 0.1);
       const maxH = z ? z.maxHeightM : state.warehouse.heightM;
 
       if (collide) {
         warnBox.classList.remove('hidden');
         warnText.textContent = 'Posisi X/Y bertabrakan dengan produk/pallet lain atau melewati batas dinding gudang!';
-      } else if (hTot > maxH) {
+      } else if ((stackedHeight + hTot) > maxH) {
         warnBox.classList.remove('hidden');
-        warnText.textContent = `Peringatan Overstack: Tinggi tumpukan (${hTot.toFixed(2)}m) melebihi batas zona (${maxH}m).`;
+        warnText.textContent = `Peringatan Overstack: Tinggi gabungan tumpukan (${(stackedHeight + hTot).toFixed(2)}m) melebihi batas zona (${maxH}m).`;
       } else {
         warnBox.classList.add('hidden');
       }
@@ -4945,7 +6721,7 @@
       state.opnameRecords.forEach(rec => {
         const p = state.placements.find(item => item.id === rec.placementId);
         if (p) {
-          const curQty = Number(p.qty || (p.stacks * (p.mainType === 'Pallet' ? 1 : 25)));
+          const curQty = getPlacementQty(p);
           rec.systemQty = curQty;
           if (rec.applied) rec.physicalQty = curQty;
           const z = findZoneAt(p.x + 0.1, p.y + 0.1);
@@ -4958,20 +6734,23 @@
     }
 
     function getFilteredOpnameRecords() {
-      const dateVal = document.getElementById('opname-date-filter')?.value || '';
+      const dateRange = getDateRangeFilter('opname-date-from', 'opname-date-to');
+      updateDateRangeError('opname-date-range-error', dateRange);
       const clientVal = document.getElementById('opname-client-filter')?.value || 'all';
       return state.opnameRecords.filter(r => {
         if (!state.placements.some(p => p.id === r.placementId)) return false;
-        if (dateVal && (r.date || TODAY_STR) !== dateVal) return false;
+        if (!isDateInRange(r.date || TODAY_STR, dateRange)) return false;
         if (clientVal !== 'all' && r.clientName !== clientVal) return false;
         return true;
       });
     }
 
     function resetOpnameFilters() {
-      const dEl = document.getElementById('opname-date-filter');
+      const startEl = document.getElementById('opname-date-from');
+      const endEl = document.getElementById('opname-date-to');
       const cEl = document.getElementById('opname-client-filter');
-      if (dEl) dEl.value = '';
+      if (startEl) startEl.value = '';
+      if (endEl) endEl.value = '';
       if (cEl) cEl.value = 'all';
       renderStockOpnameTab();
     }
@@ -5050,7 +6829,12 @@
     function onOpnamePhysicalChange(opnameId, newPhysQty) {
       const rec = state.opnameRecords.find(r => r.id === opnameId);
       if (!rec) return;
-      rec.physicalQty = Math.max(0, Number(newPhysQty) || 0);
+      if (!Number.isInteger(newPhysQty) || newPhysQty < 0) {
+        showToast('Jumlah fisik harus bilangan bulat nol atau lebih.', 'error');
+        renderStockOpnameTab();
+        return;
+      }
+      rec.physicalQty = newPhysQty;
       rec.applied = false;
       saveState();
       renderStockOpnameTab();
@@ -5065,18 +6849,32 @@
 
     function applySingleOpnameAdjustment(opnameId) {
       const rec = state.opnameRecords.find(r => r.id === opnameId);
-      if (!rec) return;
+      if (!rec) return false;
       const p = state.placements.find(item => item.id === rec.placementId);
-      const variance = (Number(rec.physicalQty) || 0) - (Number(rec.systemQty) || 0);
+      if (!p) {
+        showToast('Lokasi stok untuk opname ini sudah tidak ada di peta.', 'error');
+        return false;
+      }
+      const physicalQty = Number(rec.physicalQty);
+      if (!Number.isInteger(physicalQty) || physicalQty < 0) {
+        showToast('Jumlah fisik harus bilangan bulat nol atau lebih.', 'error');
+        return false;
+      }
+      const variance = physicalQty - (Number(rec.systemQty) || 0);
 
-      if (p) {
+      const sourceBalance = state.unlocatedStocks.find(item => item.id === p.sourceBalanceId);
+      if (sourceBalance) adjustBalanceStock(sourceBalance, physicalQty - getPlacementQty(p));
+      if (physicalQty > 0) {
         const unitsPerStack = p.mainType === 'Pallet' ? 1 : 25;
-        p.qty = Number(rec.physicalQty) || 0;
-        p.stacks = Math.max(1, Math.ceil(p.qty / unitsPerStack));
+        p.qty = physicalQty;
+        p.stacks = Math.max(1, Math.min(25, Math.ceil(p.qty / unitsPerStack)));
         p.stackNote = `Opname/Adj (${variance >= 0 ? '+' : ''}${variance}): ${rec.reason || 'Penyesuaian stok'}`;
+      } else {
+        state.placements = state.placements.filter(item => item.id !== p.id);
+        if (selectedPlacementId === p.id) selectedPlacementId = state.placements[0]?.id || null;
       }
 
-      rec.systemQty = Number(rec.physicalQty) || 0;
+      rec.systemQty = physicalQty;
       rec.applied = true;
 
       recordInventoryHistory({
@@ -5087,13 +6885,14 @@
         clientName: rec.clientName,
         zoneId: rec.zoneId,
         deltaQty: variance,
-        balanceQty: rec.physicalQty,
+        balanceQty: getInventoryQtyBySku(rec.sku, rec.clientName),
         refNote: `${rec.id} • ${rec.reason || 'Stock Opname & Adjustment'}`
       });
 
       saveState();
       refreshAllUI();
       showToast(`Opname/Adjustment ${rec.sku} (${variance >= 0 ? '+' : ''}${variance} unit) tersimpan ke Inventory History.`, 'success');
+      return true;
     }
 
     function createStockOpname() {
@@ -5108,7 +6907,7 @@
       const records = state.placements
         .filter(item => !existingPlacementIds.has(item.id))
         .map(item => {
-          const systemQty = Number(item.qty || (item.stacks * (item.mainType === 'Pallet' ? 1 : 25)));
+          const systemQty = getPlacementQty(item);
           const zone = findZoneAt(item.x + 0.1, item.y + 0.1);
           return {
             id: makeEntityId('OPN'),
@@ -5138,28 +6937,32 @@
 
     function applyAllOpnameAdjustments() {
       let count = 0;
+      let failed = 0;
       state.opnameRecords.forEach(rec => {
         if (!rec.applied) {
-          applySingleOpnameAdjustment(rec.id);
-          count++;
+          if (applySingleOpnameAdjustment(rec.id)) count++;
+          else failed++;
         }
       });
       showToast(
-        count > 0
+        failed > 0
+          ? `${count} penyesuaian diterapkan, ${failed} gagal. Periksa pesan error dan lokasi stok terkait.`
+          : count > 0
           ? `${count} penyesuaian Stock Opname & Adjustment berhasil diterapkan.`
           : 'Semua item Stock Opname sudah sesuai dengan stok sistem.',
-        count > 0 ? 'success' : 'info'
+        failed > 0 ? 'error' : (count > 0 ? 'success' : 'info')
       );
     }
 
     function getFilteredInventoryHistory() {
       const typeFilter = document.getElementById('history-type-filter')?.value || 'all';
-      const dateFilter = document.getElementById('history-date-filter')?.value || '';
+      const dateRange = getDateRangeFilter('history-date-from', 'history-date-to');
+      updateDateRangeError('history-date-range-error', dateRange);
       const clientFilter = document.getElementById('history-client-filter')?.value || 'all';
 
       return state.inventoryHistory.filter(h => {
         if (typeFilter !== 'all' && h.activityType !== typeFilter) return false;
-        if (dateFilter && h.date !== dateFilter) return false;
+        if (!isDateInRange(h.date, dateRange)) return false;
         if (clientFilter !== 'all' && h.clientName !== clientFilter) return false;
         return true;
       });
@@ -5212,10 +7015,12 @@
     }
 
     function resetHistoryFilters() {
-      const dateInput = document.getElementById('history-date-filter');
+      const dateFromInput = document.getElementById('history-date-from');
+      const dateToInput = document.getElementById('history-date-to');
       const clientInput = document.getElementById('history-client-filter');
       const typeInput = document.getElementById('history-type-filter');
-      if (dateInput) dateInput.value = '';
+      if (dateFromInput) dateFromInput.value = '';
+      if (dateToInput) dateToInput.value = '';
       if (clientInput) clientInput.value = 'all';
       if (typeInput) typeInput.value = 'all';
       renderInventoryHistory();
@@ -5223,10 +7028,11 @@
 
     function exportStockOpnameExcel() {
       const filteredRecords = getFilteredOpnameRecords();
+      const dateRange = getDateRangeFilter('opname-date-from', 'opname-date-to');
       const wb = XLSX.utils.book_new();
       const aoa = [
         ['PT ARTHA TAMA LOGISTIK (ARTALOG) — LAPORAN STOCK OPNAME, ADJUSTMENT & UTILIZATION'],
-        [`Tanggal Cetak: ${TODAY_STR} ${getCurrentTimeHHMM()} WIB | Total Baris Terfilter: ${filteredRecords.length}`],
+        [`Tanggal Cetak: ${TODAY_STR} ${getCurrentTimeHHMM()} WIB | Periode: ${getDateRangeLabel(dateRange)} | Total Baris Terfilter: ${filteredRecords.length}`],
         [],
         ['ID Opname', 'Tanggal', 'SKU', 'Nama Barang', 'Perusahaan Klien', 'Zona', 'Stok Sistem', 'Stok Fisik', 'Selisih / Adj', 'Utilization (%)', 'Alasan Adjustment', 'Status']
       ];
@@ -5256,10 +7062,11 @@
 
     function exportInventoryHistoryExcel() {
       const filteredHistory = getFilteredInventoryHistory();
+      const dateRange = getDateRangeFilter('history-date-from', 'history-date-to');
       const wb = XLSX.utils.book_new();
       const aoa = [
         ['PT ARTHA TAMA LOGISTIK (ARTALOG) — INVENTORY HISTORY LOG'],
-        [`Dicetak: ${TODAY_STR} ${getCurrentTimeHHMM()} WIB | Total Baris Terfilter: ${filteredHistory.length}`],
+        [`Dicetak: ${TODAY_STR} ${getCurrentTimeHHMM()} WIB | Periode: ${getDateRangeLabel(dateRange)} | Total Baris Terfilter: ${filteredHistory.length}`],
         [],
         ['ID History', 'Tanggal', 'Jam', 'Tipe Aktivitas', 'SKU', 'Nama Item', 'Perusahaan Klien', 'Zona', 'Perubahan Qty', 'Saldo Akhir', 'Pelaku', 'Keterangan / Referensi']
       ];
@@ -5423,7 +7230,7 @@
       let totStacks = 0, totVol = 0, totWeight = 0;
       items.forEach((p, idx) => {
         const z = findZoneAt(p.x + 0.1, p.y + 0.1);
-        const hTot = Number((p.heightM * p.stacks).toFixed(2));
+        const hTot = Number(getStackGroupHeight(getPlacementStackGroupId(p)).toFixed(2));
         const volTot = Number(getPlacementVolumeM3(p).toFixed(4));
         const wTot = Number(getPlacementWeightKg(p).toFixed(0));
         totStacks += p.stacks;
@@ -5487,29 +7294,46 @@
 
     function buildClientInboundOutboundSheet(filteredLogs) {
       const clientFilter = document.getElementById('gate-client-filter')?.value || 'all';
-      const dateFilter = document.getElementById('gate-date-filter')?.value || '';
+      const dateRange = getDateRangeFilter('gate-date-from', 'gate-date-to');
       const clientDisplay = clientFilter === 'all' ? 'Seluruh Perusahaan Klien' : clientFilter;
-      const periodDisplay = dateFilter ? `Tanggal ${dateFilter}` : 'Semua Periode Tercatat';
+      const periodDisplay = getDateRangeLabel(dateRange, 'Semua Periode Tercatat');
       const printedAt = `${TODAY_STR} ${getCurrentTimeHHMM()} WIB`;
 
-      let inDocs = 0, inQty = 0, inWeight = 0;
-      let outDocs = 0, outQty = 0, outWeight = 0;
+      let inDocs = 0, inQty = 0, inWeight = 0, inVolume = 0, inVolumeRecords = 0;
+      let outDocs = 0, outQty = 0, outWeight = 0, outVolume = 0, outVolumeRecords = 0;
+      let volumeRecords = 0;
 
       filteredLogs.forEach(t => {
         const flow = t.flowType || (t.type === 'Bongkar' ? 'Inbound' : 'Outbound');
+        const volume = Number(t.volumeM3);
+        const hasVolume = t.volumeM3 !== null && t.volumeM3 !== undefined && t.volumeM3 !== '' && Number.isFinite(volume);
+        if (hasVolume) volumeRecords++;
         if (flow === 'Inbound') {
           inDocs++;
           inQty += Number(t.qty || t.stacks) || 0;
           inWeight += Number(t.weightKg) || 0;
+          if (hasVolume) {
+            inVolume += volume;
+            inVolumeRecords++;
+          }
         } else {
           outDocs++;
           outQty += Number(t.qty || t.stacks) || 0;
           outWeight += Number(t.weightKg) || 0;
+          if (hasVolume) {
+            outVolume += volume;
+            outVolumeRecords++;
+          }
         }
       });
 
       const netQty = inQty - outQty;
       const netWeight = inWeight - outWeight;
+      const totalVolume = inVolume + outVolume;
+      const inboundVolumeSummary = inDocs === 0 ? 0 : inVolumeRecords === inDocs ? inVolume : '-';
+      const outboundVolumeSummary = outDocs === 0 ? 0 : outVolumeRecords === outDocs ? outVolume : '-';
+      const netVolumeSummary = filteredLogs.length > 0 && volumeRecords === filteredLogs.length ? inVolume - outVolume : '-';
+      const totalVolumeSummary = filteredLogs.length > 0 && volumeRecords === filteredLogs.length ? totalVolume : '-';
 
       // FORMAT A: LAPORAN MUTASI INBOUND & OUTBOUND PRODUK (Fokus Saldo Barang Klien, Qty Masuk vs Qty Keluar)
       const aoa = [
@@ -5521,16 +7345,16 @@
         ['Alamat Hub:', 'Jl. Raya Kedep No. 02, Gunung Putri, Bogor', '', '', 'Disiapkan Oleh:', state.role === 'admin' ? 'Admin Gudang ARTALOG' : 'Operator Gudang ARTALOG'],
         [],
         ['IKHTISAR MUTASI INBOUND VS OUTBOUND PRODUK'],
-        ['Kategori Mutasi', 'Jumlah Dokumen', 'Total Qty Produk (Unit)', 'Total Berat (kg)', 'Keterangan Mutasi'],
-        ['INBOUND (Barang Masuk)', inDocs, inQty, inWeight, 'Penambahan stok produk masuk ke penyimpanan gudang'],
-        ['OUTBOUND (Barang Keluar)', outDocs, outQty, outWeight, 'Pengeluaran stok produk dari gudang menuju distribusi'],
-        ['SELISIH BERSIH (NET MUTASI)', inDocs + outDocs, netQty, netWeight, 'Selisih bersih arus masuk dikurangi arus keluar'],
+        ['Kategori Mutasi', 'Jumlah Dokumen', 'Total Qty Produk (Unit)', 'Total Berat (kg)', 'Total Kubikasi (m³)', 'Keterangan Mutasi'],
+        ['INBOUND (Barang Masuk)', inDocs, inQty, inWeight, inboundVolumeSummary, 'Penambahan stok produk masuk ke penyimpanan gudang'],
+        ['OUTBOUND (Barang Keluar)', outDocs, outQty, outWeight, outboundVolumeSummary, 'Pengeluaran stok produk dari gudang menuju distribusi'],
+        ['SELISIH BERSIH (NET MUTASI)', inDocs + outDocs, netQty, netWeight, netVolumeSummary, 'Selisih bersih arus masuk dikurangi arus keluar'],
         [],
         ['RINCIAN MUTASI BARANG INBOUND & OUTBOUND HARIAN'],
         [
           'No', 'Tanggal', 'No. DO / Surat Jalan', 'Perusahaan Klien', 'Kode SKU',
           'Nama Barang / Pallet', 'Kategori', 'Zona', 'Qty Masuk / Inbound (Unit)',
-          'Qty Keluar / Outbound (Unit)', 'Berat (kg)', 'Ref. No. Polisi', 'Status Sinkron Stok', 'Catatan Mutasi'
+          'Qty Keluar / Outbound (Unit)', 'Berat (kg)', 'Kubikasi (m³)', 'Ref. No. Polisi', 'Status Sinkron Stok', 'Catatan Mutasi'
         ]
       ];
 
@@ -5552,6 +7376,7 @@
           isIn ? q : 0,
           !isIn ? q : 0,
           Number(t.weightKg) || 0,
+          t.volumeM3 == null || t.volumeM3 === '' || !Number.isFinite(Number(t.volumeM3)) ? '-' : Number(t.volumeM3),
           t.plate,
           t.syncedToStock ? 'Tersinkron Stok' : 'Belum Sinkron',
           t.notes || '-'
@@ -5562,7 +7387,7 @@
       aoa.push([
         '', 'TOTAL MUTASI PRODUK', `${filteredLogs.length} Dokumen`, '', '',
         '', '', '', inQty, outQty, inWeight + outWeight,
-        '', '', `Net Mutasi: ${netQty >= 0 ? '+' : ''}${netQty} Unit`
+        totalVolumeSummary, '', '', `Net Mutasi: ${netQty >= 0 ? '+' : ''}${netQty} Unit`
       ]);
 
       aoa.push([]);
@@ -5575,38 +7400,38 @@
 
       const ws = XLSX.utils.aoa_to_sheet(aoa);
       ws['!merges'] = [
-        { s: { r: 0, c: 0 }, e: { r: 0, c: 13 } },
-        { s: { r: 1, c: 0 }, e: { r: 1, c: 13 } },
-        { s: { r: 7, c: 0 }, e: { r: 7, c: 4 } },
-        { s: { r: 13, c: 0 }, e: { r: 13, c: 13 } }
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 14 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: 14 } },
+        { s: { r: 7, c: 0 }, e: { r: 7, c: 5 } },
+        { s: { r: 13, c: 0 }, e: { r: 13, c: 14 } }
       ];
       ws['!cols'] = [
         { wch: 5 }, { wch: 12 }, { wch: 18 }, { wch: 30 }, { wch: 13 },
         { wch: 28 }, { wch: 10 }, { wch: 8 }, { wch: 20 },
-        { wch: 20 }, { wch: 13 }, { wch: 14 }, { wch: 16 }, { wch: 34 }
+        { wch: 20 }, { wch: 13 }, { wch: 16 }, { wch: 14 }, { wch: 16 }, { wch: 34 }
       ];
 
-      styleRange(ws, 0, 0, 0, 13, STYLE_BANNER);
-      styleRange(ws, 1, 1, 0, 13, STYLE_SUBBANNER);
+      styleRange(ws, 0, 0, 0, 14, STYLE_BANNER);
+      styleRange(ws, 1, 1, 0, 14, STYLE_SUBBANNER);
       styleRange(ws, 3, 5, 0, 6, {
         font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: '0F2A4A' } },
         fill: { fgColor: { rgb: 'EFF6FF' } },
         border: BORDER_THIN,
         alignment: { vertical: 'center', wrapText: true }
       });
-      styleRange(ws, 7, 7, 0, 4, STYLE_BANNER);
-      styleRange(ws, 8, 8, 0, 4, STYLE_THEAD);
-      styleRange(ws, 9, 9, 0, 4, { font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: '065F46' } }, fill: { fgColor: { rgb: 'ECFDF5' } }, border: BORDER_THIN, alignment: { vertical: 'center', wrapText: true } });
-      styleRange(ws, 10, 10, 0, 4, { font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: '92400E' } }, fill: { fgColor: { rgb: 'FFFBEB' } }, border: BORDER_THIN, alignment: { vertical: 'center', wrapText: true } });
-      styleRange(ws, 11, 11, 0, 4, { font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: '0F2A4A' } }, fill: { fgColor: { rgb: 'E2E8F0' } }, border: BORDER_THIN, alignment: { vertical: 'center', wrapText: true } });
+      styleRange(ws, 7, 7, 0, 5, STYLE_BANNER);
+      styleRange(ws, 8, 8, 0, 5, STYLE_THEAD);
+      styleRange(ws, 9, 9, 0, 5, { font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: '065F46' } }, fill: { fgColor: { rgb: 'ECFDF5' } }, border: BORDER_THIN, alignment: { vertical: 'center', wrapText: true } });
+      styleRange(ws, 10, 10, 0, 5, { font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: '92400E' } }, fill: { fgColor: { rgb: 'FFFBEB' } }, border: BORDER_THIN, alignment: { vertical: 'center', wrapText: true } });
+      styleRange(ws, 11, 11, 0, 5, { font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: '0F2A4A' } }, fill: { fgColor: { rgb: 'E2E8F0' } }, border: BORDER_THIN, alignment: { vertical: 'center', wrapText: true } });
 
-      styleRange(ws, 13, 13, 0, 13, STYLE_BANNER);
-      styleRange(ws, 14, 14, 0, 13, STYLE_THEAD);
+      styleRange(ws, 13, 13, 0, 14, STYLE_BANNER);
+      styleRange(ws, 14, 14, 0, 14, STYLE_THEAD);
 
       for (let r = dataStartRow; r < totalRowIdx; r++) {
         const isInRow = Number(aoa[r][8]) > 0;
         const rowBg = isInRow ? 'F0FDF4' : 'FFFBEB';
-        styleRange(ws, r, r, 0, 13, {
+        styleRange(ws, r, r, 0, 14, {
           font: { name: 'Calibri', sz: 10, color: { rgb: '1E293B' } },
           fill: { fgColor: { rgb: rowBg } },
           border: BORDER_THIN,
@@ -5614,7 +7439,7 @@
         });
       }
 
-      styleRange(ws, totalRowIdx, totalRowIdx, 0, 13, STYLE_TOTAL);
+      styleRange(ws, totalRowIdx, totalRowIdx, 0, 14, STYLE_TOTAL);
       styleRange(ws, signHeaderRow, signHeaderRow, 0, 6, { font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: '0F2A4A' } }, alignment: { vertical: 'center', wrapText: true } });
       styleRange(ws, signFooterRow, signFooterRow, 0, 6, { font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: '334155' } }, alignment: { vertical: 'center', wrapText: true } });
 
@@ -5623,8 +7448,8 @@
 
     // FORMAT B: LAPORAN KEDATANGAN MOBIL & AKTIVITAS BONGKAR MUAT (Fokus Gate, Armada, Supir, Vendor, Dock, Jam & Durasi)
     function buildFleetGateLogSheet(filteredLogs) {
-      const dateFilter = document.getElementById('gate-date-filter')?.value || '';
-      const periodDisplay = dateFilter ? `Tanggal ${dateFilter}` : 'Semua Tanggal Tercatat';
+      const dateRange = getDateRangeFilter('gate-date-from', 'gate-date-to');
+      const periodDisplay = getDateRangeLabel(dateRange, 'Semua Tanggal Tercatat');
       const printedAt = `${TODAY_STR} ${getCurrentTimeHHMM()} WIB`;
 
       const bongkarCount = filteredLogs.filter(x => (x.flowType || (x.type === 'Bongkar' ? 'Inbound' : 'Outbound')) === 'Inbound').length;
@@ -5884,8 +7709,11 @@
         return;
       }
       lucide.createIcons();
+      bindMapFullscreenControls();
       bindCanvasInteractions();
       setGateDatePreset('today');
+      const stockRefDateWrap = document.getElementById('stock-ref-date-wrap');
+      if (stockRefDateWrap) stockRefDateWrap.classList.add('hidden');
       document.getElementById('stock-ref-date').value = TODAY_STR;
       updateLiveClock();
       refreshAllUI();
@@ -5911,10 +7739,11 @@
     const WMS_COLLECTION = "artifacts/artalog-ops-v1/public/data/artalog_wms";
     const DATA_KEYS = [
       "warehouse", "kpiConfig", "zones", "masterCompanies", "masterVendors",
-      "masterCatalog", "unlocatedStocks", "placements", "gateLogs", "opnameRecords", "inventoryHistory"
+      "masterCatalog", "unlocatedStocks", "placements", "gateLogs", "opnameRecords", "inventoryHistory",
+      "autoFitUndo"
     ];
     const CONFIG_KEYS = ["warehouse", "kpiConfig", "zones"];
-    const ARRAY_KEYS = DATA_KEYS.filter(key => !CONFIG_KEYS.includes(key));
+    const ARRAY_KEYS = DATA_KEYS.filter(key => !CONFIG_KEYS.includes(key) && key !== "autoFitUndo");
     let db;
     let user;
     let lastSavedState;
@@ -6021,6 +7850,20 @@
           });
         });
 
+        if (JSON.stringify(snapshot.autoFitUndo) !== JSON.stringify(lastSavedState.autoFitUndo)) {
+          writes.push(batch => {
+            const reference = doc(db, WMS_COLLECTION, "state__autoFitUndo");
+            if (snapshot.autoFitUndo) {
+              batch.set(reference, {
+                kind: "autoFitUndo",
+                value: snapshot.autoFitUndo,
+                updatedAt: serverTimestamp(),
+                updatedBy: user.uid
+              });
+            } else batch.delete(reference);
+          });
+        }
+
         for (let offset = 0; offset < writes.length; offset += 450) {
           const batch = writeBatch(db);
           writes.slice(offset, offset + 450).forEach(write => write(batch));
@@ -6108,6 +7951,8 @@
             const data = section.data();
             if (CONFIG_KEYS.includes(data.kind) && Object.prototype.hasOwnProperty.call(data, "value")) {
               remoteState[data.kind] = data.value;
+            } else if (data.kind === "autoFitUndo" && Object.prototype.hasOwnProperty.call(data, "value")) {
+              remoteState.autoFitUndo = data.value;
             } else if (ARRAY_KEYS.includes(data.kind) && Object.prototype.hasOwnProperty.call(data, "value")) {
               orderedItems[data.kind].push({
                 order: Number.isInteger(data.order) ? data.order : Number.MAX_SAFE_INTEGER,
