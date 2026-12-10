@@ -597,6 +597,10 @@
               <option value="Overstack">Overstack (Melebihi Batas)</option>
               <option value="Siap Muat">Siap Muat / Dispatch</option>
               <option value="Karantina / Hold">Karantina / Hold</option>
+              <option value="Belum masuk lokasi">Belum masuk lokasi</option>
+              <option value="Sebagian masuk lokasi">Sebagian masuk lokasi</option>
+              <option value="Semua masuk lokasi">Semua masuk lokasi</option>
+              <option value="Saldo 0">Saldo 0</option>
             </select>
           </div>
 
@@ -626,33 +630,6 @@
             <span>Total Volume: <strong id="stock-sum-vol" class="text-emerald-300">0.00 m³</strong></span>
             <span>Total Berat: <strong id="stock-sum-weight" class="text-white">0 kg</strong></span>
           </div>
-        </div>
-      </div>
-
-      <!-- Tabel Lengkap Daftar Produk & Stok Gudang -->
-      <div class="bg-white rounded-2xl border border-amber-200 shadow-xs overflow-hidden">
-        <div class="px-4 py-3 bg-amber-50 border-b border-amber-100 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="font-extrabold text-sm text-amber-950">Saldo Stok Belum / Sebagian Ditempatkan</h3>
-            <p class="text-[11px] text-amber-900/80">Saldo per SKU tanpa koordinat peta. Gunakan “Input lokasi” untuk memasukkan qty ke lokasi fisik secara manual.</p>
-          </div>
-          <div id="unlocated-stock-summary" class="font-mono text-xs font-bold text-amber-950"></div>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold">
-                <th class="py-3 px-4">SKU / Produk</th>
-                <th class="py-3 px-4">Perusahaan</th>
-                <th class="py-3 px-4 text-right">Saldo Awal</th>
-                <th class="py-3 px-4 text-right">Belum di Lokasi</th>
-                <th class="py-3 px-4 text-right">Volume Belum di Lokasi</th>
-                <th class="py-3 px-4">Status Lokasi</th>
-                <th class="py-3 px-4 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody id="unlocated-stock-tbody" class="divide-y divide-slate-100"></tbody>
-          </table>
         </div>
       </div>
 
@@ -2124,7 +2101,6 @@
       renderInspector();
       renderPlacementSidebar();
       renderStockListTable();
-      renderUnlocatedStockTable();
       renderGateLogs();
       renderStockOpnameTab();
       renderInventoryHistory();
@@ -2575,6 +2551,7 @@
       const allClients = Array.from(new Set([
         ...state.masterCompanies.map(c => c.name),
         ...state.placements.map(p => p.clientName),
+        ...(state.unlocatedStocks || []).map(item => item.clientName),
         ...state.opnameRecords.map(r => r.clientName),
         ...state.inventoryHistory.map(h => h.clientName)
       ].filter(Boolean))).sort();
@@ -2598,11 +2575,12 @@
       }
 
       zoneSel.innerHTML = `<option value="all">Semua Zona (${state.zones.length})</option>` +
+        `<option value="unlocated">Belum Berlokasi</option>` +
         state.zones.map(z => `<option value="${z.id}">${z.id} — ${z.name.split('—')[1]?.trim() || z.name}</option>`).join('');
-      if (state.zones.some(z => z.id === prevZone)) zoneSel.value = prevZone;
+      if (prevZone === 'unlocated' || state.zones.some(z => z.id === prevZone)) zoneSel.value = prevZone;
     }
 
-    function getFilteredStockItems() {
+    function getStockListFilters() {
       const range = getCurrentStockDateRange();
       const badge = document.getElementById('stock-period-badge');
       const periodName = {
@@ -2622,24 +2600,86 @@
       const statusVal = document.getElementById('stock-filter-status')?.value || 'all';
       const q = (document.getElementById('stock-search')?.value || '').trim().toLowerCase();
 
+      return { range, clientVal, catVal, zoneVal, statusVal, q };
+    }
+
+    function getStockBalanceMaster(balance) {
+      return state.masterCatalog.find(master =>
+        master.sku === balance.sku && (!master.defaultClient || master.defaultClient === balance.clientName)
+      ) || null;
+    }
+
+    function getStockBalanceUnitVolumeM3(balance, master = getStockBalanceMaster(balance)) {
+      const unitVolume = Number(balance.unitVolumeM3) || Number(master && master.unitVolumeM3);
+      if (Number.isFinite(unitVolume) && unitVolume > 0) return unitVolume;
+
+      const totalVolume = Number(balance.totalVolumeM3);
+      const totalQty = Number(balance.qtyTotal);
+      if (Number.isFinite(totalVolume) && totalVolume > 0 && Number.isFinite(totalQty) && totalQty > 0) {
+        return totalVolume / totalQty;
+      }
+
+      const dimensions = [Number(master && master.lengthM), Number(master && master.widthM), Number(master && master.heightM)];
+      return dimensions.every(value => Number.isFinite(value) && value > 0)
+        ? dimensions.reduce((product, value) => product * value, 1)
+        : 0;
+    }
+
+    function getStockBalanceUnitWeightKg(balance, master = getStockBalanceMaster(balance)) {
+      const weight = Number(balance.unitWeightKg) || Number(master && master.weightKg);
+      return Number.isFinite(weight) && weight > 0 ? weight : 0;
+    }
+
+    function getStockBalanceLocationStatus(balance) {
+      const totalQty = Math.max(0, Number(balance.qtyTotal) || 0);
+      const remainingQty = Math.max(0, Number(balance.qtyRemaining) || 0);
+      if (totalQty === 0) return 'Saldo 0';
+      if (remainingQty === 0) return 'Semua masuk lokasi';
+      return remainingQty < totalQty ? 'Sebagian masuk lokasi' : 'Belum masuk lokasi';
+    }
+
+    function getFilteredStockItems(filters = getStockListFilters()) {
       return state.placements.filter(p => {
         const entry = p.entryDate || TODAY_STR;
-        if (!isDateInRange(entry, range)) return false;
-        if (clientVal !== 'all' && p.clientName !== clientVal) return false;
-        if (catVal !== 'all' && p.mainType !== catVal) return false;
+        if (!isDateInRange(entry, filters.range)) return false;
+        if (filters.clientVal !== 'all' && p.clientName !== filters.clientVal) return false;
+        if (filters.catVal !== 'all' && p.mainType !== filters.catVal) return false;
 
         const z = findZoneAt(p.x + 0.1, p.y + 0.1);
         const zId = z ? z.id : 'LUAR';
-        if (zoneVal !== 'all' && zId !== zoneVal) return false;
+        if (filters.zoneVal !== 'all' && zId !== filters.zoneVal) return false;
 
         const maxH = z ? z.maxHeightM : state.warehouse.heightM;
         const isOver = getStackGroupHeight(getPlacementStackGroupId(p)) > maxH;
         const effectiveStatus = isOver ? 'Overstack' : (p.status || 'Normal / Baik');
-        if (statusVal !== 'all' && effectiveStatus !== statusVal) return false;
+        if (filters.statusVal !== 'all' && effectiveStatus !== filters.statusVal) return false;
 
-        if (q) {
+        if (filters.q) {
           const hay = `${p.id} ${p.sku} ${p.name} ${p.subType} ${p.clientName} ${p.picName} ${p.doNumber} ${zId} x:${p.x} y:${p.y}`.toLowerCase();
-          if (!hay.includes(q)) return false;
+          if (!hay.includes(filters.q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function getFilteredUnlocatedStocks(filters = getStockListFilters()) {
+      return (state.unlocatedStocks || []).filter(item => {
+        const remainingQty = Math.max(0, Number(item.qtyRemaining) || 0);
+        if (remainingQty <= 0) return false;
+        if (!isDateInRange(item.snapshotDate || TODAY_STR, filters.range)) return false;
+        if (filters.clientVal !== 'all' && item.clientName !== filters.clientVal) return false;
+
+        const master = getStockBalanceMaster(item);
+        const mainType = item.mainType || (master && master.mainType) || 'Produk';
+        if (filters.catVal !== 'all' && mainType !== filters.catVal) return false;
+
+        if (filters.zoneVal !== 'all' &&
+            filters.zoneVal !== 'unlocated') return false;
+
+        if (filters.statusVal !== 'all' && getStockBalanceLocationStatus(item) !== filters.statusVal) return false;
+        if (filters.q) {
+          const hay = `${item.id} ${item.sku} ${item.name} ${item.clientName} ${item.doNumber} ${mainType} ${item.snapshotDate}`.toLowerCase();
+          if (!hay.includes(filters.q)) return false;
         }
         return true;
       });
@@ -2672,9 +2712,13 @@
       const tfoot = document.getElementById('stocklist-tfoot');
       if (!tbody) return;
 
-      renderUnlocatedStockTable();
-      const filtered = getFilteredStockItems();
-      document.getElementById('stock-filter-count').textContent = `Menampilkan ${filtered.length} dari ${state.placements.length} stok`;
+      const filters = getStockListFilters();
+      const filtered = getFilteredStockItems(filters);
+      const filteredUnlocated = getFilteredUnlocatedStocks(filters);
+      const allBalanceRows = (state.unlocatedStocks || []).filter(item => Number(item.qtyRemaining) > 0).length;
+      const allStockRows = state.placements.length + allBalanceRows;
+      document.getElementById('stock-filter-count').textContent =
+        `Menampilkan ${filtered.length + filteredUnlocated.length} dari ${allStockRows} stok (${filtered.length} di lokasi, ${filteredUnlocated.length} belum berlokasi)`;
 
       let sumStacks = 0, sumArea = 0, sumVol = 0, sumWeight = 0;
       const countedStackGroups = new Set();
@@ -2689,19 +2733,25 @@
         sumVol += getPlacementVolumeM3(p);
         sumWeight += getPlacementWeightKg(p);
       });
+      filteredUnlocated.forEach(item => {
+        const remainingQty = Math.max(0, Number(item.qtyRemaining) || 0);
+        const master = getStockBalanceMaster(item);
+        sumVol += remainingQty * getStockBalanceUnitVolumeM3(item, master);
+        sumWeight += remainingQty * getStockBalanceUnitWeightKg(item, master);
+      });
 
       document.getElementById('stock-sum-stacks').textContent = `${sumStacks} Layer`;
       document.getElementById('stock-sum-area').textContent = `${sumArea.toFixed(1)} m²`;
       document.getElementById('stock-sum-vol').textContent = `${sumVol.toFixed(2)} m³`;
       document.getElementById('stock-sum-weight').textContent = `${sumWeight.toLocaleString('id-ID')} kg`;
 
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="11" class="py-10 text-center text-slate-400">Tidak ada stok produk atau pallet yang sesuai dengan kombinasi filter saat ini.</td></tr>`;
+      if (filtered.length === 0 && filteredUnlocated.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="11" class="py-10 text-center text-slate-400">Tidak ada stok yang sesuai dengan kombinasi filter saat ini.</td></tr>`;
         tfoot.innerHTML = '';
         return;
       }
 
-      tbody.innerHTML = filtered.map(p => {
+      const placementRows = filtered.map(p => {
         const z = findZoneAt(p.x + 0.1, p.y + 0.1);
         const maxH = z ? z.maxHeightM : state.warehouse.heightM;
         const hTot = getStackGroupHeight(getPlacementStackGroupId(p));
@@ -2775,78 +2825,83 @@
             </td>
           </tr>
         `;
-      }).join('');
+      });
+
+      const unlocatedRows = filteredUnlocated.map(item => {
+        const master = getStockBalanceMaster(item);
+        const quantity = Math.max(0, Number(item.qtyRemaining) || 0);
+        const mainType = item.mainType || (master && master.mainType) || 'Produk';
+        const subType = item.subType || (master && master.subType) || '—';
+        const unitVolume = getStockBalanceUnitVolumeM3(item, master);
+        const unitWeight = getStockBalanceUnitWeightKg(item, master);
+        const volume = unitVolume * quantity;
+        const weight = unitWeight * quantity;
+        const dimensions = [master && master.lengthM, master && master.widthM, master && master.heightM]
+          .map(Number);
+        const hasDimensions = dimensions.every(value => Number.isFinite(value) && value > 0);
+        const statusLabel = getStockBalanceLocationStatus(item);
+        const statusClass = statusLabel === 'Sebagian masuk lokasi'
+          ? 'bg-blue-100 text-blue-800'
+          : 'bg-amber-100 text-amber-900';
+
+        return `
+          <tr class="hover:bg-amber-50/50 transition">
+            <td class="py-3 px-3 font-mono">
+              <span class="font-bold text-slate-900 block">${item.snapshotDate || TODAY_STR}</span>
+              <span class="text-[11px] text-slate-500">${item.doNumber || 'Saldo belum berlokasi'}</span>
+            </td>
+            <td class="py-3 px-3">
+              <span class="font-bold text-slate-900 block">${item.clientName || '-'}</span>
+              <span class="text-[11px] text-slate-500">PIC: ${(master && master.defaultPic) || item.picName || '-'}</span>
+            </td>
+            <td class="py-3 px-3">
+              <span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase ${mainType === 'Pallet' ? 'bg-amber-100 text-amber-900' : 'bg-blue-100 text-[#0F2A4A]'}">${mainType}</span>
+              <span class="block text-[11px] text-slate-600 mt-0.5">${subType}</span>
+            </td>
+            <td class="py-3 px-3">
+              <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-xs shrink-0" style="background:${(master && master.color) || '#F59E0B'}"></span>
+                <div>
+                  <span class="font-bold text-slate-900 block">${item.name || (master && master.name) || '-'}</span>
+                  <span class="font-mono text-[10px] text-slate-500">${item.sku || '-'}</span>
+                </div>
+              </div>
+            </td>
+            <td class="py-3 px-3 font-mono">
+              <span class="font-bold text-amber-800 block">Belum Berlokasi</span>
+              <span class="text-[11px] text-slate-500">Belum ditempatkan di peta</span>
+            </td>
+            <td class="py-3 px-3 font-mono text-slate-700">${hasDimensions ? `${dimensions.join(' × ')} m` : '—'}</td>
+            <td class="py-3 px-3 font-mono">
+              <span class="font-bold text-slate-500 block">Belum ditempatkan</span>
+              <span class="text-[10px] text-slate-600 block mt-0.5">Saldo: ${quantity.toLocaleString('id-ID')} unit</span>
+            </td>
+            <td class="py-3 px-3 font-mono">
+              <span class="font-bold text-slate-900 block">${unitVolume > 0 ? `${volume.toFixed(2)} m³` : '—'}</span>
+              <span class="text-[11px] text-slate-600">${unitWeight > 0 ? `${weight.toLocaleString('id-ID')} kg` : '—'}</span>
+            </td>
+            <td class="py-3 px-3 font-mono text-center">—</td>
+            <td class="py-3 px-3">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${statusClass}">${statusLabel}</span>
+            </td>
+            <td class="py-3 px-3 text-right whitespace-nowrap">
+              <button onclick="beginStockLocation('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-[#1D4ED8] hover:bg-blue-800 text-white font-bold text-[11px]">
+                Input lokasi
+              </button>
+            </td>
+          </tr>
+        `;
+      });
+      tbody.innerHTML = [...placementRows, ...unlocatedRows].join('');
 
       tfoot.innerHTML = `
         <tr>
-          <td colspan="7" class="py-3 px-3 text-right text-sky-300">TOTAL STOK TERFILTER (${filtered.length} ITEM):</td>
+          <td colspan="7" class="py-3 px-3 text-right text-sky-300">TOTAL STOK TERFILTER (${filtered.length + filteredUnlocated.length} ITEM):</td>
           <td class="py-3 px-3">${sumStacks} Layer</td>
           <td class="py-3 px-3">${sumVol.toFixed(2)} m³ • ${sumWeight.toLocaleString('id-ID')} kg</td>
           <td colspan="2" class="py-3 px-3 text-right text-emerald-300">Tapak: ${sumArea.toFixed(1)} m²</td>
         </tr>
       `;
-    }
-
-    function renderUnlocatedStockTable() {
-      const tbody = document.getElementById('unlocated-stock-tbody');
-      const summary = document.getElementById('unlocated-stock-summary');
-      if (!tbody || !summary) return;
-
-      const range = getCurrentStockDateRange();
-      const stocks = (state.unlocatedStocks || []).filter(item =>
-        isDateInRange(item.snapshotDate || TODAY_STR, range)
-      );
-      const totalQty = stocks.reduce((sum, item) => sum + Math.max(0, Number(item.qtyTotal) || 0), 0);
-      const unlocatedQty = stocks.reduce((sum, item) => sum + Math.max(0, Number(item.qtyRemaining) || 0), 0);
-      const locatedQty = Math.max(0, totalQty - unlocatedQty);
-      const unlocatedVolume = stocks.reduce((sum, item) => sum + (Math.max(0, Number(item.qtyRemaining) || 0) * (Number(item.unitVolumeM3) || 0)), 0);
-      const waiting = stocks.filter(item => Number(item.qtyRemaining) > 0 && Number(item.qtyRemaining) === Number(item.qtyTotal)).length;
-      const partial = stocks.filter(item => Number(item.qtyRemaining) > 0 && Number(item.qtyRemaining) < Number(item.qtyTotal)).length;
-      const complete = stocks.filter(item => Number(item.qtyTotal) > 0 && Number(item.qtyRemaining) <= 0).length;
-      summary.textContent = `${stocks.length} SKU • ${waiting} belum • ${partial} sebagian • ${complete} lengkap • ${locatedQty.toLocaleString('id-ID')} unit di lokasi • ${unlocatedQty.toLocaleString('id-ID')} unit / ${unlocatedVolume.toFixed(4)} m³ belum di lokasi`;
-
-      if (!stocks.length) {
-        tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-slate-400">Belum ada saldo SKU yang menunggu penempatan lokasi.</td></tr>';
-        return;
-      }
-
-      tbody.innerHTML = stocks.map(item => {
-        const qtyTotal = Math.max(0, Number(item.qtyTotal) || 0);
-        const qtyRemaining = Math.max(0, Number(item.qtyRemaining) || 0);
-        const qtyLocated = Math.max(0, qtyTotal - qtyRemaining);
-        const status = qtyTotal === 0
-          ? 'Saldo 0'
-          : qtyRemaining <= 0
-            ? 'Semua masuk lokasi'
-            : qtyLocated > 0
-              ? 'Sebagian masuk lokasi'
-              : 'Belum masuk lokasi';
-        const badgeClass = qtyRemaining <= 0 && qtyTotal > 0
-          ? 'bg-emerald-100 text-emerald-800'
-          : qtyLocated > 0
-            ? 'bg-blue-100 text-blue-800'
-            : 'bg-amber-100 text-amber-900';
-        const masterExists = state.masterCatalog.some(master =>
-          master.sku === item.sku && master.defaultClient === item.clientName
-        );
-        return `
-          <tr class="hover:bg-slate-50">
-            <td class="py-3 px-4">
-              <span class="font-mono font-extrabold text-slate-900">${item.sku}</span>
-              <span class="block text-[11px] text-slate-600">${item.name || 'Nama belum diisi'}</span>
-              <span class="text-[10px] ${masterExists ? 'text-emerald-700' : 'text-red-700'}">${masterExists ? 'Master produk tersedia' : 'Master produk belum dibuat'}</span>
-            </td>
-            <td class="py-3 px-4">${item.clientName || '-'}</td>
-            <td class="py-3 px-4 text-right font-mono font-bold">${qtyTotal.toLocaleString('id-ID')}</td>
-            <td class="py-3 px-4 text-right font-mono font-bold">${qtyRemaining.toLocaleString('id-ID')}</td>
-            <td class="py-3 px-4 text-right font-mono">${((Number(item.unitVolumeM3) || 0) * qtyRemaining).toFixed(4)} m³</td>
-            <td class="py-3 px-4"><span class="rounded-full px-2.5 py-1 text-[10px] font-bold ${badgeClass}">${status}</span></td>
-            <td class="py-3 px-4 text-right">
-              ${qtyRemaining > 0 ? `<button onclick="beginStockLocation('${item.id}')" class="rounded-lg bg-[#1D4ED8] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-blue-800">Input lokasi</button>` : '<span class="text-[11px] text-slate-400">Tidak ada sisa</span>'}
-            </td>
-          </tr>
-        `;
-      }).join('');
     }
 
     // =====================================================================
@@ -4129,7 +4184,10 @@
 
       cmpBody.innerHTML = companies.map(c => {
         const skuCount = state.masterCatalog.filter(m => m.defaultClient === c.name).length;
-        const slotCount = state.placements.filter(p => p.clientName === c.name).length;
+        const stockRowCount = state.placements.filter(p => p.clientName === c.name).length +
+          (state.unlocatedStocks || []).filter(item =>
+            item.clientName === c.name && Number(item.qtyRemaining) > 0
+          ).length;
         const gateCount = state.gateLogs.filter(g => g.clientName === c.name).length;
 
         return `
@@ -4149,7 +4207,7 @@
             </td>
             <td class="py-3 px-4 font-mono text-[11px]">
               <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold">${skuCount} Master</span>
-              <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold">${slotCount} Stok</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold">${stockRowCount} Baris Stok</span>
               <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 font-bold">${gateCount} In/Out</span>
             </td>
             <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
@@ -6719,6 +6777,17 @@
     // =====================================================================
     function syncOpnameSystemQty() {
       state.opnameRecords.forEach(rec => {
+        const balance = rec.balanceId && state.unlocatedStocks.find(item => item.id === rec.balanceId);
+        if (balance) {
+          rec.systemQty = Math.max(0, Number(balance.qtyRemaining) || 0);
+          if (rec.applied) rec.physicalQty = rec.systemQty;
+          rec.sku = balance.sku;
+          rec.name = balance.name;
+          rec.clientName = balance.clientName;
+          rec.zoneId = 'Belum Berlokasi';
+          return;
+        }
+
         const p = state.placements.find(item => item.id === rec.placementId);
         if (p) {
           const curQty = getPlacementQty(p);
@@ -6734,11 +6803,15 @@
     }
 
     function getFilteredOpnameRecords() {
+      syncOpnameSystemQty();
       const dateRange = getDateRangeFilter('opname-date-from', 'opname-date-to');
       updateDateRangeError('opname-date-range-error', dateRange);
       const clientVal = document.getElementById('opname-client-filter')?.value || 'all';
       return state.opnameRecords.filter(r => {
-        if (!state.placements.some(p => p.id === r.placementId)) return false;
+        const recordExists = r.balanceId
+          ? state.unlocatedStocks.some(item => item.id === r.balanceId)
+          : state.placements.some(p => p.id === r.placementId);
+        if (!recordExists) return false;
         if (!isDateInRange(r.date || TODAY_STR, dateRange)) return false;
         if (clientVal !== 'all' && r.clientName !== clientVal) return false;
         return true;
@@ -6785,25 +6858,30 @@
       document.getElementById('opname-kpi-util').textContent = `${overallUtil.toFixed(1)}%`;
 
       if (records.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" class="py-10 text-center text-slate-400">Tidak ada data Stock Opname & Adjustment untuk filter tanggal/perusahaan ini.</td></tr>`;
+        const emptyMessage = state.opnameRecords.length === 0
+          ? 'Lembar belum dibuat. Klik "Buat Lembar Opname" untuk memuat saldo stok yang tersedia.'
+          : 'Tidak ada data Stock Opname & Adjustment untuk filter tanggal/perusahaan ini.';
+        tbody.innerHTML = `<tr><td colspan="9" class="py-10 text-center text-slate-400">${emptyMessage}</td></tr>`;
         return;
       }
 
       tbody.innerHTML = records.map((r) => {
         const p = state.placements.find(item => item.id === r.placementId);
         const variance = (Number(r.physicalQty) || 0) - (Number(r.systemQty) || 0);
-        const utilPct = p ? computeItemUtilizationPct(p) : 0;
+        const utilPct = p ? computeItemUtilizationPct(p) : null;
+        const locationLabel = r.balanceId ? 'Saldo belum berlokasi' : r.placementId;
+        const zoneLabel = r.balanceId ? 'Belum Berlokasi' : (r.zoneId || '—');
 
         return `
           <tr class="hover:bg-slate-50 transition">
             <td class="py-3 px-3 font-mono font-bold text-slate-700">${r.date || TODAY_STR}</td>
             <td class="py-3 px-3">
-              <span class="font-bold text-slate-900 block">${r.name}</span>
-              <span class="font-mono text-[10px] text-slate-500">${r.sku} • ${r.placementId}</span>
+              <span class="font-bold text-slate-900 block">${r.name || '—'}</span>
+              <span class="font-mono text-[10px] text-slate-500">${r.sku || '—'} • ${locationLabel}</span>
             </td>
             <td class="py-3 px-3">
-              <span class="font-bold text-slate-800 block">${r.clientName}</span>
-              <span class="font-mono text-[11px] text-slate-500">Zona ${r.zoneId}</span>
+              <span class="font-bold text-slate-800 block">${r.clientName || '—'}</span>
+              <span class="font-mono text-[11px] text-slate-500">${r.balanceId ? zoneLabel : `Zona ${zoneLabel}`}</span>
             </td>
             <td class="py-3 px-3 text-right font-mono font-bold text-slate-700">${Number(r.systemQty).toLocaleString('id-ID')}</td>
             <td class="py-3 px-3 text-right">
@@ -6812,7 +6890,7 @@
             <td class="py-3 px-3 text-right font-mono font-extrabold ${variance === 0 ? 'text-slate-500' : (variance > 0 ? 'text-emerald-700' : 'text-red-600')}">
               ${variance > 0 ? '+' + variance : variance}
             </td>
-            <td class="py-3 px-3 text-right font-mono font-bold text-slate-800">${utilPct.toFixed(1)}%</td>
+            <td class="py-3 px-3 text-right font-mono font-bold text-slate-800">${utilPct === null ? '—' : `${utilPct.toFixed(1)}%`}</td>
             <td class="py-3 px-3">
               <input type="text" value="${r.reason || ''}" onchange="onOpnameReasonChange('${r.id}', this.value)" class="w-full min-w-[170px] px-2 py-1 rounded-lg border border-slate-200 text-xs bg-white" />
             </td>
@@ -6851,8 +6929,9 @@
       const rec = state.opnameRecords.find(r => r.id === opnameId);
       if (!rec) return false;
       const p = state.placements.find(item => item.id === rec.placementId);
-      if (!p) {
-        showToast('Lokasi stok untuk opname ini sudah tidak ada di peta.', 'error');
+      const balance = rec.balanceId && state.unlocatedStocks.find(item => item.id === rec.balanceId);
+      if (!p && !balance) {
+        showToast('Saldo atau lokasi stok untuk opname ini sudah tidak tersedia.', 'error');
         return false;
       }
       const physicalQty = Number(rec.physicalQty);
@@ -6862,16 +6941,20 @@
       }
       const variance = physicalQty - (Number(rec.systemQty) || 0);
 
-      const sourceBalance = state.unlocatedStocks.find(item => item.id === p.sourceBalanceId);
-      if (sourceBalance) adjustBalanceStock(sourceBalance, physicalQty - getPlacementQty(p));
-      if (physicalQty > 0) {
-        const unitsPerStack = p.mainType === 'Pallet' ? 1 : 25;
-        p.qty = physicalQty;
-        p.stacks = Math.max(1, Math.min(25, Math.ceil(p.qty / unitsPerStack)));
-        p.stackNote = `Opname/Adj (${variance >= 0 ? '+' : ''}${variance}): ${rec.reason || 'Penyesuaian stok'}`;
+      if (balance) {
+        adjustBalanceStock(balance, variance, variance);
       } else {
-        state.placements = state.placements.filter(item => item.id !== p.id);
-        if (selectedPlacementId === p.id) selectedPlacementId = state.placements[0]?.id || null;
+        const sourceBalance = state.unlocatedStocks.find(item => item.id === p.sourceBalanceId);
+        if (sourceBalance) adjustBalanceStock(sourceBalance, physicalQty - getPlacementQty(p));
+        if (physicalQty > 0) {
+          const unitsPerStack = p.mainType === 'Pallet' ? 1 : 25;
+          p.qty = physicalQty;
+          p.stacks = Math.max(1, Math.min(25, Math.ceil(p.qty / unitsPerStack)));
+          p.stackNote = `Opname/Adj (${variance >= 0 ? '+' : ''}${variance}): ${rec.reason || 'Penyesuaian stok'}`;
+        } else {
+          state.placements = state.placements.filter(item => item.id !== p.id);
+          if (selectedPlacementId === p.id) selectedPlacementId = state.placements[0]?.id || null;
+        }
       }
 
       rec.systemQty = physicalQty;
@@ -6883,7 +6966,7 @@
         sku: rec.sku,
         itemName: rec.name,
         clientName: rec.clientName,
-        zoneId: rec.zoneId,
+        zoneId: balance ? 'Belum Berlokasi' : rec.zoneId,
         deltaQty: variance,
         balanceQty: getInventoryQtyBySku(rec.sku, rec.clientName),
         refNote: `${rec.id} • ${rec.reason || 'Stock Opname & Adjustment'}`
@@ -6896,15 +6979,16 @@
     }
 
     function createStockOpname() {
-      if (!state.placements.length) {
-        showToast('Belum ada stok di gudang untuk dibuatkan lembar opname.', 'error');
+      const unlocatedStocks = state.unlocatedStocks.filter(item => Number(item.qtyRemaining) > 0);
+      if (!state.placements.length && !unlocatedStocks.length) {
+        showToast('Belum ada saldo stok yang bisa dibuatkan lembar opname.', 'error');
         return;
       }
 
-      const existingPlacementIds = new Set(
-        state.opnameRecords.filter(record => record.date === TODAY_STR).map(record => record.placementId)
-      );
-      const records = state.placements
+      const todayRecords = state.opnameRecords.filter(record => record.date === TODAY_STR);
+      const existingPlacementIds = new Set(todayRecords.map(record => record.placementId).filter(Boolean));
+      const existingBalanceIds = new Set(todayRecords.map(record => record.balanceId).filter(Boolean));
+      const placementRecords = state.placements
         .filter(item => !existingPlacementIds.has(item.id))
         .map(item => {
           const systemQty = getPlacementQty(item);
@@ -6923,9 +7007,28 @@
             applied: false
           };
         });
+      const balanceRecords = unlocatedStocks
+        .filter(item => !existingBalanceIds.has(item.id))
+        .map(item => {
+          const systemQty = Math.max(0, Number(item.qtyRemaining) || 0);
+          return {
+            id: makeEntityId('OPN'),
+            date: TODAY_STR,
+            balanceId: item.id,
+            sku: item.sku,
+            name: item.name,
+            clientName: item.clientName || '',
+            zoneId: 'Belum Berlokasi',
+            systemQty,
+            physicalQty: systemQty,
+            reason: '',
+            applied: false
+          };
+        });
+      const records = [...placementRecords, ...balanceRecords];
 
       if (!records.length) {
-        showToast('Semua stok sudah masuk lembar opname hari ini.', 'info');
+        showToast('Semua saldo stok sudah masuk lembar opname hari ini.', 'info');
         return;
       }
 
@@ -7038,7 +7141,7 @@
       ];
       filteredRecords.forEach(r => {
         const p = state.placements.find(item => item.id === r.placementId);
-        const utilPct = p ? computeItemUtilizationPct(p) : 0;
+        const utilPct = p ? computeItemUtilizationPct(p) : '-';
         const diff = (Number(r.physicalQty) || 0) - (Number(r.systemQty) || 0);
         aoa.push([r.id, r.date || TODAY_STR, r.sku, r.name, r.clientName, r.zoneId, r.systemQty, r.physicalQty, diff, utilPct, r.reason || '-', r.applied ? 'Applied' : 'Pending']);
       });
@@ -7214,7 +7317,7 @@
       alignment: { vertical: 'center', horizontal: 'right', wrapText: true }
     };
 
-    function buildStyledStockSheet(items, filterSummaryText) {
+    function buildStyledStockSheet(items, filterSummaryText, unlocatedItems = []) {
       const aoa = [
         ['PT ARTHA TAMA LOGISTIK (ARTALOG) — DAFTAR PRODUK & STOK GUDANG'],
         [`Filter Aktif: ${filterSummaryText} | Dicetak: ${TODAY_STR} ${getCurrentTimeHHMM()} WIB`],
@@ -7222,74 +7325,108 @@
         [
           'No', 'Tgl Masuk', 'No. DO / GRN', 'Perusahaan Klien', 'PIC & Kontak',
           'Kategori', 'Sub-Jenis', 'Kode SKU', 'Nama Barang / Pallet',
-          'Zona', 'Pos X (m)', 'Pos Y (m)', 'P (m)', 'L (m)', 'T Unit (m)',
+          'Qty Stok (Unit)', 'Zona', 'Pos X (m)', 'Pos Y (m)', 'P (m)', 'L (m)', 'T Unit (m)',
           'Tumpukan (Layer)', 'Tinggi Total (m)', 'Volume (m³)', 'Total Berat (kg)', 'Status Kondisi'
         ]
       ];
 
-      let totStacks = 0, totVol = 0, totWeight = 0;
-      items.forEach((p, idx) => {
+      let totalQty = 0, totStacks = 0, totVol = 0, totWeight = 0;
+      let rowNumber = 0;
+      items.forEach(p => {
         const z = findZoneAt(p.x + 0.1, p.y + 0.1);
         const hTot = Number(getStackGroupHeight(getPlacementStackGroupId(p)).toFixed(2));
         const volTot = Number(getPlacementVolumeM3(p).toFixed(4));
         const wTot = Number(getPlacementWeightKg(p).toFixed(0));
+        const quantity = getPlacementQty(p);
+        rowNumber++;
+        totalQty += quantity;
         totStacks += p.stacks;
         totVol += volTot;
         totWeight += wTot;
 
         aoa.push([
-          idx + 1, p.entryDate || TODAY_STR, p.doNumber || '-', p.clientName || '-', p.picName || '-',
-          p.mainType, p.subType, p.sku, p.name,
+          rowNumber, p.entryDate || TODAY_STR, p.doNumber || '-', p.clientName || '-', p.picName || '-',
+          p.mainType, p.subType, p.sku, p.name, quantity,
           z ? z.id : 'LUAR', p.x, p.y, p.lengthM, p.widthM, p.heightM,
           p.stacks, hTot, volTot, wTot, p.status || 'Normal / Baik'
         ]);
       });
 
+      unlocatedItems.forEach(item => {
+        const master = getStockBalanceMaster(item);
+        const quantity = Math.max(0, Number(item.qtyRemaining) || 0);
+        const unitVolume = getStockBalanceUnitVolumeM3(item, master);
+        const unitWeight = getStockBalanceUnitWeightKg(item, master);
+        const dimensions = [master && master.lengthM, master && master.widthM, master && master.heightM]
+          .map(value => Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : '');
+        const volume = unitVolume > 0 ? Number((unitVolume * quantity).toFixed(4)) : '';
+        const weight = unitWeight > 0 ? Number((unitWeight * quantity).toFixed(2)) : '';
+        rowNumber++;
+        totalQty += quantity;
+        totVol += Number(volume) || 0;
+        totWeight += Number(weight) || 0;
+
+        aoa.push([
+          rowNumber, item.snapshotDate || TODAY_STR, item.doNumber || '-', item.clientName || '-',
+          (master && master.defaultPic) || item.picName || '-',
+          item.mainType || (master && master.mainType) || 'Produk',
+          item.subType || (master && master.subType) || '-',
+          item.sku || '-', item.name || (master && master.name) || '-', quantity,
+          'Belum Berlokasi', '-', '-', dimensions[0], dimensions[1], dimensions[2],
+          '-', '-', volume, weight, getStockBalanceLocationStatus(item)
+        ]);
+      });
+
       const totalRow = aoa.length;
-      aoa.push([
-        '', 'TOTAL STOK TERFILTER', `${items.length} Item`, '', '',
-        '', '', '', '', '', '', '', '', '', '',
-        totStacks, '', Number(totVol.toFixed(2)), totWeight, ''
-      ]);
+      const totalRowData = new Array(21).fill('');
+      totalRowData[1] = 'TOTAL STOK TERFILTER';
+      totalRowData[2] = `${rowNumber} Baris`;
+      totalRowData[9] = totalQty;
+      totalRowData[16] = totStacks;
+      totalRowData[18] = Number(totVol.toFixed(2));
+      totalRowData[19] = Number(totWeight.toFixed(0));
+      aoa.push(totalRowData);
 
       const ws = XLSX.utils.aoa_to_sheet(aoa);
       ws['!merges'] = [
-        { s: { r: 0, c: 0 }, e: { r: 0, c: 19 } },
-        { s: { r: 1, c: 0 }, e: { r: 1, c: 19 } }
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 20 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: 20 } }
       ];
       ws['!rows'] = [{ hpt: 26 }, { hpt: 20 }, { hpt: 10 }, { hpt: 24 }];
       ws['!cols'] = [
         { wch: 5 }, { wch: 12 }, { wch: 18 }, { wch: 32 }, { wch: 26 },
-        { wch: 10 }, { wch: 20 }, { wch: 14 }, { wch: 28 },
-        { wch: 8 }, { wch: 9 }, { wch: 9 }, { wch: 8 }, { wch: 8 }, { wch: 10 },
-        { wch: 14 }, { wch: 14 }, { wch: 13 }, { wch: 15 }, { wch: 16 }
+        { wch: 10 }, { wch: 20 }, { wch: 14 }, { wch: 28 }, { wch: 18 },
+        { wch: 18 }, { wch: 9 }, { wch: 9 }, { wch: 8 }, { wch: 8 }, { wch: 10 },
+        { wch: 14 }, { wch: 14 }, { wch: 13 }, { wch: 15 }, { wch: 22 }
       ];
 
-      styleRange(ws, 0, 0, 0, 19, STYLE_BANNER);
-      styleRange(ws, 1, 1, 0, 19, STYLE_SUBBANNER);
-      styleRange(ws, 3, 3, 0, 19, STYLE_THEAD);
+      styleRange(ws, 0, 0, 0, 20, STYLE_BANNER);
+      styleRange(ws, 1, 1, 0, 20, STYLE_SUBBANNER);
+      styleRange(ws, 3, 3, 0, 20, STYLE_THEAD);
 
       for (let r = 4; r < totalRow; r++) {
         const bg = (r % 2 === 0) ? 'FFFFFF' : 'F8FAFC';
-        styleRange(ws, r, r, 0, 19, {
+        styleRange(ws, r, r, 0, 20, {
           font: { name: 'Calibri', sz: 10, color: { rgb: '1E293B' } },
           fill: { fgColor: { rgb: bg } },
           border: BORDER_THIN,
           alignment: { vertical: 'center', wrapText: true }
         });
       }
-      styleRange(ws, totalRow, totalRow, 0, 19, STYLE_TOTAL);
+      styleRange(ws, totalRow, totalRow, 0, 20, STYLE_TOTAL);
       return ws;
     }
 
     function exportStockListOnly() {
-      const filtered = getFilteredStockItems();
+      const filters = getStockListFilters();
+      const filtered = getFilteredStockItems(filters);
+      const filteredUnlocated = getFilteredUnlocatedStocks(filters);
       const rangeText = document.getElementById('stock-period-badge')?.textContent || 'Semua';
       const wb = XLSX.utils.book_new();
-      const ws = buildStyledStockSheet(filtered, rangeText);
+      const ws = buildStyledStockSheet(filtered, rangeText, filteredUnlocated);
       XLSX.utils.book_append_sheet(wb, ws, 'Daftar_Stok_Terfilter');
       XLSX.writeFile(wb, `ARTALOG_Stok_Gudang_${TODAY_STR}.xlsx`);
-      showToast(`Export Excel (${filtered.length} item stok terfilter) berhasil diunduh.`, 'success');
+      showToast(`Export Excel (${filtered.length + filteredUnlocated.length} baris stok terfilter) berhasil diunduh.`, 'success');
     }
 
     function buildClientInboundOutboundSheet(filteredLogs) {
@@ -7563,9 +7700,11 @@
       const wb = XLSX.utils.book_new();
 
       // Sheet 1: Daftar Stok Terfilter
-      const filteredStock = getFilteredStockItems();
+      const stockFilters = getStockListFilters();
+      const filteredStock = getFilteredStockItems(stockFilters);
+      const filteredUnlocated = getFilteredUnlocatedStocks(stockFilters);
       const rangeText = document.getElementById('stock-period-badge')?.textContent || 'Semua';
-      XLSX.utils.book_append_sheet(wb, buildStyledStockSheet(filteredStock, rangeText), 'Stok_Gudang_Terfilter');
+      XLSX.utils.book_append_sheet(wb, buildStyledStockSheet(filteredStock, rangeText, filteredUnlocated), 'Stok_Gudang_Terfilter');
 
       // Sheet 2: Format 1 — Laporan Mutasi Inbound & Outbound Produk (Klien)
       const filteredLogs = getFilteredGateLogs();
