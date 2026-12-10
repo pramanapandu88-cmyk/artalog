@@ -898,8 +898,9 @@
 
             <label class="flex items-center gap-2 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl cursor-pointer">
               <input type="checkbox" id="gate-auto-sync" checked class="w-4 h-4 accent-emerald-600" />
-              <span class="text-[11px] font-bold text-emerald-900">Otomatis sinkronkan ke Stok & Peta 2D/2.5D saat status "Selesai"</span>
+              <span class="text-[11px] font-bold text-emerald-900">Otomatis sinkronkan ke Stok saat status "Selesai"</span>
             </label>
+            <p class="px-3 -mt-2 text-[10px] text-slate-600">Inbound masuk sebagai saldo belum berlokasi tanpa mengubah peta. Outbound mengurangi stok di peta jika stok tersedia di sana.</p>
 
             <button type="submit" class="w-full py-2.5 rounded-xl bg-[#0F2A4A] hover:bg-blue-900 text-white font-bold text-xs shadow flex items-center justify-center gap-1.5 transition">
               <i data-lucide="check-circle-2" class="w-4 h-4"></i>
@@ -1610,6 +1611,66 @@
     </div>
   </div>
 
+  <div id="modal-gate-adjustment" class="hidden fixed inset-0 bg-slate-950/65 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      <div class="bg-[#0F2A4A] text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="font-extrabold text-base">Adjustment Jumlah SKU Armada</h3>
+          <p id="gate-adjustment-context" class="mt-1 text-xs text-blue-200"></p>
+        </div>
+        <button type="button" onclick="closeModal('modal-gate-adjustment')" class="p-1.5 rounded-lg hover:bg-white/15" aria-label="Tutup">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="saveGateAdjustment(event)" class="p-5 space-y-4 text-xs">
+        <input type="hidden" id="gate-adjustment-log-id" />
+        <input type="hidden" id="gate-adjustment-current-qty" />
+        <div class="rounded-xl border border-blue-200 bg-blue-50 p-3">
+          <div class="font-extrabold text-[#0F2A4A] mb-2">Jumlah yang tercatat</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div><span class="text-slate-500">SKU / Produk:</span> <strong id="gate-adjustment-sku"></strong></div>
+            <div><span class="text-slate-500">Qty saat ini:</span> <strong id="gate-adjustment-previous-qty"></strong></div>
+          </div>
+        </div>
+        <label class="block">
+          <span class="block font-bold text-slate-700 mb-1">Jumlah aktual yang ada di mobil *</span>
+          <input id="gate-adjustment-actual-qty" type="number" min="0" step="1" required oninput="updateGateAdjustmentPreview()" class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono font-bold" />
+          <span id="gate-adjustment-delta" class="block mt-1 text-[11px] font-bold text-slate-600"></span>
+        </label>
+        <label class="block">
+          <span class="block font-bold text-slate-700 mb-1">Alasan adjustment *</span>
+          <textarea id="gate-adjustment-reason" rows="3" maxlength="1000" class="w-full px-3 py-2 rounded-lg border border-slate-300" placeholder="Contoh: 2 unit kurang saat pemeriksaan fisik di mobil"></textarea>
+        </label>
+        <p class="text-[11px] text-amber-800">Adjustment hanya dapat dilakukan sebelum transaksi disinkronkan. Jika sudah tersinkron, gunakan Stock Opname agar saldo dan peta tetap akurat.</p>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeModal('modal-gate-adjustment')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700">Batal</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-amber-600 text-white font-bold">Simpan Adjustment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-gate-finish-confirmation" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-[60] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-emerald-700 text-white px-5 py-4">
+        <h3 class="font-extrabold text-base">Konfirmasi Selesai & Sinkronkan</h3>
+        <p id="gate-finish-confirmation-context" class="mt-1 text-xs text-emerald-100"></p>
+      </div>
+      <div class="p-5 space-y-3 text-sm">
+        <p id="gate-finish-confirmation-summary" class="text-slate-700"></p>
+        <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+          Pastikan jumlah dan zona/lokasi setiap SKU sudah benar. Setelah dikonfirmasi, stok dan peta gudang akan diperbarui.
+        </div>
+        <input type="hidden" id="gate-finish-confirmation-log-id" />
+        <input type="hidden" id="gate-finish-confirmation-items" />
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeModal('modal-gate-finish-confirmation')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700">Batal</button>
+          <button type="button" onclick="confirmGateGroupCompletion()" class="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold">Ya, Selesaikan & Sinkronkan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- =====================================================================
        MODAL 4: KUSTOMISASI INDIKATOR DASHBOARD (KPI)
   ====================================================================== -->
@@ -2110,7 +2171,11 @@
       renderAutoFitControls();
 
       document.getElementById('nav-stock-count-badge').textContent = getInventorySkuCount();
-      const activeTrucks = state.gateLogs.filter(g => g.status !== 'Selesai' && g.status !== 'Selesai / Keluar').length;
+      const activeTrucks = new Set(
+        state.gateLogs
+          .filter(g => g.status !== 'Selesai' && g.status !== 'Selesai / Keluar')
+          .map(getGateTripKey)
+      ).size;
       document.getElementById('nav-active-trucks-badge').textContent = activeTrucks;
     }
 
@@ -2676,7 +2741,10 @@
         if (filters.zoneVal !== 'all' &&
             filters.zoneVal !== 'unlocated') return false;
 
-        if (filters.statusVal !== 'all' && getStockBalanceLocationStatus(item) !== filters.statusVal) return false;
+        const locationStatus = getStockBalanceLocationStatus(item);
+        if (filters.statusVal !== 'all' &&
+            filters.statusVal !== 'Normal / Baik' &&
+            locationStatus !== filters.statusVal) return false;
         if (filters.q) {
           const hay = `${item.id} ${item.sku} ${item.name} ${item.clientName} ${item.doNumber} ${mainType} ${item.snapshotDate}`.toLowerCase();
           if (!hay.includes(filters.q)) return false;
@@ -2814,6 +2882,7 @@
               <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isOver ? 'bg-red-100 text-red-700' : (statusLabel === 'Siap Muat' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800')}">
                 ${statusLabel}
               </span>
+              ${statusLabel === 'Normal / Baik' ? '<span class="block mt-0.5 text-[10px] text-emerald-700">Sudah masuk denah gudang</span>' : ''}
             </td>
             <td class="py-3 px-3 text-right whitespace-nowrap space-x-1">
               <button onclick="focusItemOnMap('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#1D4ED8] font-bold text-[11px]">
@@ -2839,10 +2908,10 @@
         const dimensions = [master && master.lengthM, master && master.widthM, master && master.heightM]
           .map(Number);
         const hasDimensions = dimensions.every(value => Number.isFinite(value) && value > 0);
-        const statusLabel = getStockBalanceLocationStatus(item);
-        const statusClass = statusLabel === 'Sebagian masuk lokasi'
-          ? 'bg-blue-100 text-blue-800'
-          : 'bg-amber-100 text-amber-900';
+        const locationStatus = getStockBalanceLocationStatus(item);
+        const locationNote = locationStatus === 'Sebagian masuk lokasi'
+          ? 'Sebagian belum masuk denah gudang'
+          : 'Belum masuk denah gudang';
 
         return `
           <tr class="hover:bg-amber-50/50 transition">
@@ -2882,7 +2951,8 @@
             </td>
             <td class="py-3 px-3 font-mono text-center">—</td>
             <td class="py-3 px-3">
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${statusClass}">${statusLabel}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Normal / Baik</span>
+              <span class="block mt-0.5 text-[10px] text-slate-500">${locationNote}</span>
             </td>
             <td class="py-3 px-3 text-right whitespace-nowrap">
               <button onclick="beginStockLocation('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-[#1D4ED8] hover:bg-blue-800 text-white font-bold text-[11px]">
@@ -3226,6 +3296,79 @@
       });
     }
 
+    function getGateTripKey(log) {
+      const flow = log.flowType || (log.type === 'Bongkar' ? 'Inbound' : 'Outbound');
+      const plate = String(log.plate || '').trim().toUpperCase();
+      const driver = String(log.driver || '').trim().toUpperCase();
+      if (!plate && !driver) return `log:${log.id}`;
+
+      return JSON.stringify([
+        String(log.date || ''),
+        flow,
+        plate,
+        driver,
+        String(log.vendor || '').trim().toUpperCase(),
+        String(log.clientName || '').trim().toUpperCase(),
+        String(log.dock || '').trim().toUpperCase(),
+        String(log.timeIn || log.doNumber || log.id || '')
+      ]);
+    }
+
+    function groupGateLogsByTrip(logs) {
+      const groups = new Map();
+      logs.forEach(log => {
+        const key = getGateTripKey(log);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(log);
+      });
+      return Array.from(groups.values()).map(items => ({ id: items[0].id, logs: items }));
+    }
+
+    function getSharedGateLogValue(logs, field) {
+      const values = new Set(logs.map(log => String(log[field] || '')));
+      return values.size === 1 ? values.values().next().value : null;
+    }
+
+    function getGateLogQty(log) {
+      const rawQty = log.qty !== null && log.qty !== undefined && log.qty !== ''
+        ? Number(log.qty)
+        : Number(log.stacks);
+      return Number.isInteger(rawQty) && rawQty >= 0 ? rawQty : 1;
+    }
+
+    function scaleGateLogMetricsForQty(log, previousQty, nextQty) {
+      const master = state.masterCatalog.find(item =>
+        (log.masterId && item.id === log.masterId) ||
+        (log.sku && item.sku === log.sku && (!log.clientName || item.defaultClient === log.clientName))
+      );
+      const dimensions = [Number(master?.lengthM), Number(master?.widthM), Number(master?.heightM)];
+      const masterUnitVolume = Number(master?.unitVolumeM3) > 0
+        ? Number(master.unitVolumeM3)
+        : dimensions.every(value => Number.isFinite(value) && value > 0)
+          ? dimensions.reduce((volume, dimension) => volume * dimension, 1)
+          : null;
+
+      const scaleMetric = (value, unitValue) => {
+        const hasValue = value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value));
+        if (hasValue && previousQty > 0) return Number(value) * (nextQty / previousQty);
+        if (nextQty === 0) return hasValue ? 0 : null;
+        return Number.isFinite(unitValue) && unitValue > 0 ? unitValue * nextQty : null;
+      };
+
+      log.weightKg = scaleMetric(log.weightKg, Number(master?.weightKg));
+      log.volumeM3 = scaleMetric(log.volumeM3, masterUnitVolume);
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[character]));
+    }
+
     function adjustBalanceStock(balance, deltaQty, unlocatedDelta = 0) {
       const oldTotal = Math.max(0, Number(balance.qtyTotal) || 0);
       const nextTotal = Math.max(0, oldTotal + deltaQty);
@@ -3253,19 +3396,123 @@
           .reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
     }
 
+    function addInboundToUnlocatedStock(logItem, master, moveQty) {
+      const sku = logItem.sku || master?.sku || '';
+      if (!sku) return { ok: false, msg: 'SKU tidak ditemukan; saldo stok belum berlokasi tidak diperbarui.' };
+
+      const clientName = logItem.clientName || master?.defaultClient || 'Klien Umum';
+      let balance = state.unlocatedStocks.find(item => item.sku === sku && item.clientName === clientName);
+      const previousQty = Math.max(0, Number(balance?.qtyTotal) || 0);
+      const nextQty = previousQty + moveQty;
+      const previousRemaining = Math.max(0, Number(balance?.qtyRemaining) || 0);
+      const dimensions = [Number(master?.lengthM), Number(master?.widthM), Number(master?.heightM)];
+      const masterUnitVolume = Number(master?.unitVolumeM3) > 0
+        ? Number(master.unitVolumeM3)
+        : dimensions.every(value => Number.isFinite(value) && value > 0)
+          ? dimensions.reduce((volume, dimension) => volume * dimension, 1)
+          : 0;
+      const loggedWeight = Number(logItem.weightKg);
+      const loggedVolume = Number(logItem.volumeM3);
+      const incomingUnitWeight = Number.isFinite(loggedWeight) && loggedWeight > 0
+        ? loggedWeight / moveQty
+        : Number(master?.weightKg) > 0 ? Number(master.weightKg) : 0;
+      const incomingUnitVolume = Number.isFinite(loggedVolume) && loggedVolume > 0
+        ? loggedVolume / moveQty
+        : masterUnitVolume;
+
+      if (!balance) {
+        balance = {
+          id: makeEntityId('BAL'),
+          sku,
+          name: logItem.itemName || master?.name || sku,
+          clientName,
+          qtyTotal: 0,
+          qtyRemaining: 0,
+          unitVolumeM3: 0,
+          totalVolumeM3: null,
+          unitWeightKg: 0,
+          snapshotDate: logItem.date || TODAY_STR
+        };
+        state.unlocatedStocks.push(balance);
+      }
+
+      balance.name = logItem.itemName || master?.name || balance.name;
+      balance.qtyTotal = nextQty;
+      balance.qtyRemaining = Math.min(nextQty, previousRemaining + moveQty);
+
+      const previousUnitWeight = Number(balance.unitWeightKg) || 0;
+      if (Number(master?.weightKg) > 0) {
+        balance.unitWeightKg = Number(master.weightKg);
+      } else if (previousUnitWeight > 0 && incomingUnitWeight > 0) {
+        balance.unitWeightKg = ((previousUnitWeight * previousQty) + (incomingUnitWeight * moveQty)) / nextQty;
+      } else if (previousQty === 0 && incomingUnitWeight > 0) {
+        balance.unitWeightKg = incomingUnitWeight;
+      }
+
+      const previousUnitVolume = Number(balance.unitVolumeM3) || 0;
+      if (masterUnitVolume > 0) {
+        balance.unitVolumeM3 = masterUnitVolume;
+        balance.totalVolumeM3 = masterUnitVolume * nextQty;
+      } else if (previousUnitVolume > 0 && incomingUnitVolume > 0) {
+        const previousTotalVolume = Number(balance.totalVolumeM3);
+        const knownPreviousVolume = Number.isFinite(previousTotalVolume) && previousTotalVolume > 0
+          ? previousTotalVolume
+          : previousUnitVolume * previousQty;
+        balance.totalVolumeM3 = knownPreviousVolume + (incomingUnitVolume * moveQty);
+        balance.unitVolumeM3 = balance.totalVolumeM3 / nextQty;
+      } else if (previousQty === 0 && incomingUnitVolume > 0) {
+        balance.unitVolumeM3 = incomingUnitVolume;
+        balance.totalVolumeM3 = incomingUnitVolume * nextQty;
+      }
+
+      logItem.syncedToStock = true;
+      recordInventoryHistory({
+        date: logItem.date || TODAY_STR,
+        activityType: 'Inbound',
+        sku,
+        itemName: balance.name,
+        clientName,
+        zoneId: 'Belum Berlokasi',
+        deltaQty: moveQty,
+        balanceQty: getInventoryQtyBySku(sku, clientName),
+        actor: `${logItem.driver || 'Driver'} (${logItem.plate || 'Gate'})`,
+        refNote: `${logItem.doNumber || logItem.id} • ${logItem.vendor || ''} • masuk stok tanpa penempatan peta`
+      });
+      return { ok: true, msg: `Inbound +${moveQty} unit tersimpan di saldo belum berlokasi; peta tidak berubah.` };
+    }
+
     // ENGINE SINKRONISASI 2-ARAH: INBOUND MENAMBAH QTY PRODUK, OUTBOUND MENGURANGI QTY PRODUK
-    function applyMovementSyncToStock(logItem) {
+    function applyMovementSyncToStock(logItem, options = {}) {
       if (!logItem || logItem.syncedToStock) return { ok: false, msg: 'Sudah tersinkron.' };
 
       const isInbound = (logItem.flowType || logItem.type) === 'Inbound' || logItem.type === 'Bongkar';
       const moveQty = Number(logItem.qty ?? logItem.stacks);
-      if (!Number.isInteger(moveQty) || moveQty < 1) {
-        return { ok: false, msg: 'Jumlah pergerakan harus berupa bilangan bulat lebih besar dari nol.' };
+      if (!Number.isInteger(moveQty) || moveQty < 0) {
+        return { ok: false, msg: 'Jumlah pergerakan harus berupa bilangan bulat nol atau lebih.' };
       }
       const master = state.masterCatalog.find(m =>
         (logItem.masterId && m.id === logItem.masterId) ||
         (logItem.sku && m.sku === logItem.sku && (!logItem.clientName || m.defaultClient === logItem.clientName))
       );
+      if (moveQty === 0) {
+        logItem.syncedToStock = true;
+        recordInventoryHistory({
+          date: logItem.date || TODAY_STR,
+          activityType: isInbound ? 'Inbound' : 'Outbound',
+          sku: logItem.sku || master?.sku || '',
+          itemName: logItem.itemName || master?.name || 'Muatan',
+          clientName: logItem.clientName || 'Klien Umum',
+          zoneId: logItem.zoneId || 'Z-A',
+          deltaQty: 0,
+          balanceQty: getInventoryQtyBySku(logItem.sku || master?.sku || '', logItem.clientName),
+          actor: `${logItem.driver || 'Driver'} (${logItem.plate || 'Gate'})`,
+          refNote: `${logItem.doNumber || logItem.id} • aktual 0 unit; tidak ada mutasi stok`
+        });
+        return { ok: true, msg: `SKU ${logItem.sku || ''} tercatat 0 unit; tidak ada mutasi stok.` };
+      }
+      if (isInbound && options.inboundToUnlocated === true) {
+        return addInboundToUnlocatedStock(logItem, master, moveQty);
+      }
       const unitsPerStack = (logItem.mainType || master?.mainType) === 'Pallet' ? 1 : 25;
 
       if (isInbound) {
@@ -3402,26 +3649,29 @@
       }
     }
 
-    function syncSingleMovement(id) {
-      const log = state.gateLogs.find(t => t.id === id);
-      if (!log) return;
-      log.status = 'Selesai';
-      if (!log.timeOut) log.timeOut = getCurrentTimeHHMM();
-      const res = applyMovementSyncToStock(log);
-      saveState();
-      refreshAllUI();
-      showToast(res.msg, res.ok ? 'success' : 'error');
-    }
-
     function syncAllCompletedMovements() {
+      const pending = state.gateLogs.filter(log =>
+        (log.status === 'Selesai' || log.status === 'Selesai / Keluar') && !log.syncedToStock
+      );
+      if (!pending.length) {
+        showToast('Semua transaksi selesai sudah tersinkron dengan stok gudang.', 'info');
+        return;
+      }
+      const confirmed = window.confirm(
+        `Sinkronkan ${pending.length} baris SKU selesai ke stok/peta? Pastikan lokasi aktual setiap SKU sudah benar.`
+      );
+      if (!confirmed) return;
+
       let count = 0;
       const failures = [];
-      state.gateLogs.forEach(log => {
-        const isDone = log.status === 'Selesai' || log.status === 'Selesai / Keluar';
-        if (isDone && !log.syncedToStock) {
-          const r = applyMovementSyncToStock(log);
-          if (r.ok) count++;
-          else failures.push(r.msg);
+      pending.forEach(log => {
+        const r = applyMovementSyncToStock(log);
+        if (r.ok) {
+          delete log.syncError;
+          count++;
+        } else {
+          log.syncError = r.msg;
+          failures.push(r.msg);
         }
       });
       saveState();
@@ -3484,17 +3734,23 @@
 
       let syncMsg = '';
       let syncError = '';
+      const syncDeferred = status === 'Selesai' && !autoSync;
       if (status === 'Selesai' && autoSync) {
-        const res = applyMovementSyncToStock(newLog);
-        if (res.ok) syncMsg = ' & ' + res.msg;
-        else syncError = res.msg;
+        const res = applyMovementSyncToStock(newLog, { inboundToUnlocated: true });
+        if (res.ok) {
+          delete newLog.syncError;
+          syncMsg = ' & ' + res.msg;
+        } else {
+          syncError = res.msg;
+          newLog.syncError = res.msg;
+        }
       }
 
       state.gateLogs.unshift(newLog);
       saveState();
       refreshAllUI();
       showToast(
-        `Transaksi ${flowType} (${newLog.plate}) disimpan${syncMsg}${syncError ? ` • Gagal sinkron: ${syncError}` : ''}`,
+        `Transaksi ${flowType} (${newLog.plate}) disimpan${syncMsg}${syncError ? ` • Gagal sinkron: ${syncError}` : ''}${syncDeferred ? ' • Sinkronisasi ditunda.' : ''}`,
         syncError ? 'error' : 'success'
       );
     }
@@ -3516,12 +3772,17 @@
         log.status = isIn ? 'Proses Bongkar' : 'Proses Muat';
         showToast(`Tahap 2: Mobil ${log.plate} mulai ${isIn ? 'bongkar' : 'muat'} pukul ${now} WIB.`, 'info');
       } else if (targetStage === 'done') {
+        if (!log.syncedToStock && !window.confirm(
+          `Selesaikan SKU ${log.sku || ''} dan sinkronkan ke stok/peta? Pastikan lokasi aktual sudah benar.`
+        )) return;
         if (!log.timeIn) log.timeIn = now;
         if (!log.timeStartWork) log.timeStartWork = log.timeIn;
         log.timeOut = now;
         log.status = 'Selesai';
         if (!log.syncedToStock) {
           const res = applyMovementSyncToStock(log);
+          if (res.ok) delete log.syncError;
+          else log.syncError = res.msg;
           saveState();
           refreshAllUI();
           showToast(`Tahap 3 Selesai (${now} WIB) & ${res.msg}`, res.ok ? 'success' : 'error');
@@ -3534,6 +3795,117 @@
       refreshAllUI();
     }
 
+    function openGateFinishConfirmation(id) {
+      const selectedLog = state.gateLogs.find(log => log.id === id);
+      if (!selectedLog) return;
+      const groupKey = getGateTripKey(selectedLog);
+      const groupLogs = state.gateLogs.filter(log => getGateTripKey(log) === groupKey);
+      const unsyncedLogs = groupLogs.filter(log => !log.syncedToStock);
+      if (!unsyncedLogs.length) {
+        advanceTruckGroupStage(id, 'done', true);
+        return;
+      }
+
+      const totalQty = unsyncedLogs.reduce((sum, log) => sum + getGateLogQty(log), 0);
+      document.getElementById('gate-finish-confirmation-log-id').value = id;
+      document.getElementById('gate-finish-confirmation-items').value = JSON.stringify(
+        unsyncedLogs.map(log => ({ id: log.id, qty: getGateLogQty(log), zoneId: log.zoneId || 'Z-A' }))
+          .sort((left, right) => left.id.localeCompare(right.id))
+      );
+      document.getElementById('gate-finish-confirmation-context').textContent =
+        `${selectedLog.plate || 'Nopol tidak tercantum'} • ${selectedLog.date || '-'} • ${selectedLog.doNumber || selectedLog.id}`;
+      document.getElementById('gate-finish-confirmation-summary').textContent =
+        `${unsyncedLogs.length} baris SKU akan disinkronkan dengan jumlah aktual total ${totalQty.toLocaleString('id-ID')} unit. Tanpa adjustment, jumlah transaksi dianggap sesuai.`;
+      openModal('modal-gate-finish-confirmation');
+      lucide.createIcons();
+    }
+
+    function confirmGateGroupCompletion() {
+      const id = document.getElementById('gate-finish-confirmation-log-id').value;
+      const expectedItems = document.getElementById('gate-finish-confirmation-items').value;
+      const selectedLog = state.gateLogs.find(log => log.id === id);
+      if (!selectedLog) {
+        closeModal('modal-gate-finish-confirmation');
+        showToast('Transaksi armada sudah tidak ditemukan; sinkronisasi dibatalkan.', 'error');
+        return;
+      }
+      const groupKey = getGateTripKey(selectedLog);
+      const currentItems = state.gateLogs
+        .filter(log => getGateTripKey(log) === groupKey && !log.syncedToStock)
+        .map(log => ({ id: log.id, qty: getGateLogQty(log), zoneId: log.zoneId || 'Z-A' }))
+        .sort((left, right) => left.id.localeCompare(right.id));
+      if (JSON.stringify(currentItems) !== expectedItems) {
+        openGateFinishConfirmation(id);
+        showToast('Daftar SKU, jumlah, atau zona berubah. Periksa kembali lalu konfirmasi ulang.', 'error');
+        return;
+      }
+      closeModal('modal-gate-finish-confirmation');
+      advanceTruckGroupStage(id, 'done', true);
+    }
+
+    function advanceTruckGroupStage(id, targetStage, confirmed = false) {
+      const selectedLog = state.gateLogs.find(log => log.id === id);
+      if (!selectedLog) return;
+
+      const groupKey = getGateTripKey(selectedLog);
+      const groupLogs = state.gateLogs.filter(log => getGateTripKey(log) === groupKey);
+      const now = getCurrentTimeHHMM();
+      const flow = selectedLog.flowType || (selectedLog.type === 'Bongkar' ? 'Inbound' : 'Outbound');
+      let syncErrors = [];
+
+      if (targetStage === 'done') {
+        const unsyncedLogs = groupLogs.filter(log => !log.syncedToStock);
+        if (unsyncedLogs.length && !confirmed) {
+          openGateFinishConfirmation(id);
+          return;
+        }
+      }
+
+      if (targetStage === 'arrived') {
+        groupLogs.forEach(log => {
+          if (!log.timeIn) log.timeIn = now;
+          log.status = 'Menunggu Antrian';
+        });
+      } else if (targetStage === 'working') {
+        groupLogs.forEach(log => {
+          if (!log.timeIn) log.timeIn = now;
+          log.timeStartWork = now;
+          log.status = flow === 'Inbound' ? 'Proses Bongkar' : 'Proses Muat';
+        });
+      } else if (targetStage === 'done') {
+        groupLogs.forEach(log => {
+          if (!log.timeIn) log.timeIn = now;
+          if (!log.timeStartWork) log.timeStartWork = log.timeIn;
+          log.timeOut = now;
+          log.status = 'Selesai';
+          if (!log.syncedToStock) {
+            const result = applyMovementSyncToStock(log);
+            if (result.ok) delete log.syncError;
+            else {
+              log.syncError = result.msg;
+              syncErrors.push(result.msg);
+            }
+          }
+        });
+      } else {
+        return;
+      }
+
+      saveState();
+      refreshAllUI();
+
+      if (targetStage === 'done' && syncErrors.length) {
+        showToast(`Armada selesai, tetapi ${syncErrors.length} baris SKU gagal disinkronkan: ${syncErrors[0]}`, 'error');
+      } else {
+        const stageLabel = targetStage === 'arrived'
+          ? 'masuk gate'
+          : targetStage === 'working'
+            ? (flow === 'Inbound' ? 'mulai bongkar' : 'mulai muat')
+            : 'selesai';
+        showToast(`${groupLogs.length} baris SKU pada mobil ${selectedLog.plate} diperbarui: ${stageLabel} (${now} WIB).`, 'success');
+      }
+    }
+
     function updateTruckTimeField(id, field, val) {
       const log = state.gateLogs.find(t => t.id === id);
       if (!log) return;
@@ -3543,9 +3915,134 @@
       showToast('Jam operasional armada diperbarui & tersinkron ke Excel.', 'info');
     }
 
+    function updateTruckGroupTimeField(id, field, val) {
+      const selectedLog = state.gateLogs.find(log => log.id === id);
+      if (!selectedLog) return;
+      const groupKey = getGateTripKey(selectedLog);
+      state.gateLogs
+        .filter(log => getGateTripKey(log) === groupKey)
+        .forEach(log => { log[field] = val; });
+      saveState();
+      renderGateLogs();
+      showToast('Jam operasional armada diperbarui untuk seluruh SKU dalam mobil.', 'info');
+    }
+
+    function openGateAdjustmentModal(id) {
+      if (state.role !== 'admin') return;
+      const log = state.gateLogs.find(item => item.id === id);
+      if (!log) {
+        showToast('Transaksi SKU tidak ditemukan untuk adjustment.', 'error');
+        return;
+      }
+      if (log.syncedToStock) {
+        showToast('Transaksi ini sudah tersinkron. Gunakan Stock Opname untuk mengoreksi saldo.', 'error');
+        return;
+      }
+
+      const currentQty = getGateLogQty(log);
+      document.getElementById('gate-adjustment-log-id').value = log.id;
+      document.getElementById('gate-adjustment-current-qty').value = String(currentQty);
+      document.getElementById('gate-adjustment-context').textContent =
+        `${log.plate || 'Nopol tidak tercantum'} • ${log.doNumber || log.id} • ${log.date || '-'}`;
+      document.getElementById('gate-adjustment-sku').textContent =
+        `${log.sku || '-'} — ${log.itemName || '-'}`;
+      document.getElementById('gate-adjustment-previous-qty').textContent = `${currentQty.toLocaleString('id-ID')} unit`;
+      document.getElementById('gate-adjustment-actual-qty').value = String(currentQty);
+      document.getElementById('gate-adjustment-reason').value = '';
+      updateGateAdjustmentPreview();
+      openModal('modal-gate-adjustment');
+      lucide.createIcons();
+    }
+
+    function updateGateAdjustmentPreview() {
+      const previousQty = Number(document.getElementById('gate-adjustment-current-qty').value);
+      const actualQtyText = document.getElementById('gate-adjustment-actual-qty').value;
+      const deltaElement = document.getElementById('gate-adjustment-delta');
+      if (actualQtyText === '') {
+        deltaElement.textContent = 'Masukkan jumlah aktual untuk melihat selisih.';
+        return;
+      }
+
+      const deltaQty = Number(actualQtyText) - previousQty;
+      if (!Number.isInteger(deltaQty)) {
+        deltaElement.textContent = 'Jumlah harus berupa bilangan bulat.';
+        return;
+      }
+      deltaElement.textContent = deltaQty === 0
+        ? 'Tidak ada selisih; tanpa perubahan dianggap sesuai.'
+        : `Selisih adjustment: ${deltaQty > 0 ? '+' : ''}${deltaQty.toLocaleString('id-ID')} unit`;
+    }
+
+    function saveGateAdjustment(event) {
+      event.preventDefault();
+      if (state.role !== 'admin') return;
+
+      const id = document.getElementById('gate-adjustment-log-id').value;
+      const log = state.gateLogs.find(item => item.id === id);
+      if (!log) {
+        showToast('Transaksi SKU tidak ditemukan; adjustment tidak disimpan.', 'error');
+        return;
+      }
+      if (log.syncedToStock) {
+        showToast('Transaksi sudah tersinkron. Gunakan Stock Opname untuk mengoreksi saldo.', 'error');
+        closeModal('modal-gate-adjustment');
+        return;
+      }
+
+      const previousQty = getGateLogQty(log);
+      const expectedQty = Number(document.getElementById('gate-adjustment-current-qty').value);
+      if (previousQty !== expectedQty) {
+        showToast('Transaksi berubah sejak form dibuka. Tutup lalu buka kembali sebelum menyesuaikan.', 'error');
+        return;
+      }
+
+      const actualQtyText = document.getElementById('gate-adjustment-actual-qty').value;
+      const actualQty = Number(actualQtyText);
+      const reasonInput = document.getElementById('gate-adjustment-reason');
+      const reason = reasonInput.value.trim();
+      if (actualQtyText === '' || !Number.isInteger(actualQty) || actualQty < 0) {
+        showToast('Jumlah aktual harus berupa bilangan bulat nol atau lebih.', 'error');
+        return;
+      }
+      if (actualQty === previousQty) {
+        closeModal('modal-gate-adjustment');
+        showToast('Jumlah tidak berubah; SKU tetap dianggap sesuai tanpa adjustment.', 'info');
+        return;
+      }
+      if (!reason) {
+        showToast('Isi alasan untuk menyimpan adjustment jumlah.', 'error');
+        reasonInput.focus();
+        return;
+      }
+
+      const deltaQty = actualQty - previousQty;
+      const adjustment = {
+        previousQty,
+        actualQty,
+        deltaQty,
+        reason,
+        adjustedAt: new Date().toISOString(),
+        actor: 'Admin WMS'
+      };
+      scaleGateLogMetricsForQty(log, previousQty, actualQty);
+      log.qty = actualQty;
+      log.quantityAdjustments = [
+        ...(Array.isArray(log.quantityAdjustments) ? log.quantityAdjustments : []),
+        adjustment
+      ];
+      delete log.syncError;
+      saveState();
+      closeModal('modal-gate-adjustment');
+      refreshAllUI();
+      showToast(`Adjustment ${log.sku || 'SKU'} tersimpan: ${deltaQty > 0 ? '+' : ''}${deltaQty.toLocaleString('id-ID')} unit.`, 'success');
+    }
+
     function updateTruckStatus(id, newStatus) {
       const log = state.gateLogs.find(t => t.id === id);
       if (!log) return;
+      if (newStatus === 'Selesai' && !log.syncedToStock && !window.confirm(
+        `Tandai SKU ${log.sku || ''} selesai dan sinkronkan ke stok/peta? Pastikan lokasi aktual sudah benar.`
+      )) return;
       const now = getCurrentTimeHHMM();
       log.status = newStatus;
       if ((newStatus === 'Proses Bongkar' || newStatus === 'Proses Muat') && !log.timeStartWork) {
@@ -3557,6 +4054,8 @@
         if (!log.timeOut) log.timeOut = now;
         if (!log.syncedToStock) {
           const res = applyMovementSyncToStock(log);
+          if (res.ok) delete log.syncError;
+          else log.syncError = res.msg;
           saveState();
           refreshAllUI();
           showToast(res.msg, res.ok ? 'success' : 'error');
@@ -3573,14 +4072,6 @@
       log.notes = newNotes.trim();
       saveState();
       showToast('Keterangan proses diperbarui.', 'info');
-    }
-
-    function deleteTruckLog(id) {
-      if (state.role !== 'admin') return;
-      state.gateLogs = state.gateLogs.filter(t => t.id !== id);
-      saveState();
-      refreshAllUI();
-      showToast('Riwayat transaksi berhasil dihapus.', 'info');
     }
 
     function setGateReportView(view) {
@@ -3610,6 +4101,8 @@
       let inTrucks = 0, inQty = 0, inWeight = 0, inVolume = 0;
       let outTrucks = 0, outQty = 0, outWeight = 0, outVolume = 0;
       let volumeRecords = 0;
+      const inboundTripKeys = new Set();
+      const outboundTripKeys = new Set();
 
       filtered.forEach(x => {
         const flow = x.flowType || (x.type === 'Bongkar' ? 'Inbound' : 'Outbound');
@@ -3617,17 +4110,19 @@
         const hasVolume = x.volumeM3 !== null && x.volumeM3 !== undefined && x.volumeM3 !== '' && Number.isFinite(volume);
         if (hasVolume) volumeRecords++;
         if (flow === 'Inbound') {
-          inTrucks++;
-          inQty += Number(x.qty || x.stacks) || 0;
+          inboundTripKeys.add(getGateTripKey(x));
+          inQty += getGateLogQty(x);
           inWeight += Number(x.weightKg) || 0;
           if (hasVolume) inVolume += volume;
         } else {
-          outTrucks++;
-          outQty += Number(x.qty || x.stacks) || 0;
+          outboundTripKeys.add(getGateTripKey(x));
+          outQty += getGateLogQty(x);
           outWeight += Number(x.weightKg) || 0;
           if (hasVolume) outVolume += volume;
         }
       });
+      inTrucks = inboundTripKeys.size;
+      outTrucks = outboundTripKeys.size;
 
       document.getElementById('gate-in-trucks').textContent = `${inTrucks} Armada Masuk`;
       document.getElementById('gate-in-qty').textContent = `+${inQty.toLocaleString('id-ID')} Unit Masuk`;
@@ -3662,7 +4157,7 @@
         tbody.innerHTML = filtered.map(t => {
           const flow = t.flowType || (t.type === 'Bongkar' ? 'Inbound' : 'Outbound');
           const isIn = flow === 'Inbound';
-          const itemQty = Number(t.qty || t.stacks) || 1;
+          const itemQty = getGateLogQty(t);
           const hasVolume = t.volumeM3 !== null && t.volumeM3 !== undefined && t.volumeM3 !== '' && Number.isFinite(Number(t.volumeM3));
           return `
             <tr class="hover:bg-slate-50 transition">
@@ -3688,7 +4183,9 @@
                 <span class="font-mono text-[11px] text-slate-700 block">${t.plate} (${t.dock})</span>
                 ${t.syncedToStock
                   ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">✓ Tersinkron Stok</span>`
-                  : `<button onclick="syncSingleMovement('${t.id}')" class="mt-0.5 px-2 py-0.5 rounded bg-emerald-600 text-white font-bold text-[10px]">Sinkronkan</button>`
+                  : `<span class="mt-0.5 inline-block text-[10px] text-amber-700 font-bold">${t.status === 'Selesai' || t.status === 'Selesai / Keluar' ? 'Armada selesai • stok belum tersinkron' : 'Menunggu mobil selesai'}</span>${t.status === 'Selesai' || t.status === 'Selesai / Keluar' ? '<span class="block text-[10px] text-slate-500">Konfirmasi sinkronisasi di Laporan Armada.</span>' : ''}`
+                }
+                ${t.syncError ? `<span class="block mt-0.5 text-[10px] text-red-700 font-semibold">Gagal sinkron: ${escapeHtml(t.syncError)}</span>` : ''
                 }
               </td>
             </tr>
@@ -3706,7 +4203,22 @@
           </tr>
         `;
       } else {
-        // FORMAT 2: LAPORAN MOBIL MASUK & BONGKAR MUAT (Tahapan Konfirmasi Berurutan & Jam Real-Time)
+        const groups = groupGateLogsByTrip(filtered).map(group => {
+          const tripKey = getGateTripKey(group.logs[0]);
+          return {
+            id: group.id,
+            logs: state.gateLogs.filter(log => getGateTripKey(log) === tripKey)
+          };
+        });
+        const displayedSkuCount = groups.reduce((count, group) =>
+          count + new Set(
+            group.logs
+              .filter(log => getGateLogQty(log) > 0)
+              .map(log => log.sku || log.itemName || log.id)
+          ).size, 0);
+        document.getElementById('gate-report-badge').textContent = `${groups.length} Mobil • ${displayedSkuCount} SKU Aktif`;
+
+        // FORMAT 2: LAPORAN ARMADA, DENGAN RINCIAN SKU YANG DAPAT DIBUKA
         thead.innerHTML = `
           <tr class="bg-slate-800 text-white uppercase tracking-wider font-bold text-[11px]">
             <th class="py-3 px-3">No. Polisi & Supir</th>
@@ -3714,105 +4226,176 @@
             <th class="py-3 px-3">Kegiatan & Dock</th>
             <th class="py-3 px-3">Konfirmasi Tahapan Berurutan</th>
             <th class="py-3 px-3">Rekap Jam & Durasi</th>
-            <th class="py-3 px-3">Keterangan Proses</th>
-            <th class="py-3 px-3 text-right">Hapus</th>
           </tr>
         `;
 
-        if (filtered.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400">Tidak ada jadwal kedatangan armada pada filter ini.</td></tr>`;
+        if (groups.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="py-10 text-center text-slate-400">Tidak ada jadwal kedatangan armada pada filter ini.</td></tr>`;
           tfoot.innerHTML = '';
           return;
         }
 
-        tbody.innerHTML = filtered.map(t => {
+        tbody.innerHTML = groups.map(group => {
+          const groupLogs = group.logs;
+          const t = groupLogs[0];
           const flow = t.flowType || (t.type === 'Bongkar' ? 'Inbound' : 'Outbound');
           const isIn = flow === 'Inbound';
-          const isDone = t.status === 'Selesai' || t.status === 'Selesai / Keluar';
-          const hasIn = Boolean(t.timeIn);
-          const hasStart = Boolean(t.timeStartWork) || t.status === 'Proses Bongkar' || t.status === 'Proses Muat' || isDone;
-          const dur = parseMinutesDiff(t.timeIn, t.timeOut);
-          const workDur = parseMinutesDiff(t.timeStartWork || t.timeIn, t.timeOut);
+          const statuses = Array.from(new Set(groupLogs.map(log => log.status || 'Menunggu Antrian')));
+          const isDone = groupLogs.every(log => log.status === 'Selesai' || log.status === 'Selesai / Keluar');
+          const unsyncedCount = groupLogs.filter(log => !log.syncedToStock).length;
+          const hasIn = groupLogs.every(log => Boolean(log.timeIn));
+          const hasStart = groupLogs.every(log =>
+            Boolean(log.timeStartWork) ||
+            log.status === 'Proses Bongkar' ||
+            log.status === 'Proses Muat' ||
+            log.status === 'Selesai' ||
+            log.status === 'Selesai / Keluar'
+          );
+          const timeIn = getSharedGateLogValue(groupLogs, 'timeIn');
+          const timeStartWork = getSharedGateLogValue(groupLogs, 'timeStartWork');
+          const timeOut = getSharedGateLogValue(groupLogs, 'timeOut');
+          const dur = timeIn && timeOut ? parseMinutesDiff(timeIn, timeOut) : '—';
+          const workDur = timeStartWork && timeOut ? parseMinutesDiff(timeStartWork, timeOut) : '—';
+          const activeSkuLogs = groupLogs.filter(log => getGateLogQty(log) > 0);
+          const zeroQtyCount = groupLogs.filter(log => getGateLogQty(log) === 0).length;
+          const totalQty = activeSkuLogs.reduce((sum, log) => sum + getGateLogQty(log), 0);
+          const uniqueSkuCount = new Set(activeSkuLogs.map(log => log.sku || log.itemName || log.id)).size;
+          const adjustedCount = groupLogs.filter(log => Array.isArray(log.quantityAdjustments) && log.quantityAdjustments.length).length;
+          const unchangedCount = groupLogs.length - adjustedCount;
+          const statusLabel = statuses.length === 1 ? statuses[0] : 'Status bervariasi';
+          const statusClass = isDone
+            ? 'bg-emerald-100 text-emerald-800'
+            : hasStart
+              ? 'bg-amber-100 text-amber-800'
+              : 'bg-sky-100 text-sky-800';
+          const detailRows = groupLogs.map(log => {
+            const itemQty = getGateLogQty(log);
+            const hasWeight = log.weightKg !== null && log.weightKg !== undefined && log.weightKg !== '' && Number.isFinite(Number(log.weightKg));
+            const hasVolume = log.volumeM3 !== null && log.volumeM3 !== undefined && log.volumeM3 !== '' && Number.isFinite(Number(log.volumeM3));
+            const logDone = log.status === 'Selesai' || log.status === 'Selesai / Keluar';
+            const adjustments = Array.isArray(log.quantityAdjustments) ? log.quantityAdjustments : [];
+            const adjustmentDetails = adjustments.length
+              ? adjustments.map((adjustment, index) => {
+                const deltaQty = Number(adjustment.deltaQty);
+                const adjustedAt = adjustment.adjustedAt ? new Date(adjustment.adjustedAt).toLocaleString('id-ID') : '';
+                return `<div class="mt-1 text-[10px] text-amber-900"><strong>Adj ${index + 1}:</strong> ${Number(adjustment.previousQty).toLocaleString('id-ID')} → ${Number(adjustment.actualQty).toLocaleString('id-ID')} unit (${deltaQty > 0 ? '+' : ''}${deltaQty.toLocaleString('id-ID')})</div><div class="text-[10px] text-slate-600 break-words">Alasan: ${escapeHtml(adjustment.reason || '-')}</div><div class="text-[10px] text-slate-500">${escapeHtml(adjustment.actor || 'Admin WMS')}${adjustedAt ? ` • ${adjustedAt}` : ''}</div>`;
+              }).join('')
+              : '<div class="mt-1 text-[10px] text-slate-500">Tanpa adjustment; jumlah dianggap sesuai.</div>';
+            const adjustmentAction = state.role === 'admin'
+              ? (log.syncedToStock
+                ? '<span class="block mt-1 text-[10px] text-slate-500">Tersinkron; koreksi melalui Stock Opname.</span>'
+                : `<button type="button" onclick="openGateAdjustmentModal('${log.id}')" class="mt-1 px-2 py-1 rounded bg-amber-100 text-amber-900 font-bold text-[10px] hover:bg-amber-200">Adj</button>`)
+              : '';
+            return `
+              <tr class="border-t border-slate-100">
+                <td class="py-2 px-2">
+                  <span class="font-mono font-bold text-slate-900 block">${log.sku || '-'}</span>
+                  <span class="text-slate-600">${log.itemName || '-'}</span>
+                  <span class="text-[10px] text-slate-400 block">${log.mainType || 'Produk'}</span>
+                </td>
+                <td class="py-2 px-2 font-mono text-[11px]">${log.doNumber || log.id}</td>
+                <td class="py-2 px-2 text-right font-mono font-bold">${itemQty > 0 ? `${itemQty.toLocaleString('id-ID')} unit` : '<span class="text-slate-400">Tidak ada • 0 unit</span>'}</td>
+                <td class="py-2 px-2 text-right font-mono">${hasWeight ? `${Number(log.weightKg).toLocaleString('id-ID')} kg` : '—'}</td>
+                <td class="py-2 px-2 text-right font-mono">${hasVolume ? `${Number(log.volumeM3).toLocaleString('id-ID', { maximumFractionDigits: 4 })} m³` : '—'}</td>
+                <td class="py-2 px-2">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${logDone ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${log.status || 'Menunggu Antrian'}</span>
+                  <input type="text" value="${log.notes || ''}" onchange="updateTruckNotes('${log.id}', this.value)" class="mt-1 w-full min-w-[180px] px-2 py-1 rounded border border-slate-200 text-[10px] text-slate-600 bg-white" aria-label="Catatan ${log.sku || log.itemName || 'SKU'}" />
+                </td>
+                <td class="py-2 px-2 min-w-[180px]">
+                  <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${adjustments.length ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-800'}">${adjustments.length ? 'Di-adjust' : 'Sesuai'}</span>
+                  ${adjustmentDetails}
+                  ${adjustmentAction}
+                </td>
+                <td class="py-2 px-2 text-right whitespace-nowrap">
+                  <span class="block text-[10px] ${log.syncedToStock ? 'text-emerald-700' : 'text-amber-700'} font-bold">${log.syncedToStock ? 'Tersinkron' : (logDone ? 'Selesai • belum tersinkron' : 'Menunggu mobil selesai')}</span>
+                  ${log.syncError ? `<span class="block mt-0.5 text-[10px] text-red-700 whitespace-normal">${escapeHtml(log.syncError)}</span>` : ''}
+                </td>
+              </tr>
+            `;
+          }).join('');
 
           return `
             <tr class="hover:bg-slate-50 transition">
               <td class="py-3 px-3">
-                <span class="font-mono font-extrabold text-sm text-slate-900 block">${t.plate}</span>
-                <span class="text-[11px] font-semibold text-slate-700 block">Supir: ${t.driver}</span>
+                <span class="font-mono font-extrabold text-sm text-slate-900 block">${t.plate || 'Nopol tidak tercantum'}</span>
+                <span class="text-[11px] font-semibold text-slate-700 block">Supir: ${t.driver || '—'}</span>
                 <span class="text-[10px] text-slate-400 font-mono">${t.date}</span>
               </td>
               <td class="py-3 px-3">
-                <span class="font-bold text-slate-800 block">${t.vendor}</span>
+                <span class="font-bold text-slate-800 block">${t.vendor || '—'}</span>
                 <span class="text-[10px] text-slate-500 block">Klien: ${t.clientName || '-'}</span>
               </td>
               <td class="py-3 px-3">
                 <span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase ${isIn ? 'bg-blue-100 text-[#0F2A4A]' : 'bg-amber-100 text-amber-900'}">
                   ${isIn ? 'BONGKAR (IN)' : 'MUAT (OUT)'}
                 </span>
-                <span class="font-mono font-bold text-slate-800 block mt-1">${t.dock}</span>
+                <span class="font-mono font-bold text-slate-800 block mt-1">${t.dock || 'Dock belum ditentukan'}</span>
               </td>
-              <td class="py-3 px-3 min-w-[270px]">
+              <td class="py-3 px-3 min-w-[250px]">
+                <span class="inline-block mb-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${statusClass}">${statusLabel}</span>
                 <div class="flex flex-col gap-1.5">
-                  <!-- Step 1: Mobil Masuk -->
-                  <button type="button" onclick="advanceTruckStage('${t.id}', 'arrived')" class="w-full px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-between border transition ${hasIn ? 'bg-sky-50 border-sky-300 text-sky-900' : 'bg-sky-600 hover:bg-sky-700 border-sky-600 text-white shadow-xs'}">
+                  <button type="button" onclick="advanceTruckGroupStage('${t.id}', 'arrived')" ${hasIn ? 'disabled' : ''} class="w-full px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-between border transition ${hasIn ? 'bg-sky-50 border-sky-300 text-sky-900 cursor-not-allowed' : 'bg-sky-600 hover:bg-sky-700 border-sky-600 text-white shadow-xs'}">
                     <span>${hasIn ? '✓ 1. Mobil Masuk' : '1. Konfirmasi Mobil Masuk'}</span>
-                    <span class="font-mono text-[10px]">${t.timeIn ? t.timeIn + ' WIB' : 'Klik'}</span>
+                    <span class="font-mono text-[10px]">${timeIn ? timeIn + ' WIB' : 'Klik'}</span>
                   </button>
-
-                  <!-- Step 2: Mulai Bongkar / Muat -->
-                  <button type="button" onclick="advanceTruckStage('${t.id}', 'working')" ${!hasIn ? 'disabled' : ''} class="w-full px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-between border transition ${!hasIn ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed' : (hasStart ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-amber-500 hover:bg-amber-600 border-amber-500 text-slate-950 shadow-xs')}">
+                  <button type="button" onclick="advanceTruckGroupStage('${t.id}', 'working')" ${!hasIn || hasStart ? 'disabled' : ''} class="w-full px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-between border transition ${!hasIn || hasStart ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed' : 'bg-amber-500 hover:bg-amber-600 border-amber-500 text-slate-950 shadow-xs'}">
                     <span>${hasStart ? `✓ 2. Mulai ${isIn ? 'Bongkar' : 'Muat'}` : `2. Mulai ${isIn ? 'Bongkar' : 'Muat'}`}</span>
-                    <span class="font-mono text-[10px]">${t.timeStartWork ? t.timeStartWork + ' WIB' : (hasStart ? (t.timeIn + ' WIB') : (hasIn ? 'Klik' : 'Tunggu'))}</span>
+                    <span class="font-mono text-[10px]">${timeStartWork ? timeStartWork + ' WIB' : (hasStart ? (timeIn || '—') + ' WIB' : (hasIn ? 'Klik' : 'Tunggu'))}</span>
                   </button>
-
-                  <!-- Step 3: Mobil Selesai -->
-                  <button type="button" onclick="advanceTruckStage('${t.id}', 'done')" ${!hasStart ? 'disabled' : ''} class="w-full px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-between border transition ${!hasStart ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed' : (isDone ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-emerald-600 hover:bg-emerald-700 border-emerald-600 text-white shadow-xs')}">
-                    <span>${isDone ? '✓ 3. Mobil Selesai' : '3. Konfirmasi Selesai'}</span>
-                    <span class="font-mono text-[10px]">${t.timeOut ? t.timeOut + ' WIB' : (hasStart ? 'Klik' : 'Tunggu')}</span>
+                  <button type="button" onclick="advanceTruckGroupStage('${t.id}', 'done')" ${!hasStart || (isDone && !unsyncedCount) ? 'disabled' : ''} class="w-full px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-between border transition ${!hasStart || (isDone && !unsyncedCount) ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed' : (isDone ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-emerald-600 hover:bg-emerald-700 border-emerald-600 text-white shadow-xs')}">
+                    <span>${isDone ? (unsyncedCount ? `✓ 3. Selesai • Konfirmasi sinkronisasi ${unsyncedCount} SKU` : '✓ 3. Mobil Selesai') : `3. Selesai • Konfirmasi & Sinkronkan ${unsyncedCount} SKU`}</span>
+                    <span class="font-mono text-[10px]">${timeOut ? timeOut + ' WIB' : (hasStart ? 'Klik' : 'Tunggu')}</span>
                   </button>
                 </div>
               </td>
-              <td class="py-3 px-3 font-mono text-[11px] space-y-1 min-w-[155px]">
-                <div class="flex items-center justify-between gap-1">
-                  <span class="text-slate-500">Masuk:</span>
-                  <input type="time" value="${t.timeIn || ''}" onchange="updateTruckTimeField('${t.id}', 'timeIn', this.value)" class="px-1.5 py-0.5 rounded border border-slate-200 font-bold text-slate-900 bg-white" />
-                </div>
-                <div class="flex items-center justify-between gap-1">
-                  <span class="text-slate-500">Mulai:</span>
-                  <input type="time" value="${t.timeStartWork || ''}" onchange="updateTruckTimeField('${t.id}', 'timeStartWork', this.value)" class="px-1.5 py-0.5 rounded border border-slate-200 font-bold text-amber-800 bg-white" />
-                </div>
-                <div class="flex items-center justify-between gap-1">
-                  <span class="text-slate-500">Selesai:</span>
-                  <input type="time" value="${t.timeOut || ''}" onchange="updateTruckTimeField('${t.id}', 'timeOut', this.value)" class="px-1.5 py-0.5 rounded border border-slate-200 font-bold text-emerald-700 bg-white" />
-                </div>
+              <td class="py-3 px-3 font-mono text-[11px] space-y-1 min-w-[170px]">
+                ${timeIn === null ? '<span class="block text-slate-500">Masuk: Bervariasi</span>' : `<label class="flex items-center justify-between gap-1"><span class="text-slate-500">Masuk:</span><input type="time" value="${timeIn}" onchange="updateTruckGroupTimeField('${t.id}', 'timeIn', this.value)" class="px-1.5 py-0.5 rounded border border-slate-200 font-bold text-slate-900 bg-white" /></label>`}
+                ${timeStartWork === null ? '<span class="block text-slate-500">Mulai: Bervariasi</span>' : `<label class="flex items-center justify-between gap-1"><span class="text-slate-500">Mulai:</span><input type="time" value="${timeStartWork}" onchange="updateTruckGroupTimeField('${t.id}', 'timeStartWork', this.value)" class="px-1.5 py-0.5 rounded border border-slate-200 font-bold text-amber-800 bg-white" /></label>`}
+                ${timeOut === null ? '<span class="block text-slate-500">Selesai: Bervariasi</span>' : `<label class="flex items-center justify-between gap-1"><span class="text-slate-500">Selesai:</span><input type="time" value="${timeOut}" onchange="updateTruckGroupTimeField('${t.id}', 'timeOut', this.value)" class="px-1.5 py-0.5 rounded border border-slate-200 font-bold text-emerald-700 bg-white" /></label>`}
                 <div class="pt-0.5 text-[10px] text-slate-600 border-t border-slate-100">
-                  Total: <strong>${dur}</strong>${t.timeStartWork && t.timeOut ? ` • Kerja: ${workDur}` : ''}
+                  Total: <strong>${dur}</strong>${timeStartWork && timeOut ? ` • Kerja: ${workDur}` : ''}
                 </div>
               </td>
-              <td class="py-3 px-3 min-w-[165px]">
-                <span class="inline-block mb-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${isDone ? 'bg-emerald-100 text-emerald-800' : (hasStart ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800')}">
-                  ${t.status}
-                </span>
-                <input type="text" value="${t.notes}" onchange="updateTruckNotes('${t.id}', this.value)" class="w-full px-2 py-1 rounded border border-slate-200 text-[10px] text-slate-600 bg-white" />
-              </td>
-              <td class="py-3 px-3 text-right whitespace-nowrap">
-                ${state.role === 'admin' ? `
-                  <button onclick="deleteTruckLog('${t.id}')" class="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 inline-flex" title="Hapus">
-                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                  </button>
-                ` : `<span class="text-[10px] text-slate-400">-</span>`}
+            </tr>
+            <tr class="bg-slate-50 border-b-2 border-slate-200">
+              <td colspan="5" class="px-3 py-2">
+                <details>
+                  <summary class="block w-full cursor-pointer rounded-lg bg-white px-3 py-2 text-xs font-bold leading-5 text-[#0F2A4A] hover:bg-blue-50 border border-slate-200 break-words">
+                    Lihat ${uniqueSkuCount} SKU • ${activeSkuLogs.length} baris aktif • ${totalQty.toLocaleString('id-ID')} unit
+                    <span class="block mt-0.5 text-[10px] font-semibold text-slate-500">Adjustment: ${adjustedCount} baris • Sesuai tanpa perubahan: ${unchangedCount} baris${zeroQtyCount ? ` • ${zeroQtyCount} qty 0 tidak dihitung sebagai muatan` : ''}</span>
+                  </summary>
+                  <div class="mt-2 overflow-x-auto rounded-lg border border-slate-200 bg-white">
+                    <table class="w-full min-w-[960px] text-[11px]">
+                      <thead class="bg-slate-100 text-slate-600">
+                        <tr>
+                          <th class="px-2 py-2 text-left">SKU & Produk</th>
+                          <th class="px-2 py-2 text-left">DO / Surat Jalan</th>
+                          <th class="px-2 py-2 text-right">Qty</th>
+                          <th class="px-2 py-2 text-right">Berat</th>
+                          <th class="px-2 py-2 text-right">Kubikasi</th>
+                          <th class="px-2 py-2 text-left">Status & Catatan</th>
+                          <th class="px-2 py-2 text-left">Adjustment Jumlah</th>
+                          <th class="px-2 py-2 text-right">Aksi</th>
+                        </tr>
+                      </thead>
+                      <tbody>${detailRows}</tbody>
+                    </table>
+                  </div>
+                </details>
               </td>
             </tr>
           `;
         }).join('');
 
-        const doneCount = filtered.filter(x => x.status === 'Selesai' || x.status === 'Selesai / Keluar').length;
+        const doneCount = groups.filter(group =>
+          group.logs.every(log => log.status === 'Selesai' || log.status === 'Selesai / Keluar')
+        ).length;
         tfoot.innerHTML = `
           <tr>
-            <td colspan="4" class="py-3 px-3 text-right text-amber-300">REKAP ARMADA GATE & DOCK (${filtered.length} MOBIL):</td>
-            <td colspan="3" class="py-3 px-3">
+            <td colspan="3" class="py-3 px-3 text-right text-amber-300">REKAP ARMADA GATE & DOCK (${groups.length} MOBIL):</td>
+            <td colspan="2" class="py-3 px-3">
               <span class="text-sky-300 mr-4">Bongkar: ${inTrucks} Mobil • Muat: ${outTrucks} Mobil</span>
-              <span class="text-emerald-300">Selesai: ${doneCount} • Aktif: ${filtered.length - doneCount}</span>
+              <span class="text-emerald-300">Selesai: ${doneCount} • Aktif: ${groups.length - doneCount}</span>
             </td>
           </tr>
         `;
@@ -3929,6 +4512,17 @@
       const batchDate = document.getElementById('batch-gate-date').value || TODAY_STR;
       const autoSync = document.getElementById('batch-auto-sync').checked;
       const rows = document.querySelectorAll('#batch-gate-tbody .batch-gate-row');
+      const completedRowsToSync = Array.from(rows).filter(row =>
+        row.querySelector('.b-plate').value.trim() &&
+        row.querySelector('.b-status').value === 'Selesai'
+      );
+      let syncConfirmed = false;
+      if (autoSync && completedRowsToSync.length) {
+        syncConfirmed = window.confirm(
+          `Sinkronkan ${completedRowsToSync.length} transaksi selesai dari batch ke stok/peta? Pastikan lokasi aktual setiap SKU sudah benar.`
+        );
+      }
+      const syncDeferred = autoSync && completedRowsToSync.length > 0 && !syncConfirmed;
 
       let savedCount = 0;
       let syncedCount = 0;
@@ -3982,7 +4576,7 @@
           notes
         };
 
-        if (status === 'Selesai' && autoSync) {
+        if (status === 'Selesai' && syncConfirmed) {
           const res = applyMovementSyncToStock(logObj);
           if (res.ok) syncedCount++;
           else {
@@ -4005,7 +4599,8 @@
       refreshAllUI();
       showToast(
         `${savedCount} armada disimpan (${syncedCount} tersinkron otomatis ke stok).` +
-          (syncFailureCount ? ` ${syncFailureCount} gagal sinkron: ${firstSyncFailure}` : ''),
+          (syncFailureCount ? ` ${syncFailureCount} gagal sinkron: ${firstSyncFailure}` : '') +
+          (syncDeferred ? ' Sinkronisasi ditunda; transaksi tetap tersimpan.' : ''),
         syncFailureCount ? 'error' : 'success'
       );
     }
@@ -4224,8 +4819,13 @@
       }
 
       vndBody.innerHTML = vendors.map(v => {
-        const tripCount = state.gateLogs.filter(g => g.vendor === v.name).length;
-        const activeCount = state.gateLogs.filter(g => g.vendor === v.name && g.status !== 'Selesai' && g.status !== 'Selesai / Keluar').length;
+        const vendorLogs = state.gateLogs.filter(g => g.vendor === v.name);
+        const tripCount = new Set(vendorLogs.map(getGateTripKey)).size;
+        const activeCount = new Set(
+          vendorLogs
+            .filter(g => g.status !== 'Selesai' && g.status !== 'Selesai / Keluar')
+            .map(getGateTripKey)
+        ).size;
 
         return `
           <tr class="hover:bg-slate-50 transition">
@@ -4646,8 +5246,8 @@
       let inToday = 0, outToday = 0;
       todayLogs.forEach(g => {
         const flow = g.flowType || (g.type === 'Bongkar' ? 'Inbound' : 'Outbound');
-        if (flow === 'Inbound') inToday += Number(g.qty || g.stacks) || 0;
-        else outToday += Number(g.qty || g.stacks) || 0;
+        if (flow === 'Inbound') inToday += getGateLogQty(g);
+        else outToday += getGateLogQty(g);
       });
 
       const heroStockUnits = document.getElementById('hero-stock-units');
@@ -4844,19 +5444,59 @@
 
       // Antrean Armada Hari Ini
       const truckContainer = document.getElementById('dash-active-trucks-list');
-      truckContainer.innerHTML = todayLogs.map(t => {
-        const isDone = t.status === 'Selesai';
+      const todayTrips = groupGateLogsByTrip(todayLogs);
+      truckContainer.innerHTML = todayTrips.map(group => {
+        const tripLogs = group.logs;
+        const t = tripLogs[0];
+        const statuses = Array.from(new Set(tripLogs.map(log => log.status || 'Menunggu Antrian')));
+        const isDone = tripLogs.every(log => log.status === 'Selesai' || log.status === 'Selesai / Keluar');
+        const unsyncedCount = tripLogs.filter(log => !log.syncedToStock).length;
+        const activeSkuGroups = new Map();
+        tripLogs.forEach(log => {
+          const qty = getGateLogQty(log);
+          if (qty <= 0) return;
+          const sku = log.sku || log.itemName || log.id;
+          const key = `${sku}|${log.itemName || ''}`;
+          const current = activeSkuGroups.get(key) || { sku, itemName: log.itemName || '-', qty: 0 };
+          current.qty += qty;
+          activeSkuGroups.set(key, current);
+        });
+        const activeSkus = Array.from(activeSkuGroups.values());
+        const totalQty = activeSkus.reduce((sum, item) => sum + item.qty, 0);
+        const zeroQtyCount = tripLogs.filter(log => getGateLogQty(log) === 0).length;
+        const syncErrors = Array.from(new Set(tripLogs.map(log => log.syncError).filter(Boolean)));
+        const isSynced = unsyncedCount === 0;
+        const stageLabel = statuses.length === 1 ? statuses[0] : 'Status bervariasi';
+        const skuDetails = activeSkus.map(item => `
+          <div class="flex items-start justify-between gap-2 py-1 border-t border-slate-100">
+            <span class="min-w-0"><strong class="font-mono">${escapeHtml(item.sku)}</strong><span class="block text-slate-500">${escapeHtml(item.itemName)}</span></span>
+            <span class="shrink-0 font-mono font-bold">${item.qty.toLocaleString('id-ID')} unit</span>
+          </div>
+        `).join('');
+        const syncMessage = unsyncedCount
+          ? isDone
+            ? `Selesai, tetapi ${unsyncedCount} baris belum tersinkron. Buka Detail untuk konfirmasi.`
+            : 'Sinkronisasi stok tersedia setelah armada selesai.'
+          : 'Semua baris tersinkron ke stok.';
         return `
-          <div class="p-3 rounded-xl border ${isDone ? 'bg-slate-50 border-slate-200' : 'bg-amber-50/60 border-amber-200'} text-xs space-y-1">
+          <div class="p-3 rounded-xl border ${isSynced && isDone ? 'bg-slate-50 border-slate-200' : 'bg-amber-50/60 border-amber-200'} text-xs space-y-1.5">
             <div class="flex items-center justify-between">
-              <span class="font-mono font-extrabold text-slate-900">${t.plate}</span>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isDone ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-200 text-amber-950'}">${t.status}</span>
+              <span class="font-mono font-extrabold text-slate-900">${escapeHtml(t.plate || 'Nopol tidak tercantum')}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isDone ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-200 text-amber-950'}">${escapeHtml(stageLabel)}</span>
             </div>
-            <p class="font-semibold text-slate-700 truncate">${t.clientName}</p>
+            <p class="font-semibold text-slate-700 truncate">${escapeHtml(t.clientName || '-')}</p>
             <div class="flex justify-between text-[11px] text-slate-500 font-mono">
-              <span>${t.dock} • ${t.type}</span>
-              <span>Masuk: ${t.timeIn || '-'}</span>
+              <span>${escapeHtml(t.dock || 'Dock belum ditentukan')} • ${t.flowType === 'Inbound' || t.type === 'Bongkar' ? 'Bongkar' : 'Muat'}</span>
+              <span>Masuk: ${escapeHtml(t.timeIn || '-')}</span>
             </div>
+            <div class="text-[11px] font-semibold ${isSynced ? 'text-emerald-700' : 'text-amber-800'}">${syncMessage}</div>
+            ${syncErrors.length ? `<div class="text-[10px] text-red-700 break-words">Gagal sinkron: ${escapeHtml(syncErrors[0])}</div>` : ''}
+            <details class="rounded-lg bg-white/80 px-2.5 py-1.5">
+              <summary class="cursor-pointer font-bold text-[11px] text-[#0F2A4A]">${activeSkus.length} SKU • ${totalQty.toLocaleString('id-ID')} unit</summary>
+              <div class="mt-1">${skuDetails || '<p class="py-1 text-[10px] text-slate-500">Tidak ada SKU aktif; qty 0 tidak dihitung sebagai muatan.</p>'}
+                ${zeroQtyCount ? `<p class="mt-1 border-t border-slate-100 pt-1 text-[10px] text-slate-500">${zeroQtyCount} baris qty 0 tidak termasuk muatan.</p>` : ''}
+              </div>
+            </details>
           </div>
         `;
       }).join('') || `<p class="text-xs text-slate-400 text-center py-6">Tidak ada armada tercatat hari ini.</p>`;
@@ -7447,7 +8087,7 @@
         if (hasVolume) volumeRecords++;
         if (flow === 'Inbound') {
           inDocs++;
-          inQty += Number(t.qty || t.stacks) || 0;
+          inQty += getGateLogQty(t);
           inWeight += Number(t.weightKg) || 0;
           if (hasVolume) {
             inVolume += volume;
@@ -7455,7 +8095,7 @@
           }
         } else {
           outDocs++;
-          outQty += Number(t.qty || t.stacks) || 0;
+          outQty += getGateLogQty(t);
           outWeight += Number(t.weightKg) || 0;
           if (hasVolume) {
             outVolume += volume;
@@ -7500,7 +8140,7 @@
       filteredLogs.forEach((t, idx) => {
         const flow = t.flowType || (t.type === 'Bongkar' ? 'Inbound' : 'Outbound');
         const isIn = flow === 'Inbound';
-        const q = Number(t.qty || t.stacks) || 0;
+        const q = getGateLogQty(t);
         aoa.push([
           idx + 1,
           t.date,

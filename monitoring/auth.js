@@ -83,6 +83,12 @@ export async function signIn(email, password, expectedRole, application = "fleet
   const credential = await signInWithEmailAndPassword(services.auth, email, password);
   const token = await getIdTokenResult(credential.user, true);
   const role = token.claims.role;
+  if (!role) {
+    await signOut(services.auth);
+    const error = new Error("Akun Firebase belum memiliki custom claim role.");
+    error.code = "auth/missing-role";
+    throw error;
+  }
   const destinationsByApplication = {
     fleet: {
       admin: "./admin.html",
@@ -97,7 +103,9 @@ export async function signIn(email, password, expectedRole, application = "fleet
   const destinations = destinationsByApplication[application];
   if (!destinations || !destinations[role]) {
     await signOut(services.auth);
-    throw new Error("Akun belum memiliki role akses yang valid. Hubungi administrator.");
+    const error = new Error("Role akun ini tidak memiliki akses ke aplikasi yang dipilih.");
+    error.code = "auth/role-mismatch";
+    throw error;
   }
   if (expectedRole && role !== expectedRole) {
     await signOut(services.auth);
