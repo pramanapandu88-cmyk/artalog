@@ -51,6 +51,30 @@
     ::-webkit-scrollbar-thumb:hover {
       background: #94a3b8;
     }
+    #stock-list-scroll-top {
+      height: 14px;
+      overflow-y: hidden;
+      scrollbar-color: #1d4ed8 #dbeafe;
+      scrollbar-width: thin;
+    }
+    #stock-list-scroll-top::-webkit-scrollbar {
+      height: 12px;
+    }
+    #stock-list-scroll-top::-webkit-scrollbar-track {
+      background: #dbeafe;
+      border-radius: 9999px;
+    }
+    #stock-list-scroll-top::-webkit-scrollbar-thumb {
+      background: #1d4ed8;
+      border: 3px solid #dbeafe;
+      border-radius: 9999px;
+    }
+    #stock-list-scroll::-webkit-scrollbar {
+      height: 0;
+    }
+    #stock-list-scroll {
+      scrollbar-width: none;
+    }
     canvas {
       touch-action: none;
     }
@@ -352,9 +376,9 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <button onclick="openPlacementModal()" class="px-4 py-2 rounded-xl bg-[#1D4ED8] hover:bg-blue-800 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition">
+          <button onclick="switchTab('gate')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition">
             <i data-lucide="package-plus" class="w-4 h-4"></i>
-            <span>+ Tempatkan Produk / Pallet</span>
+            <span>Input Inbound</span>
           </button>
           <button onclick="openAutoFitModal()" id="btn-auto-fit" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 transition">
             <i data-lucide="scan-line" class="w-4 h-4"></i>
@@ -509,12 +533,12 @@
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-xl font-extrabold text-slate-900">Daftar Produk & Stok Gudang (Filter Multi-Dimensi & Sync Excel)</h2>
-          <p class="text-xs text-slate-500">Filter berdasarkan periode atau rentang tanggal manual, Perusahaan Klien, Kategori, Zona, & Status — hasil filter langsung tersinkron ke Export Excel (.xlsx).</p>
+          <p class="text-xs text-slate-500">Saldo hanya berubah melalui transaksi Inbound/Outbound atau Adjustment. Daftar menampilkan mutasi per SKU dan perusahaan; hasil filter tersinkron ke Export Excel (.xlsx).</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <button onclick="openPlacementModal()" class="px-4 py-2.5 rounded-xl bg-[#1D4ED8] hover:bg-blue-800 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition">
+          <button onclick="switchTab('gate')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition">
             <i data-lucide="plus" class="w-4 h-4"></i>
-            <span>+ Tambah Stok ke Gudang</span>
+            <span>Input Inbound</span>
           </button>
           <button onclick="exportStockListOnly()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-md transition">
             <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
@@ -558,13 +582,13 @@
               </label>
             </div>
             <span id="stock-period-badge" class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-semibold border border-slate-200">
-              Rentang: Semua Tanggal Masuk
+              Rentang: Semua Periode Transaksi
             </span>
             <span id="stock-range-error" class="hidden text-red-600 font-semibold">Tanggal awal tidak boleh setelah tanggal akhir.</span>
           </div>
         </div>
 
-        <!-- Baris 2: Filter Perusahaan Klien, Kategori, Zona, Status, Pencarian & Reset -->
+        <!-- Baris 2: Filter Perusahaan Klien, Kategori, Status, Pencarian & Reset -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center">
           <div class="lg:col-span-3">
             <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Perusahaan Klien</label>
@@ -583,13 +607,6 @@
           </div>
 
           <div class="lg:col-span-2">
-            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Zona Gudang</label>
-            <select id="stock-filter-zone" onchange="renderStockListTable()" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold text-slate-800 bg-white">
-              <option value="all">Semua Zona</option>
-            </select>
-          </div>
-
-          <div class="lg:col-span-2">
             <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Status / Kondisi Stok</label>
             <select id="stock-filter-status" onchange="renderStockListTable()" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold text-slate-800 bg-white">
               <option value="all">Semua Status</option>
@@ -597,10 +614,14 @@
               <option value="Overstack">Overstack (Melebihi Batas)</option>
               <option value="Siap Muat">Siap Muat / Dispatch</option>
               <option value="Karantina / Hold">Karantina / Hold</option>
-              <option value="Belum masuk lokasi">Belum masuk lokasi</option>
-              <option value="Sebagian masuk lokasi">Sebagian masuk lokasi</option>
-              <option value="Semua masuk lokasi">Semua masuk lokasi</option>
-              <option value="Saldo 0">Saldo 0</option>
+            </select>
+          </div>
+
+          <div class="lg:col-span-2">
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Aktivitas Periode</label>
+            <select id="stock-filter-activity" onchange="renderStockListTable()" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold text-slate-800 bg-white">
+              <option value="all">Semua Saldo</option>
+              <option value="inout">Hanya transaksi In/Out</option>
             </select>
           </div>
 
@@ -619,14 +640,16 @@
         </div>
 
         <!-- Baris 3: Ringkasan Dinamis Hasil Filter -->
-        <div class="bg-slate-900 text-white rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="bg-[#0F2A4A] text-white rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2">
             <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
             <span id="stock-filter-count" class="font-bold text-sky-300">Menampilkan 0 dari 0 stok</span>
           </div>
           <div class="flex flex-wrap items-center gap-4 font-mono text-[11px]">
-            <span>Total Tumpukan: <strong id="stock-sum-stacks" class="text-amber-300">0 Layer</strong></span>
-            <span>Luas Tapak: <strong id="stock-sum-area" class="text-sky-200">0.0 m²</strong></span>
+            <span>Stok Akhir: <strong id="stock-sum-ending" class="text-sky-200">0 Unit</strong></span>
+            <span>Inbound: <strong id="stock-sum-inbound" class="text-emerald-300">+0 Unit</strong></span>
+            <span>Outbound: <strong id="stock-sum-outbound" class="text-amber-300">-0 Unit</strong></span>
+            <span>Adjustment: <strong id="stock-sum-adjustment" class="text-purple-300">0 Unit</strong></span>
             <span>Total Volume: <strong id="stock-sum-vol" class="text-emerald-300">0.00 m³</strong></span>
             <span>Total Berat: <strong id="stock-sum-weight" class="text-white">0 kg</strong></span>
           </div>
@@ -635,18 +658,34 @@
 
       <!-- Tabel Lengkap Daftar Produk & Stok Gudang -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
+        <div id="stock-list-scroll-top" onscroll="syncStockListScroll(this)" class="overflow-x-scroll touch-pan-x overscroll-x-contain border-b border-blue-100 bg-blue-50">
+          <div id="stock-list-scroll-top-content" class="h-px"></div>
+        </div>
+        <div id="stock-list-scroll" onscroll="syncStockListScroll(this)" class="overflow-x-auto touch-pan-x overscroll-x-contain">
+          <table class="w-full min-w-[1600px] text-left border-collapse text-xs">
             <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold">
-                <th class="py-3.5 px-3">Tgl Masuk & No. DO</th>
+              <tr class="whitespace-nowrap bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold">
+                <th class="py-3.5 px-3 text-right">No</th>
+                <th id="stock-date-sort-header" aria-sort="descending" class="py-3.5 px-3">
+                  <button type="button" onclick="toggleStockSort('date')" aria-label="Urutkan berdasarkan tanggal transaksi In atau Out" class="inline-flex items-center gap-1.5 hover:text-[#0F2A4A]">
+                    <span>Tanggal In/Out Terakhir</span><span id="stock-sort-date-indicator" class="text-[#1D4ED8]">↓ Terbaru</span>
+                  </button>
+                </th>
                 <th class="py-3.5 px-3">Perusahaan Klien & PIC</th>
                 <th class="py-3.5 px-3">Kategori & Sub-Jenis</th>
-                <th class="py-3.5 px-3">Nama Barang / SKU</th>
-                <th class="py-3.5 px-3">Zona & Koordinat</th>
+                <th id="stock-name-sort-header" aria-sort="none" class="py-3.5 px-3">
+                  <button type="button" onclick="toggleStockSort('name')" aria-label="Urutkan nama barang A sampai Z atau Z sampai A" class="inline-flex items-center gap-1.5 hover:text-[#0F2A4A]">
+                    <span>Nama Barang / SKU</span><span id="stock-sort-name-indicator" class="text-slate-400">↕ Urutkan</span>
+                  </button>
+                </th>
                 <th class="py-3.5 px-3">Dimensi (P×L×T)</th>
-                <th class="py-3.5 px-3">Tumpukan & Tinggi</th>
-                <th class="py-3.5 px-3">Volume & Berat</th>
+                <th class="py-3.5 px-3 text-right">Stok Awal</th>
+                <th class="py-3.5 px-3 text-right">In</th>
+                <th class="py-3.5 px-3 text-right">Out</th>
+                <th class="py-3.5 px-3 text-right">Adjustment</th>
+                <th class="py-3.5 px-3 text-right">Stok Akhir</th>
+                <th class="py-3.5 px-3 text-right">m³ Satuan</th>
+                <th class="py-3.5 px-3 text-right">m³ Total</th>
                 <th class="py-3.5 px-3">Utilization (%)</th>
                 <th class="py-3.5 px-3">Status Kondisi</th>
                 <th class="py-3.5 px-3 text-right">Aksi</th>
@@ -1248,7 +1287,7 @@
       <div class="bg-[#0F2A4A] text-white px-5 py-4 flex items-center justify-between">
         <div>
           <h3 id="modal-placement-title" class="font-extrabold text-base">Tempatkan Produk / Pallet ke Gudang & Peta</h3>
-          <p class="text-xs text-blue-200">Pilih item dari Master Terpadu atau sesuaikan dimensi, tumpukan & klien secara manual</p>
+          <p class="text-xs text-blue-200">Atur penempatan dan dimensi fisik. Jumlah saldo hanya berubah melalui Inbound, Outbound, atau Adjustment.</p>
         </div>
         <button onclick="closeModal('modal-placement')" class="p-1.5 rounded-lg hover:bg-white/15">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -1998,6 +2037,8 @@
     let pendingBalancePlacementId = null;
     let mapListFilter = 'all';
     let stockPeriodFilter = 'all';
+    let stockSortField = 'date';
+    let stockSortDirection = 'desc';
     let gateDatePreset = 'today';
     let gateFlowFilter = 'all';
     let gateReportView = 'inout'; // 'inout' (Mutasi Barang Klien) | 'fleet' (Log Armada & Dock)
@@ -2316,6 +2357,10 @@
         return;
       }
       const existingPlacement = id ? state.placements.find(p => p.id === id) : null;
+      if (!id && !sourceBalance) {
+        showToast('Saldo stok tidak dapat dibuat langsung dari peta. Catat transaksi Inbound terlebih dahulu.', 'error');
+        return;
+      }
       const layerMaster = state.masterCatalog.find(item =>
         item.sku === document.getElementById('place-sku').value.trim().toUpperCase() &&
         item.defaultClient === document.getElementById('place-client').value.trim()
@@ -2380,11 +2425,10 @@
         sourceBalanceId: sourceBalance?.id || state.placements.find(p => p.id === id)?.sourceBalanceId || ''
       };
 
-      const linkedBalance = existingPlacement && state.unlocatedStocks.find(item => item.id === existingPlacement.sourceBalanceId);
-      if (linkedBalance &&
-          (data.sku !== linkedBalance.sku || data.name !== linkedBalance.name || data.clientName !== linkedBalance.clientName ||
-           data.mainType !== existingPlacement.mainType)) {
-        showToast('Identitas produk dan perusahaan yang terhubung ke saldo tidak dapat diubah dari peta.', 'error');
+      if (existingPlacement &&
+          (data.sku !== existingPlacement.sku || data.name !== existingPlacement.name ||
+           data.clientName !== existingPlacement.clientName || data.mainType !== existingPlacement.mainType)) {
+        showToast('SKU, nama, kategori, dan perusahaan stok terkunci. Ubah saldo hanya melalui Inbound, Outbound, atau Adjustment.', 'error');
         return;
       }
 
@@ -2398,7 +2442,7 @@
         if (idx !== -1) {
           data.qty = Number.isFinite(Number(state.placements[idx].qty))
             ? Number(state.placements[idx].qty)
-            : (data.mainType === 'Pallet' ? data.stacks : data.stacks * 25);
+            : getPlacementQty(state.placements[idx]);
           state.placements
             .filter(p => getPlacementStackGroupId(p) === data.stackGroupId)
             .forEach(p => {
@@ -2423,32 +2467,6 @@
             if (!productMaster.heightM) productMaster.heightM = data.heightM;
             if (!Number(productMaster.weightKg)) productMaster.weightKg = data.unitWeightKg;
           }
-        } else {
-          const z = findZoneAt(data.x + 0.1, data.y + 0.1);
-          state.gateLogs.unshift({
-            id: makeEntityId('TRK'),
-            date: data.entryDate || TODAY_STR,
-            flowType: 'Inbound',
-            type: 'Bongkar',
-            clientName: data.clientName || 'Umum',
-            doNumber: data.doNumber || data.id,
-            masterId: '',
-            sku: data.sku,
-            itemName: data.name,
-            mainType: data.mainType,
-            qty: estQty,
-            weightKg: data.weightKg * data.stacks,
-            zoneId: z ? z.id : 'Z-A',
-            plate: 'INPUT-PETA',
-            driver: state.role === 'admin' ? 'Admin Gudang' : 'Operator Gudang',
-            vendor: 'Input Langsung Peta/Stok',
-            dock: z ? z.id : 'Gudang',
-            timeIn: getCurrentTimeHHMM(),
-            timeOut: getCurrentTimeHHMM(),
-            status: 'Selesai',
-            syncedToStock: true,
-            notes: `Penempatan langsung ${estQty} unit (${data.name}) ke peta gudang.`
-          });
         }
       }
 
@@ -2462,52 +2480,6 @@
         : stackTarget
           ? `${data.name} berhasil ditumpuk bersama produk lain di lokasi yang dipilih.`
           : `Item ${data.name} (${data.stacks} layer) berhasil disimpan ke peta & stok.`, 'success');
-    }
-
-    function deletePlacement(id) {
-      if (state.role !== 'admin') return;
-      const target = state.placements.find(p => p.id === id);
-      if (target) {
-        const sourceBalance = state.unlocatedStocks.find(item => item.id === target.sourceBalanceId);
-        const outQty = target.qty || (target.mainType === 'Pallet' ? target.stacks : target.stacks * 25);
-        if (sourceBalance) {
-          sourceBalance.qtyRemaining = Math.min(
-            Number(sourceBalance.qtyTotal) || 0,
-            (Number(sourceBalance.qtyRemaining) || 0) + outQty
-          );
-        } else {
-          const z = findZoneAt(target.x + 0.1, target.y + 0.1);
-          state.gateLogs.unshift({
-            id: makeEntityId('TRK'),
-            date: TODAY_STR,
-            flowType: 'Outbound',
-            type: 'Muat',
-            clientName: target.clientName || 'Umum',
-            doNumber: target.doNumber || target.id,
-            masterId: '',
-            sku: target.sku,
-            itemName: target.name,
-            mainType: target.mainType,
-            qty: outQty,
-            weightKg: target.weightKg * target.stacks,
-            zoneId: z ? z.id : 'Z-A',
-            plate: 'KELUAR-STOK',
-            driver: 'Admin Gudang',
-            vendor: 'Pengeluaran Stok Langsung',
-            dock: z ? z.id : 'Gudang',
-            timeIn: getCurrentTimeHHMM(),
-            timeOut: getCurrentTimeHHMM(),
-            status: 'Selesai',
-            syncedToStock: true,
-            notes: `Pengeluaran penuh ${outQty} unit (${target.name}) dari gudang.`
-          });
-        }
-      }
-      state.placements = state.placements.filter(p => p.id !== id);
-      if (selectedPlacementId === id) selectedPlacementId = state.placements[0]?.id || null;
-      saveState();
-      refreshAllUI();
-      showToast('Item dikeluarkan dari gudang & dicatat di laporan Outbound.', 'info');
     }
 
     // =====================================================================
@@ -2526,6 +2498,35 @@
       if (refDateWrap) refDateWrap.classList.toggle('hidden', period === 'all' || period === 'custom');
       if (customRangeWrap) customRangeWrap.classList.toggle('hidden', period !== 'custom');
       renderStockListTable();
+    }
+
+    function toggleStockSort(field) {
+      if (field !== 'date' && field !== 'name') return;
+      if (stockSortField === field) {
+        stockSortDirection = stockSortDirection === 'asc' ? 'desc' : 'asc';
+      } else {
+        stockSortField = field;
+        stockSortDirection = field === 'date' ? 'desc' : 'asc';
+      }
+      renderStockListTable();
+    }
+
+    function updateStockSortHeaders() {
+      const dateHeader = document.getElementById('stock-date-sort-header');
+      const nameHeader = document.getElementById('stock-name-sort-header');
+      const dateIndicator = document.getElementById('stock-sort-date-indicator');
+      const nameIndicator = document.getElementById('stock-sort-name-indicator');
+      const isDateSort = stockSortField === 'date';
+      const isNameSort = stockSortField === 'name';
+
+      if (dateHeader) dateHeader.setAttribute('aria-sort', isDateSort ? (stockSortDirection === 'desc' ? 'descending' : 'ascending') : 'none');
+      if (nameHeader) nameHeader.setAttribute('aria-sort', isNameSort ? (stockSortDirection === 'asc' ? 'ascending' : 'descending') : 'none');
+      if (dateIndicator) dateIndicator.textContent = isDateSort
+        ? (stockSortDirection === 'desc' ? '↓ Terbaru' : '↑ Terlama')
+        : '↕ Urutkan';
+      if (nameIndicator) nameIndicator.textContent = isNameSort
+        ? (stockSortDirection === 'asc' ? '↑ A–Z' : '↓ Z–A')
+        : '↕ Urutkan';
     }
 
     function makeDateRange(start, end) {
@@ -2567,7 +2568,7 @@
         return makeDateRange('', '');
       }
 
-      const fmt = (d) => d.toISOString().slice(0, 10);
+      const fmt = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       if (period === 'daily') {
         const s = fmt(ref);
         return makeDateRange(s, s);
@@ -2608,10 +2609,10 @@
       const zoneSel = document.getElementById('stock-filter-zone');
       const opnameClientSel = document.getElementById('opname-client-filter');
       const historyClientSel = document.getElementById('history-client-filter');
-      if (!clientSel || !zoneSel) return;
+      if (!clientSel) return;
 
       const prevClient = clientSel.value;
-      const prevZone = zoneSel.value;
+      const prevZone = zoneSel?.value || 'all';
 
       const allClients = Array.from(new Set([
         ...state.masterCompanies.map(c => c.name),
@@ -2639,10 +2640,12 @@
         if (allClients.includes(prevHisClient)) historyClientSel.value = prevHisClient;
       }
 
-      zoneSel.innerHTML = `<option value="all">Semua Zona (${state.zones.length})</option>` +
-        `<option value="unlocated">Belum Berlokasi</option>` +
-        state.zones.map(z => `<option value="${z.id}">${z.id} — ${z.name.split('—')[1]?.trim() || z.name}</option>`).join('');
-      if (prevZone === 'unlocated' || state.zones.some(z => z.id === prevZone)) zoneSel.value = prevZone;
+      if (zoneSel) {
+        zoneSel.innerHTML = `<option value="all">Semua Zona (${state.zones.length})</option>` +
+          `<option value="unlocated">Belum Berlokasi</option>` +
+          state.zones.map(z => `<option value="${z.id}">${z.id} — ${z.name.split('—')[1]?.trim() || z.name}</option>`).join('');
+        if (prevZone === 'unlocated' || state.zones.some(z => z.id === prevZone)) zoneSel.value = prevZone;
+      }
     }
 
     function getStockListFilters() {
@@ -2656,16 +2659,16 @@
         yearly: 'Tahunan',
         custom: 'Manual'
       }[stockPeriodFilter] || 'Semua Waktu';
-      if (badge) badge.textContent = `Rentang: ${periodName} — ${getDateRangeLabel(range, 'Semua Tanggal Masuk')}`;
+      if (badge) badge.textContent = `Rentang: ${periodName} — ${getDateRangeLabel(range, 'Semua Periode Transaksi')}`;
       updateDateRangeError('stock-range-error', range);
 
       const clientVal = document.getElementById('stock-filter-client')?.value || 'all';
       const catVal = document.getElementById('stock-filter-cat')?.value || 'all';
-      const zoneVal = document.getElementById('stock-filter-zone')?.value || 'all';
       const statusVal = document.getElementById('stock-filter-status')?.value || 'all';
+      const activityVal = document.getElementById('stock-filter-activity')?.value || 'all';
       const q = (document.getElementById('stock-search')?.value || '').trim().toLowerCase();
 
-      return { range, clientVal, catVal, zoneVal, statusVal, q };
+      return { range, clientVal, catVal, statusVal, activityVal, q };
     }
 
     function getStockBalanceMaster(balance) {
@@ -2690,66 +2693,182 @@
         : 0;
     }
 
-    function getStockBalanceUnitWeightKg(balance, master = getStockBalanceMaster(balance)) {
-      const weight = Number(balance.unitWeightKg) || Number(master && master.weightKg);
-      return Number.isFinite(weight) && weight > 0 ? weight : 0;
+    function findStockMaster(sku, clientName) {
+      return state.masterCatalog.find(master =>
+        master.sku === sku && (!master.defaultClient || master.defaultClient === clientName)
+      ) || null;
     }
 
-    function getStockBalanceLocationStatus(balance) {
-      const totalQty = Math.max(0, Number(balance.qtyTotal) || 0);
-      const remainingQty = Math.max(0, Number(balance.qtyRemaining) || 0);
-      if (totalQty === 0) return 'Saldo 0';
-      if (remainingQty === 0) return 'Semua masuk lokasi';
-      return remainingQty < totalQty ? 'Sebagian masuk lokasi' : 'Belum masuk lokasi';
+    function getStockUnitVolumeM3(item, master = findStockMaster(item.sku, item.clientName)) {
+      const sourceBalance = item.sourceBalanceId
+        ? state.unlocatedStocks.find(balance => balance.id === item.sourceBalanceId)
+        : state.unlocatedStocks.includes(item) ? item : null;
+      if (sourceBalance) {
+        const balanceVolume = getStockBalanceUnitVolumeM3(sourceBalance, master);
+        if (balanceVolume > 0) return balanceVolume;
+      }
+      const explicitVolume = Number(item.unitVolumeM3) || Number(master && master.unitVolumeM3);
+      if (Number.isFinite(explicitVolume) && explicitVolume > 0) return explicitVolume;
+      const dimensions = [
+        Number(master && master.lengthM) || Number(item.lengthM),
+        Number(master && master.widthM) || Number(item.widthM),
+        Number(master && master.heightM) || Number(item.heightM)
+      ];
+      return dimensions.every(value => Number.isFinite(value) && value > 0)
+        ? dimensions.reduce((product, value) => product * value, 1)
+        : 0;
     }
 
-    function getFilteredStockItems(filters = getStockListFilters()) {
-      return state.placements.filter(p => {
-        const entry = p.entryDate || TODAY_STR;
-        if (!isDateInRange(entry, filters.range)) return false;
-        if (filters.clientVal !== 'all' && p.clientName !== filters.clientVal) return false;
-        if (filters.catVal !== 'all' && p.mainType !== filters.catVal) return false;
-
-        const z = findZoneAt(p.x + 0.1, p.y + 0.1);
-        const zId = z ? z.id : 'LUAR';
-        if (filters.zoneVal !== 'all' && zId !== filters.zoneVal) return false;
-
-        const maxH = z ? z.maxHeightM : state.warehouse.heightM;
-        const isOver = getStackGroupHeight(getPlacementStackGroupId(p)) > maxH;
-        const effectiveStatus = isOver ? 'Overstack' : (p.status || 'Normal / Baik');
-        if (filters.statusVal !== 'all' && effectiveStatus !== filters.statusVal) return false;
-
-        if (filters.q) {
-          const hay = `${p.id} ${p.sku} ${p.name} ${p.subType} ${p.clientName} ${p.picName} ${p.doNumber} ${zId} x:${p.x} y:${p.y}`.toLowerCase();
-          if (!hay.includes(filters.q)) return false;
+    function getFilteredStockLedgerRows(filters = getStockListFilters()) {
+      if (!filters.range.valid) return [];
+      const rowsByKey = new Map();
+      const makeKey = (item, fallbackId) => JSON.stringify([
+        item.clientName || 'Umum',
+        String(item.sku || '').trim() || `id:${fallbackId || item.id || 'tanpa-sku'}`
+      ]);
+      const ensureRow = (item, fallbackId) => {
+        const key = makeKey(item, fallbackId);
+        let row = rowsByKey.get(key);
+        if (!row) {
+          row = {
+            key,
+            sku: String(item.sku || '').trim(),
+            clientName: item.clientName || 'Umum',
+            name: item.name || '',
+            mainType: item.mainType || 'Produk',
+            subType: item.subType || '',
+            picName: item.picName || '',
+            items: [],
+            history: [],
+            inbound: 0,
+            outbound: 0,
+            adjustment: 0,
+            currentQty: 0,
+            openingQty: 0,
+            endingQty: 0,
+            unitVolumeM3: 0,
+            totalVolumeM3: null,
+            status: 'Normal / Baik',
+            latestDate: '',
+            latestTime: '',
+            latestMovementType: '',
+            latestReference: ''
+          };
+          rowsByKey.set(key, row);
         }
-        return true;
+        if (item && !row.items.includes(item)) row.items.push(item);
+        if (!row.name && item.name) row.name = item.name;
+        if ((!row.mainType || row.mainType === 'Produk') && item.mainType) row.mainType = item.mainType;
+        if (!row.subType && item.subType) row.subType = item.subType;
+        if (!row.picName && item.picName) row.picName = item.picName;
+        return row;
+      };
+
+      const currentInventory = getDashboardInventory();
+      currentInventory.forEach(stock => {
+        const row = ensureRow(stock, stock.sku);
+        row.currentQty = Number(stock.quantity) || 0;
       });
-    }
 
-    function getFilteredUnlocatedStocks(filters = getStockListFilters()) {
-      return (state.unlocatedStocks || []).filter(item => {
-        const remainingQty = Math.max(0, Number(item.qtyRemaining) || 0);
-        if (remainingQty <= 0) return false;
-        if (!isDateInRange(item.snapshotDate || TODAY_STR, filters.range)) return false;
-        if (filters.clientVal !== 'all' && item.clientName !== filters.clientVal) return false;
+      (state.unlocatedStocks || []).forEach(item => ensureRow(item, item.id));
+      state.placements.forEach(item => ensureRow(item, item.id));
+      state.inventoryHistory.forEach(item => {
+        if (!item.sku) return;
+        const row = ensureRow(item, item.sku);
+        row.history.push(item);
+      });
 
-        const master = getStockBalanceMaster(item);
-        const mainType = item.mainType || (master && master.mainType) || 'Produk';
-        if (filters.catVal !== 'all' && mainType !== filters.catVal) return false;
-
-        if (filters.zoneVal !== 'all' &&
-            filters.zoneVal !== 'unlocated') return false;
-
-        const locationStatus = getStockBalanceLocationStatus(item);
-        if (filters.statusVal !== 'all' &&
-            filters.statusVal !== 'Normal / Baik' &&
-            locationStatus !== filters.statusVal) return false;
-        if (filters.q) {
-          const hay = `${item.id} ${item.sku} ${item.name} ${item.clientName} ${item.doNumber} ${mainType} ${item.snapshotDate}`.toLowerCase();
-          if (!hay.includes(filters.q)) return false;
+      const rows = [];
+      rowsByKey.forEach(row => {
+        const master = findStockMaster(row.sku, row.clientName);
+        if (master) {
+          row.name = row.name || master.name || row.sku;
+          row.mainType = master.mainType || row.mainType;
+          row.subType = row.subType || master.subType || '';
+          row.picName = row.picName || master.defaultPic || '';
         }
-        return true;
+        const itemForVolume = row.items.find(item => getStockUnitVolumeM3(item, master) > 0) || {};
+        row.unitVolumeM3 = getStockUnitVolumeM3(itemForVolume, master);
+        if (!row.unitVolumeM3 && row.currentQty > 0) {
+          const current = currentInventory.find(stock =>
+            stock.sku === row.sku && (stock.clientName || 'Umum') === row.clientName
+          );
+          if (current && current.volumeM3 > 0) row.unitVolumeM3 = current.volumeM3 / row.currentQty;
+        }
+
+        const placements = row.items.filter(item => state.placements.includes(item));
+        const balances = row.items.filter(item => state.unlocatedStocks.includes(item));
+        row.placements = placements;
+        row.balances = balances;
+        row.locationCount = placements.length;
+        row.unlocatedQty = balances.reduce((sum, item) => sum + Math.max(0, Number(item.qtyRemaining) || 0), 0);
+        row.placements.forEach(item => {
+          const zone = findZoneAt(item.x + 0.1, item.y + 0.1);
+          const maxHeight = zone ? zone.maxHeightM : state.warehouse.heightM;
+          if (getStackGroupHeight(getPlacementStackGroupId(item)) > maxHeight) row.status = 'Overstack';
+          else if (row.status !== 'Overstack' && item.status && item.status !== 'Normal / Baik') row.status = item.status;
+        });
+        if (row.status === 'Normal / Baik' && row.unlocatedQty >= row.currentQty && row.currentQty > 0) {
+          row.locationNote = 'Belum ditempatkan';
+        } else if (row.unlocatedQty > 0) {
+          row.locationNote = 'Sebagian belum ditempatkan';
+        } else {
+          row.locationNote = row.currentQty > 0 ? 'Sudah ditempatkan' : 'Saldo 0';
+        }
+
+        row.history.sort((a, b) => `${b.date || ''} ${b.time || ''}`.localeCompare(`${a.date || ''} ${a.time || ''}`));
+        const latestMovement = row.history.find(event =>
+          (event.activityType === 'Inbound' || event.activityType === 'Outbound') && event.date
+        );
+        row.latestDate = latestMovement?.date || '';
+        row.latestTime = latestMovement?.time || '';
+        row.latestMovementType = latestMovement?.activityType || '';
+        row.latestReference = latestMovement
+          ? (latestMovement.refNote || '-')
+          : 'Belum ada transaksi In/Out';
+
+        const afterPeriodNet = filters.range.end
+          ? row.history
+            .filter(event => event.date && event.date > filters.range.end)
+            .reduce((sum, event) => sum + (Number(event.deltaQty) || 0), 0)
+          : 0;
+        row.endingQty = row.currentQty - afterPeriodNet;
+
+        row.history.forEach(event => {
+          if (!isDateInRange(event.date, filters.range)) return;
+          const delta = Number(event.deltaQty) || 0;
+          if (event.activityType === 'Inbound') row.inbound += Math.max(0, delta);
+          else if (event.activityType === 'Outbound') row.outbound += Math.abs(delta);
+          else row.adjustment += delta;
+        });
+        row.openingQty = row.endingQty - row.inbound + row.outbound - row.adjustment;
+        row.totalVolumeM3 = row.unitVolumeM3 > 0 && row.endingQty >= 0
+          ? row.unitVolumeM3 * row.endingQty
+          : null;
+
+        const hasPeriodMovement = row.inbound > 0 || row.outbound > 0 || row.adjustment !== 0;
+        if (row.currentQty <= 0 && row.endingQty <= 0 && !hasPeriodMovement) return;
+        if (filters.clientVal !== 'all' && row.clientName !== filters.clientVal) return;
+        if (filters.catVal !== 'all' && row.mainType !== filters.catVal) return;
+        if (filters.statusVal !== 'all' && row.status !== filters.statusVal) return;
+        if (filters.activityVal === 'inout' && row.inbound <= 0 && row.outbound <= 0) return;
+        if (filters.q) {
+          const hay = `${row.sku} ${row.name} ${row.subType} ${row.clientName} ${row.picName} ${row.latestReference}`.toLowerCase();
+          if (!hay.includes(filters.q)) return;
+        }
+        if (!row.name) row.name = row.sku || 'Item tanpa SKU';
+        rows.push(row);
+      });
+
+      const collator = new Intl.Collator('id', { sensitivity: 'base', numeric: true });
+      const sortMultiplier = stockSortDirection === 'asc' ? 1 : -1;
+      return rows.sort((a, b) => {
+        const primary = stockSortField === 'date'
+          ? `${a.latestDate} ${a.latestTime}`.localeCompare(`${b.latestDate} ${b.latestTime}`)
+          : collator.compare(a.name || a.sku, b.name || b.sku);
+        return (primary * sortMultiplier) ||
+          collator.compare(a.clientName, b.clientName) ||
+          collator.compare(a.sku, b.sku);
       });
     }
 
@@ -2768,12 +2887,39 @@
       document.getElementById('stock-range-end').value = '';
       document.getElementById('stock-filter-client').value = 'all';
       document.getElementById('stock-filter-cat').value = 'all';
-      document.getElementById('stock-filter-zone').value = 'all';
+      const zoneFilter = document.getElementById('stock-filter-zone');
+      if (zoneFilter) zoneFilter.value = 'all';
       document.getElementById('stock-filter-status').value = 'all';
+      document.getElementById('stock-filter-activity').value = 'all';
       document.getElementById('stock-search').value = '';
+      stockSortField = 'date';
+      stockSortDirection = 'desc';
       renderStockListTable();
       showToast('Filter daftar produk & stok direset.', 'info');
     }
+
+    function syncStockListScroll(source) {
+      const topScroller = document.getElementById('stock-list-scroll-top');
+      const tableScroller = document.getElementById('stock-list-scroll');
+      if (!topScroller || !tableScroller) return;
+      const target = source === topScroller ? tableScroller : topScroller;
+      if (Math.abs(target.scrollLeft - source.scrollLeft) > 1) {
+        target.scrollLeft = source.scrollLeft;
+      }
+    }
+
+    function updateStockListScrollbar() {
+      const topScroller = document.getElementById('stock-list-scroll-top');
+      const topContent = document.getElementById('stock-list-scroll-top-content');
+      const table = document.querySelector('#stock-list-scroll table');
+      const tableScroller = document.getElementById('stock-list-scroll');
+      if (!topScroller || !topContent || !table || !tableScroller) return;
+
+      topContent.style.width = `${Math.max(table.scrollWidth, tableScroller.clientWidth)}px`;
+      topScroller.scrollLeft = tableScroller.scrollLeft;
+    }
+
+    window.addEventListener('resize', updateStockListScrollbar);
 
     function renderStockListTable() {
       const tbody = document.getElementById('stocklist-tbody');
@@ -2781,197 +2927,121 @@
       if (!tbody) return;
 
       const filters = getStockListFilters();
-      const filtered = getFilteredStockItems(filters);
-      const filteredUnlocated = getFilteredUnlocatedStocks(filters);
-      const allBalanceRows = (state.unlocatedStocks || []).filter(item => Number(item.qtyRemaining) > 0).length;
-      const allStockRows = state.placements.length + allBalanceRows;
+      updateStockSortHeaders();
+      const rows = getFilteredStockLedgerRows(filters);
+      const allStockRows = getDashboardInventory().filter(stock => stock.quantity > 0).length;
       document.getElementById('stock-filter-count').textContent =
-        `Menampilkan ${filtered.length + filteredUnlocated.length} dari ${allStockRows} stok (${filtered.length} di lokasi, ${filteredUnlocated.length} belum berlokasi)`;
+        `Menampilkan ${rows.length} dari ${allStockRows} SKU / perusahaan`;
 
-      let sumStacks = 0, sumArea = 0, sumVol = 0, sumWeight = 0;
-      const countedStackGroups = new Set();
-      filtered.forEach(p => {
-        const area = p.lengthM * p.widthM;
-        const groupId = getPlacementStackGroupId(p);
-        sumStacks += p.stacks;
-        if (!countedStackGroups.has(groupId)) {
-          countedStackGroups.add(groupId);
-          sumArea += area;
-        }
-        sumVol += getPlacementVolumeM3(p);
-        sumWeight += getPlacementWeightKg(p);
-      });
-      filteredUnlocated.forEach(item => {
-        const remainingQty = Math.max(0, Number(item.qtyRemaining) || 0);
-        const master = getStockBalanceMaster(item);
-        sumVol += remainingQty * getStockBalanceUnitVolumeM3(item, master);
-        sumWeight += remainingQty * getStockBalanceUnitWeightKg(item, master);
-      });
+      const totals = rows.reduce((sum, row) => {
+        sum.opening += row.openingQty;
+        sum.inbound += row.inbound;
+        sum.outbound += row.outbound;
+        sum.adjustment += row.adjustment;
+        sum.ending += row.endingQty;
+        if (row.totalVolumeM3 !== null) sum.volume += row.totalVolumeM3;
+        const master = findStockMaster(row.sku, row.clientName);
+        const unitWeight = Number(master && master.weightKg) ||
+          Number(row.items.find(item => Number(item.unitWeightKg) > 0)?.unitWeightKg) ||
+          Number(row.items.find(item => Number(item.weightKg) > 0)?.weightKg) || 0;
+        sum.weight += unitWeight * Math.max(0, row.endingQty);
+        return sum;
+      }, { opening: 0, inbound: 0, outbound: 0, adjustment: 0, ending: 0, volume: 0, weight: 0 });
 
-      document.getElementById('stock-sum-stacks').textContent = `${sumStacks} Layer`;
-      document.getElementById('stock-sum-area').textContent = `${sumArea.toFixed(1)} m²`;
-      document.getElementById('stock-sum-vol').textContent = `${sumVol.toFixed(2)} m³`;
-      document.getElementById('stock-sum-weight').textContent = `${sumWeight.toLocaleString('id-ID')} kg`;
+      document.getElementById('stock-sum-ending').textContent = `${totals.ending.toLocaleString('id-ID')} Unit`;
+      document.getElementById('stock-sum-inbound').textContent = `+${totals.inbound.toLocaleString('id-ID')} Unit`;
+      document.getElementById('stock-sum-outbound').textContent = `-${totals.outbound.toLocaleString('id-ID')} Unit`;
+      document.getElementById('stock-sum-adjustment').textContent = `${totals.adjustment >= 0 ? '+' : ''}${totals.adjustment.toLocaleString('id-ID')} Unit`;
+      document.getElementById('stock-sum-vol').textContent = `${totals.volume.toFixed(2)} m³`;
+      document.getElementById('stock-sum-weight').textContent = `${totals.weight.toLocaleString('id-ID')} kg`;
 
-      if (filtered.length === 0 && filteredUnlocated.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="11" class="py-10 text-center text-slate-400">Tidak ada stok yang sesuai dengan kombinasi filter saat ini.</td></tr>`;
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="16" class="py-10 text-center text-slate-400">Tidak ada stok atau mutasi yang sesuai dengan filter saat ini.</td></tr>`;
         tfoot.innerHTML = '';
+        updateStockListScrollbar();
         return;
       }
 
-      const placementRows = filtered.map(p => {
-        const z = findZoneAt(p.x + 0.1, p.y + 0.1);
-        const maxH = z ? z.maxHeightM : state.warehouse.heightM;
-        const hTot = getStackGroupHeight(getPlacementStackGroupId(p));
-        const volTot = getPlacementVolumeM3(p);
-        const wTot = getPlacementWeightKg(p);
-        const utilVal = computeItemUtilizationPct(p);
-        const isOver = hTot > maxH;
-        const statusLabel = isOver ? 'Overstack' : (p.status || 'Normal / Baik');
+      tbody.innerHTML = rows.map((row, index) => {
+        const master = findStockMaster(row.sku, row.clientName);
+        const dimensionSource = row.items.find(item => item.lengthM && item.widthM && item.heightM) || master || {};
+        const dimensions = [dimensionSource.lengthM, dimensionSource.widthM, dimensionSource.heightM]
+          .map(Number);
+        const dimensionText = dimensions.every(value => Number.isFinite(value) && value > 0)
+          ? `${dimensions.join(' × ')} m`
+          : '—';
+        const utilVal = row.totalVolumeM3 !== null
+          ? (row.totalVolumeM3 / Math.max(1, state.warehouse.lengthM * state.warehouse.widthM * state.warehouse.heightM)) * 100
+          : null;
+        const statusClass = row.status === 'Overstack'
+          ? 'bg-red-100 text-red-700'
+          : row.status === 'Siap Muat'
+            ? 'bg-amber-100 text-amber-800'
+            : row.status === 'Karantina / Hold'
+              ? 'bg-slate-200 text-slate-700'
+              : 'bg-emerald-100 text-emerald-800';
+        const firstPlacement = row.placements[0];
+        const unlocatedBalance = row.balances.find(item => Number(item.qtyRemaining) > 0);
+        const actionButtons = [
+          firstPlacement
+            ? `<button onclick="focusItemOnMap('${firstPlacement.id}')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#1D4ED8] font-bold text-[11px]">Peta</button>`
+            : '',
+          unlocatedBalance
+            ? `<button onclick="beginStockLocation('${unlocatedBalance.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px]">Tempatkan</button>`
+            : ''
+        ].filter(Boolean).join(' ');
 
         return `
           <tr class="hover:bg-slate-50 transition">
+            <td class="py-3 px-3 text-right font-mono text-slate-500">${index + 1}</td>
             <td class="py-3 px-3 font-mono">
-              <span class="font-bold text-slate-900 block">${p.entryDate || TODAY_STR}</span>
-              <span class="text-[11px] text-[#1D4ED8] font-bold">${p.doNumber || '-'}</span>
+              <span class="font-bold text-slate-900 block">${escapeHtml(row.latestDate || '—')}</span>
+              <span class="block max-w-[190px] truncate text-[10px] text-slate-500" title="${escapeHtml(row.latestReference)}">${row.latestMovementType ? `${escapeHtml(row.latestMovementType)} • ` : ''}${escapeHtml(row.latestReference)}</span>
             </td>
             <td class="py-3 px-3">
-              <span class="font-bold text-slate-900 block">${p.clientName || '-'}</span>
-              <span class="text-[11px] text-slate-500">PIC: ${p.picName || '-'}</span>
+              <span class="font-bold text-slate-900 block">${escapeHtml(row.clientName || '-')}</span>
+              <span class="text-[11px] text-slate-500">PIC: ${escapeHtml(row.picName || '-')}</span>
             </td>
             <td class="py-3 px-3">
-              <span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase ${p.mainType === 'Pallet' ? 'bg-amber-100 text-amber-900' : 'bg-blue-100 text-[#0F2A4A]'}">${p.mainType}</span>
-              <span class="block text-[11px] text-slate-600 mt-0.5">${p.subType}</span>
+              <span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase ${row.mainType === 'Pallet' ? 'bg-amber-100 text-amber-900' : 'bg-blue-100 text-[#0F2A4A]'}">${escapeHtml(row.mainType)}</span>
+              <span class="block text-[11px] text-slate-600 mt-0.5">${escapeHtml(row.subType || '—')}</span>
             </td>
             <td class="py-3 px-3">
-              <div class="flex items-center gap-2">
-                <span class="w-3 h-3 rounded-xs shrink-0" style="background:${p.color}"></span>
-                <div>
-                  <span class="font-bold text-slate-900 block">${p.name}</span>
-                  <span class="font-mono text-[10px] text-slate-500">${p.sku} • ${p.id}</span>
-                </div>
-              </div>
+              <span class="font-bold text-slate-900 block">${escapeHtml(row.name || row.sku || '-')}</span>
+              <span class="font-mono text-[10px] text-slate-500">${escapeHtml(row.sku || 'Tanpa SKU')}</span>
             </td>
-            <td class="py-3 px-3 font-mono">
-              <span class="font-bold text-slate-800 block">${z ? z.id : 'Luar Zona'}</span>
-              <span class="text-[11px] text-slate-500">X:${p.x}m, Y:${p.y}m</span>
-            </td>
-            <td class="py-3 px-3 font-mono text-slate-700">
-              ${p.lengthM} × ${p.widthM} × ${p.heightM} m
-            </td>
-            <td class="py-3 px-3 font-mono">
-              <div class="flex items-center gap-1.5">
-                <button onclick="quickAdjustStack('${p.id}', -1)" class="w-6 h-6 rounded bg-slate-100 hover:bg-slate-200 font-bold">-</button>
-                <span class="font-extrabold text-[#0F2A4A] w-10 text-center">${p.stacks}L</span>
-                <button onclick="quickAdjustStack('${p.id}', 1)" class="w-6 h-6 rounded bg-slate-100 hover:bg-slate-200 font-bold">+</button>
-              </div>
-              <span class="text-[10px] ${isOver ? 'text-red-600 font-bold' : 'text-slate-500'} block mt-0.5">Tinggi: ${hTot.toFixed(2)}m</span>
-              <span class="text-[10px] text-slate-600 block">Stok: ${getPlacementQty(p).toLocaleString('id-ID')} unit</span>
-            </td>
-            <td class="py-3 px-3 font-mono">
-              <span class="font-bold text-slate-900 block">${volTot.toFixed(2)} m³</span>
-              <span class="text-[11px] text-slate-600">${wTot.toLocaleString('id-ID')} kg</span>
-            </td>
-            <td class="py-3 px-3 font-mono">
-              <span class="font-extrabold text-[#0F2A4A] block">${utilVal.toFixed(1)}%</span>
-              <div class="w-16 h-1.5 rounded-full bg-slate-100 overflow-hidden mt-1">
-                <div class="h-full bg-[#1D4ED8]" style="width:${Math.min(100, utilVal)}%"></div>
-              </div>
-            </td>
+            <td class="py-3 px-3 font-mono text-slate-700">${dimensionText}</td>
+            <td class="py-3 px-3 text-right font-mono">${row.openingQty.toLocaleString('id-ID')}</td>
+            <td class="py-3 px-3 text-right font-mono font-bold text-emerald-700">+${row.inbound.toLocaleString('id-ID')}</td>
+            <td class="py-3 px-3 text-right font-mono font-bold text-amber-700">-${row.outbound.toLocaleString('id-ID')}</td>
+            <td class="py-3 px-3 text-right font-mono ${row.adjustment === 0 ? 'text-slate-500' : 'font-bold text-purple-700'}">${row.adjustment > 0 ? '+' : ''}${row.adjustment.toLocaleString('id-ID')}</td>
+            <td class="py-3 px-3 text-right font-mono font-extrabold text-[#0F2A4A]">${row.endingQty.toLocaleString('id-ID')}</td>
+            <td class="py-3 px-3 text-right font-mono">${row.unitVolumeM3 > 0 ? `${row.unitVolumeM3.toFixed(4)} m³` : '—'}</td>
+            <td class="py-3 px-3 text-right font-mono font-bold">${row.totalVolumeM3 !== null ? `${row.totalVolumeM3.toFixed(2)} m³` : '—'}</td>
+            <td class="py-3 px-3 text-right font-mono">${utilVal === null ? '—' : `${utilVal.toFixed(1)}%`}</td>
             <td class="py-3 px-3">
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isOver ? 'bg-red-100 text-red-700' : (statusLabel === 'Siap Muat' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800')}">
-                ${statusLabel}
-              </span>
-              ${statusLabel === 'Normal / Baik' ? '<span class="block mt-0.5 text-[10px] text-emerald-700">Sudah masuk denah gudang</span>' : ''}
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${statusClass}">${escapeHtml(row.status)}</span>
+              <span class="block mt-0.5 text-[10px] text-slate-500">${row.locationNote}</span>
             </td>
-            <td class="py-3 px-3 text-right whitespace-nowrap space-x-1">
-              <button onclick="focusItemOnMap('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#1D4ED8] font-bold text-[11px]">
-                Peta
-              </button>
-              <button onclick="openPlacementModal('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px]">
-                Edit
-              </button>
-            </td>
+            <td class="py-3 px-3 text-right whitespace-nowrap space-x-1">${actionButtons || '—'}</td>
           </tr>
         `;
-      });
-
-      const unlocatedRows = filteredUnlocated.map(item => {
-        const master = getStockBalanceMaster(item);
-        const quantity = Math.max(0, Number(item.qtyRemaining) || 0);
-        const mainType = item.mainType || (master && master.mainType) || 'Produk';
-        const subType = item.subType || (master && master.subType) || '—';
-        const unitVolume = getStockBalanceUnitVolumeM3(item, master);
-        const unitWeight = getStockBalanceUnitWeightKg(item, master);
-        const volume = unitVolume * quantity;
-        const weight = unitWeight * quantity;
-        const dimensions = [master && master.lengthM, master && master.widthM, master && master.heightM]
-          .map(Number);
-        const hasDimensions = dimensions.every(value => Number.isFinite(value) && value > 0);
-        const locationStatus = getStockBalanceLocationStatus(item);
-        const locationNote = locationStatus === 'Sebagian masuk lokasi'
-          ? 'Sebagian belum masuk denah gudang'
-          : 'Belum masuk denah gudang';
-
-        return `
-          <tr class="hover:bg-amber-50/50 transition">
-            <td class="py-3 px-3 font-mono">
-              <span class="font-bold text-slate-900 block">${item.snapshotDate || TODAY_STR}</span>
-              <span class="text-[11px] text-slate-500">${item.doNumber || 'Saldo belum berlokasi'}</span>
-            </td>
-            <td class="py-3 px-3">
-              <span class="font-bold text-slate-900 block">${item.clientName || '-'}</span>
-              <span class="text-[11px] text-slate-500">PIC: ${(master && master.defaultPic) || item.picName || '-'}</span>
-            </td>
-            <td class="py-3 px-3">
-              <span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase ${mainType === 'Pallet' ? 'bg-amber-100 text-amber-900' : 'bg-blue-100 text-[#0F2A4A]'}">${mainType}</span>
-              <span class="block text-[11px] text-slate-600 mt-0.5">${subType}</span>
-            </td>
-            <td class="py-3 px-3">
-              <div class="flex items-center gap-2">
-                <span class="w-3 h-3 rounded-xs shrink-0" style="background:${(master && master.color) || '#F59E0B'}"></span>
-                <div>
-                  <span class="font-bold text-slate-900 block">${item.name || (master && master.name) || '-'}</span>
-                  <span class="font-mono text-[10px] text-slate-500">${item.sku || '-'}</span>
-                </div>
-              </div>
-            </td>
-            <td class="py-3 px-3 font-mono">
-              <span class="font-bold text-amber-800 block">Belum Berlokasi</span>
-              <span class="text-[11px] text-slate-500">Belum ditempatkan di peta</span>
-            </td>
-            <td class="py-3 px-3 font-mono text-slate-700">${hasDimensions ? `${dimensions.join(' × ')} m` : '—'}</td>
-            <td class="py-3 px-3 font-mono">
-              <span class="font-bold text-slate-500 block">Belum ditempatkan</span>
-              <span class="text-[10px] text-slate-600 block mt-0.5">Saldo: ${quantity.toLocaleString('id-ID')} unit</span>
-            </td>
-            <td class="py-3 px-3 font-mono">
-              <span class="font-bold text-slate-900 block">${unitVolume > 0 ? `${volume.toFixed(2)} m³` : '—'}</span>
-              <span class="text-[11px] text-slate-600">${unitWeight > 0 ? `${weight.toLocaleString('id-ID')} kg` : '—'}</span>
-            </td>
-            <td class="py-3 px-3 font-mono text-center">—</td>
-            <td class="py-3 px-3">
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Normal / Baik</span>
-              <span class="block mt-0.5 text-[10px] text-slate-500">${locationNote}</span>
-            </td>
-            <td class="py-3 px-3 text-right whitespace-nowrap">
-              <button onclick="beginStockLocation('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-[#1D4ED8] hover:bg-blue-800 text-white font-bold text-[11px]">
-                Input lokasi
-              </button>
-            </td>
-          </tr>
-        `;
-      });
-      tbody.innerHTML = [...placementRows, ...unlocatedRows].join('');
+      }).join('');
 
       tfoot.innerHTML = `
         <tr>
-          <td colspan="7" class="py-3 px-3 text-right text-sky-300">TOTAL STOK TERFILTER (${filtered.length + filteredUnlocated.length} ITEM):</td>
-          <td class="py-3 px-3">${sumStacks} Layer</td>
-          <td class="py-3 px-3">${sumVol.toFixed(2)} m³ • ${sumWeight.toLocaleString('id-ID')} kg</td>
-          <td colspan="2" class="py-3 px-3 text-right text-emerald-300">Tapak: ${sumArea.toFixed(1)} m²</td>
+          <td colspan="6" class="py-3 px-3 text-right text-sky-300">TOTAL MUTASI TERFILTER (${rows.length} SKU):</td>
+          <td class="py-3 px-3 text-right">${totals.opening.toLocaleString('id-ID')}</td>
+          <td class="py-3 px-3 text-right text-emerald-300">+${totals.inbound.toLocaleString('id-ID')}</td>
+          <td class="py-3 px-3 text-right text-amber-300">-${totals.outbound.toLocaleString('id-ID')}</td>
+          <td class="py-3 px-3 text-right">${totals.adjustment >= 0 ? '+' : ''}${totals.adjustment.toLocaleString('id-ID')}</td>
+          <td class="py-3 px-3 text-right">${totals.ending.toLocaleString('id-ID')}</td>
+          <td class="py-3 px-3 text-right">—</td>
+          <td class="py-3 px-3 text-right">${totals.volume.toFixed(2)} m³</td>
+          <td colspan="3" class="py-3 px-3 text-right text-emerald-300">${totals.weight.toLocaleString('id-ID')} kg</td>
         </tr>
       `;
+      updateStockListScrollbar();
     }
 
     // =====================================================================
@@ -5331,9 +5401,8 @@
                 <span class="text-[10px] uppercase tracking-wide text-slate-500 font-bold">SKU Terdaftar</span>
                 <div class="font-mono font-extrabold text-lg text-[#0F2A4A]">${skuCount.toLocaleString('id-ID')} <span class="text-xs">SKU</span></div>
               </div>
-              <div class="rounded-xl bg-amber-50 p-3">
-                <span class="text-[10px] uppercase tracking-wide text-amber-700 font-bold">Belum Ditempatkan</span>
-                <div class="font-mono font-extrabold text-lg text-amber-900">${unlocatedQty.toLocaleString('id-ID')} <span class="text-xs">unit</span></div>
+              <div class="rounded-xl bg-slate-50 p-3">
+                <span class="text-[10px] uppercase tracking-wide text-slate-500 font-bold">Belum ditempatkan di dalam map</span>
               </div>
               <div class="rounded-xl bg-slate-50 p-3">
                 <span class="text-[10px] uppercase tracking-wide text-slate-500 font-bold">Volume Saldo</span>
@@ -7200,16 +7269,12 @@
 
           <div class="flex items-center justify-between bg-amber-50 border border-amber-200 p-2.5 rounded-xl">
             <span class="font-bold text-amber-950">Tumpukan (Layer):</span>
-            <div class="flex items-center gap-2 font-mono">
-              <button onclick="quickAdjustStack('${p.id}', -1)" class="w-7 h-7 rounded-lg bg-white border border-amber-300 font-extrabold">-</button>
-              <span class="font-extrabold text-sm text-[#0F2A4A]">${p.stacks} Layer</span>
-              <button onclick="quickAdjustStack('${p.id}', 1)" class="w-7 h-7 rounded-lg bg-white border border-amber-300 font-extrabold">+</button>
-            </div>
+            <span class="font-mono font-extrabold text-sm text-[#0F2A4A]">${p.stacks} Layer</span>
           </div>
 
           <div class="flex gap-2 pt-1">
-            <button onclick="openPlacementModal('${p.id}')" class="flex-1 py-2 rounded-xl bg-[#0F2A4A] hover:bg-blue-900 text-white font-bold">Edit Detail</button>
-            ${state.role === 'admin' ? `<button onclick="deletePlacement('${p.id}')" class="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 font-bold">Keluarkan</button>` : ''}
+            <button onclick="openPlacementModal('${p.id}')" class="flex-1 py-2 rounded-xl bg-[#0F2A4A] hover:bg-blue-900 text-white font-bold">Atur Penempatan</button>
+            ${state.role === 'admin' ? `<button onclick="switchTab('gate')" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold">Catat Outbound</button>` : ''}
           </div>
         </div>
       `;
@@ -7219,27 +7284,6 @@
       const p = state.placements.find(x => x.id === id);
       if (!p) return;
       p.color = color;
-      saveState();
-      refreshAllUI();
-    }
-
-    function quickAdjustStack(id, delta) {
-      const p = state.placements.find(x => x.id === id);
-      if (!p) return;
-      const availableQty = getPlacementQty(p);
-      const master = state.masterCatalog.find(item =>
-        item.sku === p.sku && (!item.defaultClient || item.defaultClient === p.clientName)
-      );
-      const maxLayers = Math.max(1, Math.min(25, Number(master?.maxStack) || 25, Math.floor(availableQty)));
-      const currentStacks = Number(p.stacks) || 1;
-      const nextStacks = delta < 0 && currentStacks > maxLayers
-        ? maxLayers
-        : currentStacks + delta;
-      if (nextStacks < 1 || nextStacks > maxLayers || nextStacks === currentStacks) {
-        showToast(`Layer dibatasi oleh stok tersedia (${availableQty.toLocaleString('id-ID')} unit).`, 'error');
-        return;
-      }
-      p.stacks = nextStacks;
       saveState();
       refreshAllUI();
     }
@@ -7267,7 +7311,7 @@
         document.getElementById('place-stack-target').value = '';
         const p = state.placements.find(x => x.id === editId);
         if (!p) return;
-        document.getElementById('modal-placement-title').textContent = `Edit Stok & Posisi Peta (${p.id})`;
+        document.getElementById('modal-placement-title').textContent = `Atur Penempatan Peta (${p.id})`;
         document.getElementById('place-id').value = p.id;
         document.getElementById('place-main-type').value = p.mainType;
         document.getElementById('place-color').value = p.color;
@@ -7287,13 +7331,11 @@
         document.getElementById('place-y').value = p.y;
         document.getElementById('place-status').value = p.status || 'Normal / Baik';
         document.getElementById('place-stack-note').value = p.stackNote || '';
-        if (p.sourceBalanceId && state.unlocatedStocks.some(item => item.id === p.sourceBalanceId)) {
-          mstSel.disabled = true;
-          document.getElementById('place-main-type').disabled = true;
-          document.getElementById('place-sku').readOnly = true;
-          document.getElementById('place-name').readOnly = true;
-          document.getElementById('place-client').disabled = true;
-        }
+        mstSel.disabled = true;
+        document.getElementById('place-main-type').disabled = true;
+        document.getElementById('place-sku').readOnly = true;
+        document.getElementById('place-name').readOnly = true;
+        document.getElementById('place-client').disabled = true;
       } else {
         stackTargetWrap.classList.remove('hidden');
         populateStackTargetOptions();
@@ -7957,116 +7999,101 @@
       alignment: { vertical: 'center', horizontal: 'right', wrapText: true }
     };
 
-    function buildStyledStockSheet(items, filterSummaryText, unlocatedItems = []) {
+    function buildStyledStockSheet(rows, filterSummaryText) {
       const aoa = [
         ['PT ARTHA TAMA LOGISTIK (ARTALOG) — DAFTAR PRODUK & STOK GUDANG'],
         [`Filter Aktif: ${filterSummaryText} | Dicetak: ${TODAY_STR} ${getCurrentTimeHHMM()} WIB`],
         [],
         [
-          'No', 'Tgl Masuk', 'No. DO / GRN', 'Perusahaan Klien', 'PIC & Kontak',
-          'Kategori', 'Sub-Jenis', 'Kode SKU', 'Nama Barang / Pallet',
-          'Qty Stok (Unit)', 'Zona', 'Pos X (m)', 'Pos Y (m)', 'P (m)', 'L (m)', 'T Unit (m)',
-          'Tumpukan (Layer)', 'Tinggi Total (m)', 'Volume (m³)', 'Total Berat (kg)', 'Status Kondisi'
+          'No', 'Tanggal In/Out Terakhir / Referensi', 'Perusahaan Klien', 'PIC', 'Kategori', 'Sub-Jenis',
+          'Kode SKU', 'Nama Barang', 'Dimensi (P×L×T)', 'Stok Awal', 'Inbound', 'Outbound',
+          'Adjustment', 'Stok Akhir', 'm³ Satuan', 'm³ Total', 'Status Kondisi'
         ]
       ];
 
-      let totalQty = 0, totStacks = 0, totVol = 0, totWeight = 0;
-      let rowNumber = 0;
-      items.forEach(p => {
-        const z = findZoneAt(p.x + 0.1, p.y + 0.1);
-        const hTot = Number(getStackGroupHeight(getPlacementStackGroupId(p)).toFixed(2));
-        const volTot = Number(getPlacementVolumeM3(p).toFixed(4));
-        const wTot = Number(getPlacementWeightKg(p).toFixed(0));
-        const quantity = getPlacementQty(p);
-        rowNumber++;
-        totalQty += quantity;
-        totStacks += p.stacks;
-        totVol += volTot;
-        totWeight += wTot;
-
+      let totalOpening = 0, totalInbound = 0, totalOutbound = 0, totalAdjustment = 0;
+      let totalEnding = 0, totalVolume = 0;
+      rows.forEach((row, index) => {
+        const master = findStockMaster(row.sku, row.clientName);
+        const dimensionSource = row.items.find(item => item.lengthM && item.widthM && item.heightM) || master || {};
+        const dimensions = [dimensionSource.lengthM, dimensionSource.widthM, dimensionSource.heightM]
+          .map(Number);
+        const dimensionText = dimensions.every(value => Number.isFinite(value) && value > 0)
+          ? dimensions.join(' × ')
+          : '';
+        const volume = row.totalVolumeM3 === null ? '' : Number(row.totalVolumeM3.toFixed(4));
+        totalOpening += row.openingQty;
+        totalInbound += row.inbound;
+        totalOutbound += row.outbound;
+        totalAdjustment += row.adjustment;
+        totalEnding += row.endingQty;
+        totalVolume += Number(row.totalVolumeM3) || 0;
         aoa.push([
-          rowNumber, p.entryDate || TODAY_STR, p.doNumber || '-', p.clientName || '-', p.picName || '-',
-          p.mainType, p.subType, p.sku, p.name, quantity,
-          z ? z.id : 'LUAR', p.x, p.y, p.lengthM, p.widthM, p.heightM,
-          p.stacks, hTot, volTot, wTot, p.status || 'Normal / Baik'
-        ]);
-      });
-
-      unlocatedItems.forEach(item => {
-        const master = getStockBalanceMaster(item);
-        const quantity = Math.max(0, Number(item.qtyRemaining) || 0);
-        const unitVolume = getStockBalanceUnitVolumeM3(item, master);
-        const unitWeight = getStockBalanceUnitWeightKg(item, master);
-        const dimensions = [master && master.lengthM, master && master.widthM, master && master.heightM]
-          .map(value => Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : '');
-        const volume = unitVolume > 0 ? Number((unitVolume * quantity).toFixed(4)) : '';
-        const weight = unitWeight > 0 ? Number((unitWeight * quantity).toFixed(2)) : '';
-        rowNumber++;
-        totalQty += quantity;
-        totVol += Number(volume) || 0;
-        totWeight += Number(weight) || 0;
-
-        aoa.push([
-          rowNumber, item.snapshotDate || TODAY_STR, item.doNumber || '-', item.clientName || '-',
-          (master && master.defaultPic) || item.picName || '-',
-          item.mainType || (master && master.mainType) || 'Produk',
-          item.subType || (master && master.subType) || '-',
-          item.sku || '-', item.name || (master && master.name) || '-', quantity,
-          'Belum Berlokasi', '-', '-', dimensions[0], dimensions[1], dimensions[2],
-          '-', '-', volume, weight, getStockBalanceLocationStatus(item)
+          index + 1,
+          `${row.latestDate || '—'} • ${row.latestReference || 'Saldo awal'}`,
+          row.clientName,
+          row.picName || '-',
+          row.mainType,
+          row.subType || '-',
+          row.sku || '-',
+          row.name || row.sku || '-',
+          dimensionText,
+          row.openingQty,
+          row.inbound,
+          row.outbound,
+          row.adjustment,
+          row.endingQty,
+          row.unitVolumeM3 > 0 ? Number(row.unitVolumeM3.toFixed(6)) : '',
+          volume,
+          row.status
         ]);
       });
 
       const totalRow = aoa.length;
-      const totalRowData = new Array(21).fill('');
-      totalRowData[1] = 'TOTAL STOK TERFILTER';
-      totalRowData[2] = `${rowNumber} Baris`;
-      totalRowData[9] = totalQty;
-      totalRowData[16] = totStacks;
-      totalRowData[18] = Number(totVol.toFixed(2));
-      totalRowData[19] = Number(totWeight.toFixed(0));
-      aoa.push(totalRowData);
+      aoa.push([
+        '', 'TOTAL MUTASI TERFILTER', '', '', '', '', '', '', '',
+        totalOpening, totalInbound, totalOutbound, totalAdjustment, totalEnding, '', Number(totalVolume.toFixed(4)), ''
+      ]);
 
       const ws = XLSX.utils.aoa_to_sheet(aoa);
       ws['!merges'] = [
-        { s: { r: 0, c: 0 }, e: { r: 0, c: 20 } },
-        { s: { r: 1, c: 0 }, e: { r: 1, c: 20 } }
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 16 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: 16 } }
       ];
       ws['!rows'] = [{ hpt: 26 }, { hpt: 20 }, { hpt: 10 }, { hpt: 24 }];
       ws['!cols'] = [
-        { wch: 5 }, { wch: 12 }, { wch: 18 }, { wch: 32 }, { wch: 26 },
-        { wch: 10 }, { wch: 20 }, { wch: 14 }, { wch: 28 }, { wch: 18 },
-        { wch: 18 }, { wch: 9 }, { wch: 9 }, { wch: 8 }, { wch: 8 }, { wch: 10 },
-        { wch: 14 }, { wch: 14 }, { wch: 13 }, { wch: 15 }, { wch: 22 }
+        { wch: 5 }, { wch: 36 }, { wch: 30 }, { wch: 24 }, { wch: 12 },
+        { wch: 20 }, { wch: 15 }, { wch: 28 }, { wch: 20 }, { wch: 14 },
+        { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 14 },
+        { wch: 14 }, { wch: 22 }
       ];
 
-      styleRange(ws, 0, 0, 0, 20, STYLE_BANNER);
-      styleRange(ws, 1, 1, 0, 20, STYLE_SUBBANNER);
-      styleRange(ws, 3, 3, 0, 20, STYLE_THEAD);
+      styleRange(ws, 0, 0, 0, 16, STYLE_BANNER);
+      styleRange(ws, 1, 1, 0, 16, STYLE_SUBBANNER);
+      styleRange(ws, 3, 3, 0, 16, STYLE_THEAD);
 
       for (let r = 4; r < totalRow; r++) {
         const bg = (r % 2 === 0) ? 'FFFFFF' : 'F8FAFC';
-        styleRange(ws, r, r, 0, 20, {
+        styleRange(ws, r, r, 0, 16, {
           font: { name: 'Calibri', sz: 10, color: { rgb: '1E293B' } },
           fill: { fgColor: { rgb: bg } },
           border: BORDER_THIN,
           alignment: { vertical: 'center', wrapText: true }
         });
       }
-      styleRange(ws, totalRow, totalRow, 0, 20, STYLE_TOTAL);
+      styleRange(ws, totalRow, totalRow, 0, 16, STYLE_TOTAL);
       return ws;
     }
 
     function exportStockListOnly() {
       const filters = getStockListFilters();
-      const filtered = getFilteredStockItems(filters);
-      const filteredUnlocated = getFilteredUnlocatedStocks(filters);
+      const rows = getFilteredStockLedgerRows(filters);
       const rangeText = document.getElementById('stock-period-badge')?.textContent || 'Semua';
       const wb = XLSX.utils.book_new();
-      const ws = buildStyledStockSheet(filtered, rangeText, filteredUnlocated);
+      const ws = buildStyledStockSheet(rows, rangeText);
       XLSX.utils.book_append_sheet(wb, ws, 'Daftar_Stok_Terfilter');
       XLSX.writeFile(wb, `ARTALOG_Stok_Gudang_${TODAY_STR}.xlsx`);
-      showToast(`Export Excel (${filtered.length + filteredUnlocated.length} baris stok terfilter) berhasil diunduh.`, 'success');
+      showToast(`Export Excel (${rows.length} SKU terfilter) berhasil diunduh.`, 'success');
     }
 
     function buildClientInboundOutboundSheet(filteredLogs) {
@@ -8341,10 +8368,9 @@
 
       // Sheet 1: Daftar Stok Terfilter
       const stockFilters = getStockListFilters();
-      const filteredStock = getFilteredStockItems(stockFilters);
-      const filteredUnlocated = getFilteredUnlocatedStocks(stockFilters);
+      const stockLedgerRows = getFilteredStockLedgerRows(stockFilters);
       const rangeText = document.getElementById('stock-period-badge')?.textContent || 'Semua';
-      XLSX.utils.book_append_sheet(wb, buildStyledStockSheet(filteredStock, rangeText, filteredUnlocated), 'Stok_Gudang_Terfilter');
+      XLSX.utils.book_append_sheet(wb, buildStyledStockSheet(stockLedgerRows, rangeText), 'Stok_Gudang_Terfilter');
 
       // Sheet 2: Format 1 — Laporan Mutasi Inbound & Outbound Produk (Klien)
       const filteredLogs = getFilteredGateLogs();
