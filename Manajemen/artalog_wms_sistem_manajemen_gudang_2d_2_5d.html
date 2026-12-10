@@ -74,6 +74,19 @@
     }
     #stock-list-scroll {
       scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    @media (max-width: 640px) {
+      #stock-list-scroll-top {
+        display: none;
+      }
+      #stock-list-scroll {
+        scrollbar-width: thin;
+        touch-action: auto;
+      }
+      #stock-list-scroll::-webkit-scrollbar {
+        height: 6px;
+      }
     }
     canvas {
       touch-action: none;
@@ -658,10 +671,10 @@
 
       <!-- Tabel Lengkap Daftar Produk & Stok Gudang -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <div id="stock-list-scroll-top" onscroll="syncStockListScroll(this)" class="overflow-x-scroll touch-pan-x overscroll-x-contain border-b border-blue-100 bg-blue-50">
+        <div id="stock-list-scroll-top" onscroll="syncStockListScroll(this)" class="overflow-x-scroll overscroll-x-contain border-b border-blue-100 bg-blue-50">
           <div id="stock-list-scroll-top-content" class="h-px"></div>
         </div>
-        <div id="stock-list-scroll" onscroll="syncStockListScroll(this)" class="overflow-x-auto touch-pan-x overscroll-x-contain">
+        <div id="stock-list-scroll" onscroll="syncStockListScroll(this)" class="overflow-x-auto overscroll-x-contain">
           <table class="w-full min-w-[1600px] text-left border-collapse text-xs">
             <thead>
               <tr class="whitespace-nowrap bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold">
