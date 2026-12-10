@@ -22,6 +22,8 @@ import android.os.Looper;
 import android.util.Log;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -36,6 +38,8 @@ public final class BackgroundLocationService extends Service {
     private static final String TAG = "ArtalogDriverGps";
     private static final long GPS_STALE_AFTER_MS = 90_000L;
     private static final long GPS_WATCHDOG_INTERVAL_MS = 30_000L;
+    private static final long MAX_LOCATION_AGE_MS = 60_000L;
+    private static final long LOCATION_TIME_TOLERANCE_MS = 5_000L;
 
     private final ExecutorService networkExecutor = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -72,8 +76,8 @@ public final class BackgroundLocationService extends Service {
 
             @Override
             public void onProviderEnabled(String provider) {
-                if (LocationManager.GPS_PROVIDER.equals(provider) && !stopped) {
-                    updateNotification("GPS aktif - mencari posisi");
+                if (isLocationProvider(provider) && !stopped) {
+                    updateNotification("Lokasi aktif - mencari posisi");
                     broadcastStatus(null, null, null);
                     if (locationUpdatesRequested) requestCurrentLocation();
                 }
@@ -81,7 +85,7 @@ public final class BackgroundLocationService extends Service {
 
             @Override
             public void onProviderDisabled(String provider) {
-                if (LocationManager.GPS_PROVIDER.equals(provider)) onGpsProviderDisabled();
+                if (isLocationProvider(provider)) onLocationProviderDisabled();
             }
 
             @Override
@@ -161,6 +165,27 @@ public final class BackgroundLocationService extends Service {
         });
     }
 
+    private boolean isLocationProvider(String provider) {
+        return LocationManager.GPS_PROVIDER.equals(provider)
+            || LocationManager.NETWORK_PROVIDER.equals(provider);
+    }
+
+    private List<String> enabledLocationProviders() {
+        List<String> providers = new ArrayList<>();
+        if (locationManager == null) return providers;
+        addEnabledProvider(providers, LocationManager.GPS_PROVIDER);
+        addEnabledProvider(providers, LocationManager.NETWORK_PROVIDER);
+        return providers;
+    }
+
+    private void addEnabledProvider(List<String> providers, String provider) {
+        try {
+            if (locationManager.isProviderEnabled(provider)) providers.add(provider);
+        } catch (SecurityException error) {
+            Log.w(TAG, "Status provider lokasi tidak dapat diperiksa: " + provider, error);
+        }
+    }
+
     private void requestLocationUpdates(String shipmentId) {
         if (stopped) return;
         startValidationPending = false;
@@ -170,23 +195,35 @@ public final class BackgroundLocationService extends Service {
         }
 
         try {
-            if (locationManager == null
-                || !locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+            List<String> providers = enabledLocationProviders();
+            if (providers.isEmpty()) {
                 failStart("Nyalakan layanan Lokasi perangkat untuk mengaktifkan GPS.");
                 return;
             }
-            locationManager.requestLocationUpdates(
-                LocationManager.GPS_PROVIDER,
-                30_000L,
-                0f,
-                locationListener,
-                Looper.getMainLooper()
-            );
+            boolean requested = false;
+            for (String provider : providers) {
+                try {
+                    locationManager.requestLocationUpdates(
+                        provider,
+                        30_000L,
+                        0f,
+                        locationListener,
+                        Looper.getMainLooper()
+                    );
+                    requested = true;
+                } catch (SecurityException | IllegalArgumentException error) {
+                    Log.w(TAG, "Provider lokasi tidak dapat digunakan: " + provider, error);
+                }
+            }
+            if (!requested) {
+                failStart("GPS dan lokasi jaringan tidak dapat dimulai. Periksa izin dan layanan Lokasi perangkat.");
+                return;
+            }
             locationUpdatesRequested = true;
             preferences().edit().putBoolean("tracking_enabled", true).apply();
             mainHandler.removeCallbacks(locationWatchdog);
             mainHandler.postDelayed(locationWatchdog, GPS_WATCHDOG_INTERVAL_MS);
-            updateNotification("GPS aktif - lokasi dikirim ke admin");
+            updateNotification("Lokasi aktif - menunggu pembaruan");
             broadcastStatus(null, null, null);
             if (pendingLocationRefresh) {
                 pendingLocationRefresh = false;
@@ -203,40 +240,53 @@ public final class BackgroundLocationService extends Service {
             broadcastStatus(null, null, "Layanan Lokasi perangkat tidak aktif.");
             return;
         }
-        try {
-            if (!locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                broadcastStatus(null, null, "Layanan Lokasi perangkat tidak aktif.");
-                return;
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                locationManager.getCurrentLocation(
-                    LocationManager.GPS_PROVIDER,
-                    null,
-                    command -> mainHandler.post(command),
-                    location -> {
-                        if (location != null) {
-                            onLocation(location);
-                        } else {
-                            updateNotification("GPS aktif - masih mencari koordinat");
-                            broadcastStatus(null, null, null);
+        List<String> providers = enabledLocationProviders();
+        if (providers.isEmpty()) {
+            broadcastStatus(null, null, "Layanan Lokasi perangkat tidak aktif.");
+            return;
+        }
+        boolean requested = false;
+        for (String provider : providers) {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    locationManager.getCurrentLocation(
+                        provider,
+                        null,
+                        command -> mainHandler.post(command),
+                        location -> {
+                            if (location != null) {
+                                onLocation(location);
+                            } else {
+                                updateNotification("Lokasi aktif - masih mencari koordinat");
+                                broadcastStatus(null, null, null);
+                            }
                         }
-                    }
-                );
-            } else {
-                locationManager.requestSingleUpdate(
-                    LocationManager.GPS_PROVIDER,
-                    locationListener,
-                    Looper.getMainLooper()
-                );
+                    );
+                } else {
+                    locationManager.requestSingleUpdate(
+                        provider,
+                        locationListener,
+                        Looper.getMainLooper()
+                    );
+                }
+                requested = true;
+            } catch (SecurityException | IllegalArgumentException error) {
+                Log.w(TAG, "Permintaan lokasi gagal untuk provider: " + provider, error);
             }
-        } catch (SecurityException | IllegalArgumentException error) {
-            Log.e(TAG, "Permintaan lokasi GPS tidak dapat dilakukan.", error);
-            broadcastStatus(null, null, "Izin atau layanan GPS tidak tersedia untuk permintaan lokasi.");
+        }
+        if (!requested) {
+            Log.e(TAG, "Permintaan lokasi perangkat tidak dapat dilakukan.");
+            broadcastStatus(null, null, "Izin atau layanan lokasi perangkat tidak tersedia untuk permintaan lokasi.");
         }
     }
 
-    private void onGpsProviderDisabled() {
+    private void onLocationProviderDisabled() {
         if (stopped || !preferences().getBoolean("tracking_enabled", false)) return;
+        if (!enabledLocationProviders().isEmpty()) {
+            broadcastStatus(null, null, null);
+            if (locationUpdatesRequested) requestCurrentLocation();
+            return;
+        }
         String shipmentId = preferences().getString("shipment_id", "");
         preferences().edit()
             .putBoolean("gps_active", false)
@@ -296,6 +346,26 @@ public final class BackgroundLocationService extends Service {
     private void onLocation(Location location) {
         if (stopped || !preferences().getBoolean("tracking_enabled", false)) return;
         long now = System.currentTimeMillis();
+        long fixTime = location.getTime();
+        if (fixTime <= 0 || fixTime > now + LOCATION_TIME_TOLERANCE_MS
+            || now - fixTime > MAX_LOCATION_AGE_MS) {
+            Log.w(TAG, "Abaikan koordinat GPS/jaringan yang sudah kedaluwarsa.");
+            return;
+        }
+        SharedPreferences prefs = preferences();
+        long previousFixTime = prefs.getLong("gps_fix_time", 0);
+        float accuracyMeters = location.hasAccuracy() && Float.isFinite(location.getAccuracy())
+            ? location.getAccuracy()
+            : -1f;
+        float previousAccuracyMeters = prefs.getFloat("gps_accuracy_m", -1f);
+        if (previousFixTime > 0 && fixTime < previousFixTime - LOCATION_TIME_TOLERANCE_MS) return;
+        if (previousFixTime > 0
+            && Math.abs(fixTime - previousFixTime) <= LOCATION_TIME_TOLERANCE_MS
+            && accuracyMeters >= 0
+            && previousAccuracyMeters >= 0
+            && accuracyMeters > previousAccuracyMeters * 2) {
+            return;
+        }
         double latitude = location.getLatitude();
         double longitude = location.getLongitude();
         int speedKmh = location.hasSpeed()
@@ -306,7 +376,7 @@ public final class BackgroundLocationService extends Service {
         String shipmentId = preferences().getString("shipment_id", "");
         if (shipmentId.isEmpty()) return;
 
-        preferences().edit()
+        prefs.edit()
             .putBoolean("gps_active", true)
             .putFloat("last_lat", (float) latitude)
             .putFloat("last_lng", (float) longitude)
@@ -314,11 +384,14 @@ public final class BackgroundLocationService extends Service {
             .putInt("last_heading", heading)
             .putLong("gps_updated_at", now)
             .putLong("gps_last_seen_at", now)
+            .putLong("gps_fix_time", fixTime)
+            .putFloat("gps_accuracy_m", accuracyMeters)
+            .putString("gps_provider", location.getProvider() == null ? "" : location.getProvider())
             .remove("gps_sync_error_message")
             .apply();
 
         broadcastStatus(null, location, null);
-        updateNotification("GPS aktif - pembaruan lokasi berjalan");
+        updateNotification("Lokasi aktif - pembaruan berjalan");
         networkExecutor.execute(() -> {
             try {
                 DriverFirebaseRest.writeGpsUpdate(
@@ -336,7 +409,7 @@ public final class BackgroundLocationService extends Service {
                     .apply();
                 mainHandler.post(() -> {
                     broadcastStatus(null, location, null);
-                    updateNotification("GPS aktif - tersinkron ke Admin & Klien");
+                    updateNotification("Lokasi tersinkron ke Admin & Klien");
                 });
             } catch (IOException error) {
                 Log.e(TAG, "Lokasi gagal disinkronkan ke Firestore.", error);
@@ -344,7 +417,7 @@ public final class BackgroundLocationService extends Service {
                     .putString("gps_sync_error_message", error.getMessage())
                     .apply();
                 broadcastStatus(null, null, error.getMessage());
-                updateNotification("GPS aktif - sinkronisasi menunggu jaringan");
+                updateNotification("Lokasi tersimpan - sinkronisasi menunggu jaringan");
                 if (error instanceof DriverFirebaseRest.AuthException) {
                     String code = ((DriverFirebaseRest.AuthException) error).code;
                     if ("firebase/PERMISSION_DENIED".equals(code)
@@ -447,7 +520,9 @@ public final class BackgroundLocationService extends Service {
 
     private boolean hasLocationPermissions() {
         boolean foreground = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
-            == PackageManager.PERMISSION_GRANTED;
+                == PackageManager.PERMISSION_GRANTED
+            || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED;
         boolean background = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
             || checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
                 == PackageManager.PERMISSION_GRANTED;

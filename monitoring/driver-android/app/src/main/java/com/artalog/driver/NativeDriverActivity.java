@@ -1566,7 +1566,7 @@ public final class NativeDriverActivity extends Activity {
 
     private void beginGpsPermissionFlow() {
         if (shipment == null) return;
-        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+        if (!hasForegroundLocationPermission()) {
             requestPermissions(new String[] {
                 Manifest.permission.ACCESS_FINE_LOCATION,
                 Manifest.permission.ACCESS_COARSE_LOCATION
@@ -1605,10 +1605,10 @@ public final class NativeDriverActivity extends Activity {
             return;
         }
         LocationManager manager = getSystemService(LocationManager.class);
-        if (manager == null || !manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+        if (!hasEnabledLocationProvider(manager)) {
             new AlertDialog.Builder(this)
                 .setTitle("Nyalakan layanan Lokasi")
-                .setMessage("GPS perangkat harus aktif agar posisi dapat dikirim ke Admin dan Klien.")
+                .setMessage("Layanan Lokasi perangkat harus aktif agar GPS atau lokasi jaringan dapat dikirim ke Admin dan Klien.")
                 .setNegativeButton("Batal", null)
                 .setPositiveButton("Buka pengaturan", (dialog, which) ->
                     startActivityForResult(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS), REQUEST_LOCATION_SETTINGS))
@@ -1646,6 +1646,19 @@ public final class NativeDriverActivity extends Activity {
         startGpsService();
     }
 
+    private boolean hasForegroundLocationPermission() {
+        return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED
+            || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private boolean hasEnabledLocationProvider(LocationManager manager) {
+        return manager != null
+            && (manager.isProviderEnabled(LocationManager.GPS_PROVIDER)
+                || manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER));
+    }
+
     private void startGpsService() {
         prefs().edit().putBoolean("tracking_enabled", true).apply();
         Intent service = new Intent(this, BackgroundLocationService.class)
@@ -1663,8 +1676,7 @@ public final class NativeDriverActivity extends Activity {
 
     private void resumeGpsServiceIfNeeded() {
         if (!prefs().getBoolean("tracking_enabled", false)) return;
-        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
-                != PackageManager.PERMISSION_GRANTED
+        if (!hasForegroundLocationPermission()
             || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
                 && checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
                     != PackageManager.PERMISSION_GRANTED)) {
@@ -2114,8 +2126,24 @@ public final class NativeDriverActivity extends Activity {
         updateRouteMap(false);
     }
 
+    private String gpsSourceLabel() {
+        String provider = prefs().getString("gps_provider", "");
+        if (LocationManager.NETWORK_PROVIDER.equals(provider)) return "jaringan";
+        if (LocationManager.GPS_PROVIDER.equals(provider)) return "satelit";
+        return "perangkat";
+    }
+
+    private String gpsAccuracyLabel() {
+        float accuracy = prefs().getFloat("gps_accuracy_m", -1f);
+        return Float.isFinite(accuracy) && accuracy >= 0
+            ? "±" + Math.round(accuracy) + " m"
+            : "akurasi belum diketahui";
+    }
+
     private String gpsStatusLabel() {
-        if (gpsActive()) return "GPS aktif • tersinkron ke Admin & Klien";
+        if (gpsActive()) {
+            return "Lokasi " + gpsSourceLabel() + " aktif • " + gpsAccuracyLabel() + " • tersinkron";
+        }
         String syncError = prefs().getString("gps_sync_error_message", "");
         if (!syncError.isEmpty()
             && !syncError.startsWith("Tidak ada pembaruan koordinat GPS")) {
@@ -2126,8 +2154,8 @@ public final class NativeDriverActivity extends Activity {
             return prefs().getBoolean("gps_active", false)
                 && lastSeen > 0
                 && isTimestampFresh(lastSeen)
-                ? "GPS aktif • menunggu sinkronisasi"
-                : "Mencari sinyal GPS • posisi terakhir";
+                ? "Lokasi diterima • menunggu sinkronisasi"
+                : "Mencari sinyal GPS/jaringan • posisi terakhir";
         }
         if (prefs().getBoolean("tracking_enabled", false)) {
             long lastSeen = prefs().getLong("gps_last_seen_at", 0);
@@ -2146,7 +2174,10 @@ public final class NativeDriverActivity extends Activity {
     }
 
     private String gpsSyncStatus() {
-        if (gpsActive()) return "Lokasi dikonfirmasi server dan tersedia di panel Admin & Klien.";
+        if (gpsActive()) {
+            return "Lokasi via " + gpsSourceLabel() + " (" + gpsAccuracyLabel()
+                + ") dikonfirmasi server dan tersedia di panel Admin & Klien.";
+        }
         String syncError = prefs().getString("gps_sync_error_message", "");
         if (!syncError.isEmpty()
             && !syncError.startsWith("Tidak ada pembaruan koordinat GPS")) {
@@ -2158,7 +2189,7 @@ public final class NativeDriverActivity extends Activity {
                 && lastSeen > 0
                 && isTimestampFresh(lastSeen)
                 ? "Koordinat diterima; menunggu konfirmasi sinkronisasi."
-                : "GPS perangkat aktif; menunggu koordinat baru. Tekan Refresh untuk mencoba lagi.";
+                : "GPS/jaringan perangkat aktif; menunggu koordinat baru. Tekan Refresh untuk mencoba lagi.";
         }
         if (prefs().getBoolean("tracking_enabled", false)) {
             long lastSeen = prefs().getLong("gps_last_seen_at", 0);
@@ -2185,13 +2216,11 @@ public final class NativeDriverActivity extends Activity {
             && !syncError.startsWith("Tidak ada pembaruan koordinat GPS")) {
             return false;
         }
-        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
-            != PackageManager.PERMISSION_GRANTED) {
+        if (!hasForegroundLocationPermission()) {
             return false;
         }
         LocationManager locationManager = getSystemService(LocationManager.class);
-        return locationManager != null
-            && locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER);
+        return hasEnabledLocationProvider(locationManager);
     }
 
     private boolean gpsActive() {
@@ -2551,7 +2580,7 @@ public final class NativeDriverActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == REQUEST_FINE_LOCATION
-            && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+            && hasForegroundLocationPermission()) {
             beginGpsPermissionFlow();
         } else if (requestCode == REQUEST_BACKGROUND_LOCATION
             && checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED) {
