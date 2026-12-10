@@ -195,10 +195,10 @@
               <span>LIVE OPERATIONAL COMMAND CENTER • GUNUNG PUTRI HUB</span>
             </div>
             <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
-              Ringkasan Kinerja & Utilisasi Gudang
+              Ringkasan Stok Gudang
             </h2>
             <p class="text-xs sm:text-sm text-blue-100/90 leading-relaxed">
-              Pantau kapasitas lantai & kubikasi aktual, arus Inbound/Outbound harian, tingkat akurasi Stock Opname, serta antrean armada bongkar muat secara real-time.
+              Pantau saldo unit, SKU, volume, berat tercatat, dan status stok tanpa bergantung pada penempatan di peta.
             </p>
             <div class="flex flex-wrap items-center gap-2.5 pt-2">
               <button onclick="openKpiConfigModal()" id="btn-customize-kpi" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow-md transition">
@@ -216,33 +216,19 @@
             </div>
           </div>
 
-          <!-- Radial Gauge Overall Utilization & Mini Highlights -->
-          <div class="flex items-center gap-5 bg-slate-950/35 backdrop-blur-md border border-white/15 rounded-2xl p-4 shrink-0">
-            <div class="relative w-24 h-24 flex items-center justify-center">
-              <svg class="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
-                <circle cx="50" cy="50" r="40" stroke="rgba(255,255,255,0.15)" stroke-width="10" fill="none" />
-                <circle id="hero-util-ring" cx="50" cy="50" r="40" stroke="#34D399" stroke-width="10" stroke-linecap="round" stroke-dasharray="251.2" stroke-dashoffset="125" fill="none" class="transition-all duration-700" />
-              </svg>
-              <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-                <span id="hero-util-pct" class="font-mono font-extrabold text-lg text-white leading-none">0%</span>
-                <span class="text-[9px] uppercase tracking-wider text-sky-200 mt-1 font-bold">Utilization</span>
-              </div>
+          <div class="grid grid-cols-2 gap-x-6 gap-y-4 bg-slate-950/35 backdrop-blur-md border border-white/15 rounded-2xl p-5 shrink-0 min-w-[280px]">
+            <div class="col-span-2">
+              <span class="text-[10px] uppercase tracking-wider text-sky-200 block font-bold">Total Unit Stok</span>
+              <span id="hero-stock-units" class="font-mono font-extrabold text-3xl text-white">0</span>
+              <span class="text-xs font-bold text-blue-100">unit</span>
             </div>
-            <div class="space-y-2 text-xs border-l border-white/15 pl-4">
-              <div>
-                <span class="text-[10px] uppercase tracking-wider text-blue-200 block">Kapasitas Aktif</span>
-                <span id="hero-wh-cap" class="font-mono font-extrabold text-sm text-white">1.000 m² • 6.000 m³</span>
-              </div>
-              <div class="grid grid-cols-2 gap-3 pt-1">
-                <div>
-                  <span class="text-[10px] text-emerald-300 block font-semibold">Inbound Hari Ini</span>
-                  <span id="hero-in-badge" class="font-mono font-extrabold text-sm text-white">+0 Unit</span>
-                </div>
-                <div>
-                  <span class="text-[10px] text-amber-300 block font-semibold">Outbound Hari Ini</span>
-                  <span id="hero-out-badge" class="font-mono font-extrabold text-sm text-white">-0 Unit</span>
-                </div>
-              </div>
+            <div>
+              <span class="text-[10px] text-emerald-300 block font-semibold">SKU dengan stok</span>
+              <span id="hero-stock-skus" class="font-mono font-extrabold text-sm text-white">0 SKU</span>
+            </div>
+            <div>
+              <span class="text-[10px] text-amber-300 block font-semibold">Volume stok</span>
+              <span id="hero-stock-volume" class="font-mono font-extrabold text-sm text-white">0 m³</span>
             </div>
           </div>
         </div>
@@ -251,27 +237,29 @@
       <!-- Grid Kartu Indikator KPI -->
       <div id="kpi-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
 
-      <!-- Baris Analitik Visual: Grafik Komposisi Zona + Arus Mutasi & Ringkasan Klien -->
+      <div id="dash-inventory-summary"></div>
+
+      <!-- Baris Analitik Visual: Komposisi Stok, Arus Mutasi & Ringkasan Klien -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- Kiri (4 Kolom): Grafik Donat Okupansi Zona Gudang -->
+        <!-- Kiri (4 Kolom): Grafik Donat Status SKU -->
         <div class="lg:col-span-4 bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col justify-between">
           <div class="flex items-center justify-between mb-3">
             <div>
               <h3 class="font-bold text-sm text-slate-900 flex items-center gap-2">
                 <i data-lucide="pie-chart" class="w-4 h-4 text-[#1D4ED8]"></i>
-                <span>Komposisi Okupansi Zona</span>
+                <span>Status SKU</span>
               </h3>
-              <p class="text-[11px] text-slate-500">Distribusi luas lantai terpakai per zona</p>
+              <p class="text-[11px] text-slate-500">Produk dengan stok dan SKU bersaldo nol</p>
             </div>
-            <span class="text-xs font-mono bg-blue-50 text-[#0F2A4A] px-2.5 py-1 rounded-lg font-bold border border-blue-100" id="dash-zone-count">0 Zona</span>
+            <span class="text-xs font-mono bg-blue-50 text-[#0F2A4A] px-2.5 py-1 rounded-lg font-bold border border-blue-100" id="dash-stock-count">0 SKU</span>
           </div>
 
           <!-- SVG Donut Chart -->
           <div class="my-2 flex items-center justify-center">
-            <div id="dash-zone-donut" class="relative w-44 h-44 flex items-center justify-center"></div>
+            <div id="dash-stock-donut" class="relative w-44 h-44 flex items-center justify-center"></div>
           </div>
 
-          <div id="dash-zone-bars" class="space-y-2.5 pt-2 border-t border-slate-100"></div>
+          <div id="dash-stock-bars" class="space-y-2.5 pt-2 border-t border-slate-100"></div>
         </div>
 
         <!-- Tengah (4 Kolom): Grafik Perbandingan Arus & Top Perusahaan Klien -->
@@ -296,7 +284,7 @@
             <div class="flex items-center justify-between mb-3">
               <h3 class="font-bold text-sm text-slate-900 flex items-center gap-2">
                 <i data-lucide="building-2" class="w-4 h-4 text-[#1D4ED8]"></i>
-                <span>Top Perusahaan Klien</span>
+                <span>Ringkasan Stok per Perusahaan</span>
               </h3>
               <button onclick="switchTab('stocklist')" class="text-[11px] font-bold text-[#1D4ED8] hover:underline">Semua Stok →</button>
             </div>
@@ -1790,12 +1778,12 @@
     }
 
     const DEFAULT_KPI_CONFIG = [
-      { id: 'occ', label: 'Okupansi Lantai Gudang', target: 85, unit: '%', visible: true },
-      { id: 'vol', label: 'Utilisasi Volume Kubikasi', target: 80, unit: '%', visible: true },
-      { id: 'util', label: 'Overall Utilization Gudang', target: 82, unit: '%', visible: true },
-      { id: 'items', label: 'Total Slot & Tumpukan Aktif', target: 25, unit: 'Slot', visible: true },
-      { id: 'weight', label: 'Total Tonase Tersimpan', target: 15000, unit: 'kg', visible: true },
-      { id: 'adj', label: 'Total Adjustment Hari Ini', target: 50, unit: 'Unit', visible: true },
+      { id: 'stockUnits', label: 'Total Unit Stok', target: 50000, unit: 'Unit', visible: true },
+      { id: 'skuWithStock', label: 'SKU dengan Stok', target: 100, unit: 'SKU', visible: true },
+      { id: 'stockVolume', label: 'Volume Total Stok', target: 2000, unit: 'm³', visible: true },
+      { id: 'unlocatedUnits', label: 'Unit Belum Berlokasi', target: 50000, unit: 'Unit', visible: true },
+      { id: 'knownWeight', label: 'Berat yang Tercatat', target: 15000, unit: 'kg', visible: true },
+      { id: 'zeroStockSku', label: 'SKU Bersaldo Nol', target: 0, unit: 'SKU', visible: true },
       { id: 'inflow', label: 'Arus Inbound Hari Ini', target: 500, unit: 'Unit', visible: true },
       { id: 'outflow', label: 'Arus Outbound Hari Ini', target: 400, unit: 'Unit', visible: true }
     ];
@@ -1838,6 +1826,21 @@
     let gateReportView = 'inout'; // 'inout' (Mutasi Barang Klien) | 'fleet' (Log Armada & Dock)
     let masterCatFilter = 'all';
 
+    function normalizeKpiConfig(config) {
+      const savedById = new Map((Array.isArray(config) ? config : []).map(item => [item.id, item]));
+      return DEFAULT_KPI_CONFIG.map(defaultItem => {
+        const savedItem = savedById.get(defaultItem.id);
+        if (!savedItem) return { ...defaultItem };
+        const savedTarget = Number(savedItem.target);
+        return {
+          ...defaultItem,
+          label: savedItem.label || defaultItem.label,
+          target: Number.isFinite(savedTarget) ? savedTarget : defaultItem.target,
+          visible: savedItem.visible !== false
+        };
+      });
+    }
+
     function normalizeState(parsed) {
       const base = JSON.parse(JSON.stringify(DEFAULT_DATA));
       const source = parsed && typeof parsed === 'object' ? parsed : {};
@@ -1845,7 +1848,7 @@
         ...base,
         ...source,
         warehouse: { ...base.warehouse, ...(source.warehouse || {}) },
-        kpiConfig: Array.isArray(source.kpiConfig) ? source.kpiConfig : base.kpiConfig,
+        kpiConfig: normalizeKpiConfig(source.kpiConfig),
         zones: Array.isArray(source.zones) ? source.zones : base.zones,
         masterCompanies: Array.isArray(source.masterCompanies) ? source.masterCompanies : [],
         masterVendors: Array.isArray(source.masterVendors) ? source.masterVendors : [],
@@ -1974,9 +1977,20 @@
       renderMasterCatalog();
       renderPartnersMaster();
 
-      document.getElementById('nav-stock-count-badge').textContent = state.placements.length;
+      document.getElementById('nav-stock-count-badge').textContent = getInventorySkuCount();
       const activeTrucks = state.gateLogs.filter(g => g.status !== 'Selesai' && g.status !== 'Selesai / Keluar').length;
       document.getElementById('nav-active-trucks-badge').textContent = activeTrucks;
+    }
+
+    function getInventorySkuCount() {
+      const skus = new Set();
+      (state.unlocatedStocks || []).forEach(item => {
+        skus.add(JSON.stringify([item.clientName || '', item.sku || '']));
+      });
+      state.placements.forEach(item => {
+        skus.add(JSON.stringify([item.clientName || '', item.sku || '']));
+      });
+      return skus.size;
     }
 
     // Sinkronkan pilihan Perusahaan Klien & Vendor Pengiriman ke seluruh dropdown & datalist aplikasi
@@ -2176,35 +2190,39 @@
       const target = state.placements.find(p => p.id === id);
       if (target) {
         const sourceBalance = state.unlocatedStocks.find(item => item.id === target.sourceBalanceId);
-        const z = findZoneAt(target.x + 0.1, target.y + 0.1);
         const outQty = target.qty || (target.mainType === 'Pallet' ? target.stacks : target.stacks * 25);
         if (sourceBalance) {
-          sourceBalance.qtyTotal = Math.max(0, Number(sourceBalance.qtyTotal) - outQty);
+          sourceBalance.qtyRemaining = Math.min(
+            Number(sourceBalance.qtyTotal) || 0,
+            (Number(sourceBalance.qtyRemaining) || 0) + outQty
+          );
+        } else {
+          const z = findZoneAt(target.x + 0.1, target.y + 0.1);
+          state.gateLogs.unshift({
+            id: makeEntityId('TRK'),
+            date: TODAY_STR,
+            flowType: 'Outbound',
+            type: 'Muat',
+            clientName: target.clientName || 'Umum',
+            doNumber: target.doNumber || target.id,
+            masterId: '',
+            sku: target.sku,
+            itemName: target.name,
+            mainType: target.mainType,
+            qty: outQty,
+            weightKg: target.weightKg * target.stacks,
+            zoneId: z ? z.id : 'Z-A',
+            plate: 'KELUAR-STOK',
+            driver: 'Admin Gudang',
+            vendor: 'Pengeluaran Stok Langsung',
+            dock: z ? z.id : 'Gudang',
+            timeIn: getCurrentTimeHHMM(),
+            timeOut: getCurrentTimeHHMM(),
+            status: 'Selesai',
+            syncedToStock: true,
+            notes: `Pengeluaran penuh ${outQty} unit (${target.name}) dari gudang.`
+          });
         }
-        state.gateLogs.unshift({
-          id: makeEntityId('TRK'),
-          date: TODAY_STR,
-          flowType: 'Outbound',
-          type: 'Muat',
-          clientName: target.clientName || 'Umum',
-          doNumber: target.doNumber || target.id,
-          masterId: '',
-          sku: target.sku,
-          itemName: target.name,
-          mainType: target.mainType,
-          qty: outQty,
-          weightKg: target.weightKg * target.stacks,
-          zoneId: z ? z.id : 'Z-A',
-          plate: 'KELUAR-STOK',
-          driver: 'Admin Gudang',
-          vendor: 'Pengeluaran Stok Langsung',
-          dock: z ? z.id : 'Gudang',
-          timeIn: getCurrentTimeHHMM(),
-          timeOut: getCurrentTimeHHMM(),
-          status: 'Selesai',
-          syncedToStock: true,
-          notes: `Pengeluaran penuh ${outQty} unit (${target.name}) dari gudang.`
-        });
       }
       state.placements = state.placements.filter(p => p.id !== id);
       if (selectedPlacementId === id) selectedPlacementId = state.placements[0]?.id || null;
@@ -3767,6 +3785,73 @@
       return p.lengthM * p.widthM * p.heightM * p.stacks;
     }
 
+    function getUnlocatedStockVolumeM3(stock, qty = Number(stock.qtyTotal) || 0) {
+      const totalVolume = Number(stock.totalVolumeM3);
+      if (stock.totalVolumeM3 !== null && stock.totalVolumeM3 !== undefined && stock.totalVolumeM3 !== '' && Number.isFinite(totalVolume)) {
+        return totalVolume;
+      }
+      return (Number(stock.unitVolumeM3) || 0) * qty;
+    }
+
+    function getDashboardInventory() {
+      const stocksBySku = new Map();
+      const balances = state.unlocatedStocks || [];
+      const balanceIds = new Set(balances.map(item => item.id));
+
+      const addStock = (item, quantity, unlocatedQty, volumeM3, weightKg, hasWeight) => {
+        const clientName = item.clientName || 'Umum';
+        const sku = String(item.sku || '').trim();
+        const key = JSON.stringify([clientName, sku || `id:${item.id || stocksBySku.size}`]);
+        let stock = stocksBySku.get(key);
+        if (!stock) {
+          stock = { clientName, sku, quantity: 0, unlocatedQty: 0, volumeM3: 0, weightKg: 0, hasWeight: false };
+          stocksBySku.set(key, stock);
+        }
+        stock.quantity += quantity;
+        stock.unlocatedQty += unlocatedQty;
+        stock.volumeM3 += volumeM3;
+        stock.weightKg += weightKg;
+        stock.hasWeight = stock.hasWeight || hasWeight;
+      };
+
+      balances.forEach(item => {
+        const quantity = Math.max(0, Number(item.qtyTotal) || 0);
+        const master = state.masterCatalog.find(product =>
+          product.sku === item.sku && (!product.defaultClient || product.defaultClient === item.clientName)
+        );
+        const unitWeightKg = Number(item.unitWeightKg) || Number(master && master.weightKg);
+        const hasWeight = Number.isFinite(unitWeightKg) && unitWeightKg > 0;
+        addStock(
+          item,
+          quantity,
+          Math.max(0, Number(item.qtyRemaining) || 0),
+          getUnlocatedStockVolumeM3(item, quantity),
+          hasWeight ? quantity * unitWeightKg : 0,
+          hasWeight
+        );
+      });
+
+      state.placements.forEach(item => {
+        if (item.sourceBalanceId && balanceIds.has(item.sourceBalanceId)) return;
+        const storedQty = Number(item.qty);
+        const quantity = Number.isFinite(storedQty)
+          ? Math.max(0, storedQty)
+          : Math.max(0, Number(item.stacks) || 0) * (item.mainType === 'Pallet' ? 1 : 25);
+        const placementWeightKg = getPlacementWeightKg(item);
+        const weightKg = Number.isFinite(placementWeightKg) && placementWeightKg > 0 ? placementWeightKg : 0;
+        addStock(
+          item,
+          quantity,
+          0,
+          getPlacementVolumeM3(item),
+          weightKg,
+          weightKg > 0
+        );
+      });
+
+      return [...stocksBySku.values()];
+    }
+
     function getPlacementWeightKg(p) {
       if (p.sourceBalanceId) return (Number(p.qty) || 0) * (Number(p.unitWeightKg) || 0);
       return p.weightKg * p.stacks;
@@ -3868,21 +3953,14 @@
       const grid = document.getElementById('kpi-cards-grid');
       if (!grid) return;
 
-      const whArea = Math.max(1, state.warehouse.lengthM * state.warehouse.widthM);
-      const whVol = Math.max(1, whArea * state.warehouse.heightM);
-      let usedArea = 0, usedVol = 0, totalWeight = 0, totalStacks = 0;
-
-      state.placements.forEach(p => {
-        const a = p.lengthM * p.widthM;
-        usedArea += a;
-        usedVol += a * p.heightM * p.stacks;
-        totalWeight += getPlacementWeightKg(p);
-        totalStacks += p.stacks;
-      });
-
-      const occPct = Math.min(100, (usedArea / whArea) * 100);
-      const volPct = Math.min(100, (usedVol / whVol) * 100);
-      const utilPct = (occPct + volPct) / 2;
+      const inventory = getDashboardInventory();
+      const totalQty = inventory.reduce((sum, item) => sum + item.quantity, 0);
+      const unlocatedQty = inventory.reduce((sum, item) => sum + item.unlocatedQty, 0);
+      const totalVolume = inventory.reduce((sum, item) => sum + item.volumeM3, 0);
+      const totalWeight = inventory.reduce((sum, item) => sum + item.weightKg, 0);
+      const skuCount = inventory.length;
+      const stockedSkuCount = inventory.filter(item => item.quantity > 0).length;
+      const zeroStockSkuCount = skuCount - stockedSkuCount;
 
       const todayLogs = state.gateLogs.filter(g => g.date === TODAY_STR);
       let inToday = 0, outToday = 0;
@@ -3892,32 +3970,22 @@
         else outToday += Number(g.qty || g.stacks) || 0;
       });
 
-      const adjToday = state.inventoryHistory
-        .filter(h => h.date === TODAY_STR && h.activityType === 'Adjustment')
-        .reduce((acc, h) => acc + Math.abs(Number(h.deltaQty) || 0), 0);
-
-      // Update Hero Radial Gauge
-      const ring = document.getElementById('hero-util-ring');
-      if (ring) {
-        const circ = 251.2;
-        ring.style.strokeDashoffset = String(circ - (circ * Math.min(100, utilPct)) / 100);
+      const heroStockUnits = document.getElementById('hero-stock-units');
+      if (heroStockUnits) heroStockUnits.textContent = totalQty.toLocaleString('id-ID');
+      const heroStockSkus = document.getElementById('hero-stock-skus');
+      if (heroStockSkus) heroStockSkus.textContent = `${stockedSkuCount.toLocaleString('id-ID')} SKU`;
+      const heroStockVolume = document.getElementById('hero-stock-volume');
+      if (heroStockVolume) {
+        heroStockVolume.textContent = `${totalVolume.toLocaleString('id-ID', { maximumFractionDigits: 4 })} m³`;
       }
-      const heroPctEl = document.getElementById('hero-util-pct');
-      if (heroPctEl) heroPctEl.textContent = `${utilPct.toFixed(1)}%`;
-      const heroCapEl = document.getElementById('hero-wh-cap');
-      if (heroCapEl) heroCapEl.textContent = `${whArea.toLocaleString('id-ID')} m² • ${whVol.toLocaleString('id-ID')} m³`;
-      const heroInEl = document.getElementById('hero-in-badge');
-      if (heroInEl) heroInEl.textContent = `+${inToday.toLocaleString('id-ID')} Unit`;
-      const heroOutEl = document.getElementById('hero-out-badge');
-      if (heroOutEl) heroOutEl.textContent = `-${outToday.toLocaleString('id-ID')} Unit`;
 
       const metricValues = {
-        occ: Number(occPct.toFixed(1)),
-        vol: Number(volPct.toFixed(1)),
-        util: Number(utilPct.toFixed(1)),
-        items: totalStacks,
-        weight: Math.round(totalWeight),
-        adj: adjToday,
+        stockUnits: totalQty,
+        skuWithStock: stockedSkuCount,
+        stockVolume: totalVolume,
+        unlocatedUnits: unlocatedQty,
+        knownWeight: Math.round(totalWeight),
+        zeroStockSku: zeroStockSkuCount,
         inflow: inToday,
         outflow: outToday
       };
@@ -3936,7 +4004,7 @@
               </span>
             </div>
             <div class="my-2.5 flex items-baseline gap-1.5">
-              <span class="font-mono font-extrabold text-2xl text-[#0F2A4A]">${val.toLocaleString('id-ID')}</span>
+              <span class="font-mono font-extrabold text-2xl text-[#0F2A4A]">${val.toLocaleString('id-ID', { maximumFractionDigits: 4 })}</span>
               <span class="text-xs font-bold text-slate-400">${k.unit}</span>
             </div>
             <div class="space-y-1">
@@ -3952,46 +4020,88 @@
         `;
       }).join('');
 
-      // Komposisi Okupansi Zona + SVG Donut Chart
-      document.getElementById('dash-zone-count').textContent = `${state.zones.length} Zona`;
-      const zoneStats = state.zones.map(z => {
-        const zArea = Math.max(1, z.w * z.h);
-        const used = state.placements
-          .filter(p => findZoneAt(p.x + 0.1, p.y + 0.1)?.id === z.id)
-          .reduce((acc, p) => acc + (p.lengthM * p.widthM), 0);
-        return { ...z, used, pct: Math.min(100, (used / zArea) * 100) };
-      });
+      const inventorySummary = document.getElementById('dash-inventory-summary');
+      if (inventorySummary) {
+        const balances = state.unlocatedStocks || [];
+        const latestSnapshot = balances
+          .map(item => item.snapshotDate)
+          .filter(Boolean)
+          .sort()
+          .slice(-1)[0];
+        const locatedQty = Math.max(0, totalQty - unlocatedQty);
+        inventorySummary.innerHTML = `
+          <section class="bg-white rounded-2xl p-5 border border-blue-200 shadow-xs">
+            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+              <div>
+                <h3 class="font-bold text-sm text-slate-900">Saldo Inventaris Tersimpan Online</h3>
+                <p class="text-[11px] text-slate-500 mt-1">
+                  KPI dihitung dari saldo stok, baik yang belum berlokasi maupun yang sudah dialokasikan. Berat hanya menjumlahkan data berat yang tersedia.
+                </p>
+              </div>
+              <button onclick="switchTab('stocklist')" class="px-3 py-2 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 text-xs font-bold shrink-0">
+                Lihat daftar stok
+              </button>
+            </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
+              <div class="rounded-xl bg-slate-50 p-3">
+                <span class="text-[10px] uppercase tracking-wide text-slate-500 font-bold">Saldo Total</span>
+                <div class="font-mono font-extrabold text-lg text-[#0F2A4A]">${totalQty.toLocaleString('id-ID')} <span class="text-xs">unit</span></div>
+              </div>
+              <div class="rounded-xl bg-slate-50 p-3">
+                <span class="text-[10px] uppercase tracking-wide text-slate-500 font-bold">SKU Terdaftar</span>
+                <div class="font-mono font-extrabold text-lg text-[#0F2A4A]">${skuCount.toLocaleString('id-ID')} <span class="text-xs">SKU</span></div>
+              </div>
+              <div class="rounded-xl bg-amber-50 p-3">
+                <span class="text-[10px] uppercase tracking-wide text-amber-700 font-bold">Belum Ditempatkan</span>
+                <div class="font-mono font-extrabold text-lg text-amber-900">${unlocatedQty.toLocaleString('id-ID')} <span class="text-xs">unit</span></div>
+              </div>
+              <div class="rounded-xl bg-slate-50 p-3">
+                <span class="text-[10px] uppercase tracking-wide text-slate-500 font-bold">Volume Saldo</span>
+                <div class="font-mono font-extrabold text-lg text-[#0F2A4A]">${totalVolume.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 4 })} <span class="text-xs">m³</span></div>
+              </div>
+            </div>
+            <p class="text-[10px] text-slate-500 mt-3">
+              ${locatedQty.toLocaleString('id-ID')} unit sudah dialokasikan ke lokasi${latestSnapshot ? ` • Snapshot ${latestSnapshot}` : ''}.
+            </p>
+          </section>
+        `;
+      }
 
-      const totalZoneUsed = Math.max(0.1, zoneStats.reduce((a, b) => a + b.used, 0));
+      // Komposisi SKU berdasarkan saldo stok, bukan okupansi peta.
+      document.getElementById('dash-stock-count').textContent = `${skuCount.toLocaleString('id-ID')} SKU`;
+      const stockStatuses = [
+        { label: 'SKU dengan stok', count: stockedSkuCount, color: '#1D4ED8' },
+        { label: 'SKU bersaldo nol', count: zeroStockSkuCount, color: '#CBD5E1' }
+      ];
       let offsetAcc = 0;
       const radius = 36;
       const circum = 2 * Math.PI * radius;
-      const circles = zoneStats.map(zs => {
-        const dash = (zs.used / totalZoneUsed) * circum;
-        const c = `<circle cx="50" cy="50" r="${radius}" fill="none" stroke="${zs.color}" stroke-width="12" stroke-dasharray="${dash} ${circum}" stroke-dashoffset="${-offsetAcc}" />`;
+      const circles = stockStatuses.map(status => {
+        const dash = skuCount ? (status.count / skuCount) * circum : 0;
+        const c = `<circle cx="50" cy="50" r="${radius}" fill="none" stroke="${status.color}" stroke-width="12" stroke-dasharray="${dash} ${circum}" stroke-dashoffset="${-offsetAcc}" />`;
         offsetAcc += dash;
         return c;
       }).join('');
 
-      document.getElementById('dash-zone-donut').innerHTML = `
+      document.getElementById('dash-stock-donut').innerHTML = `
         <svg class="w-40 h-40 -rotate-90" viewBox="0 0 100 100">
           <circle cx="50" cy="50" r="${radius}" fill="none" stroke="#E2E8F0" stroke-width="12" />
           ${circles}
         </svg>
         <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span class="font-mono font-extrabold text-sm text-[#0F2A4A]">${usedArea.toFixed(0)} m²</span>
-          <span class="text-[9px] text-slate-400 font-bold uppercase">Terpakai</span>
+          <span class="font-mono font-extrabold text-sm text-[#0F2A4A]">${stockedSkuCount.toLocaleString('id-ID')}</span>
+          <span class="text-[9px] text-slate-400 font-bold uppercase">SKU tersedia</span>
         </div>
       `;
 
-      document.getElementById('dash-zone-bars').innerHTML = zoneStats.map(zs => `
+      document.getElementById('dash-stock-bars').innerHTML = stockStatuses.map(status => `
         <div class="text-xs">
           <div class="flex justify-between font-semibold mb-1">
-            <span class="flex items-center gap-1.5 text-slate-700"><span class="w-2.5 h-2.5 rounded-full" style="background:${zs.color}"></span>${zs.id}</span>
-            <span class="font-mono font-bold text-slate-900">${zs.pct.toFixed(0)}%</span>
+            <span class="flex items-center gap-1.5 text-slate-700"><span class="w-2.5 h-2.5 rounded-full" style="background:${status.color}"></span>${status.label}</span>
+            <span class="font-mono font-bold text-slate-900">${status.count.toLocaleString('id-ID')} SKU</span>
           </div>
           <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
-            <div class="h-full rounded-full" style="width:${zs.pct}%; background:${zs.color}"></div>
+            <div class="h-full rounded-full" style="width:${skuCount ? (status.count / skuCount) * 100 : 0}%; background:${status.color}"></div>
           </div>
         </div>
       `).join('');
@@ -4021,19 +4131,36 @@
         </div>
       `;
 
-      // Top Perusahaan Klien
-      const byClient = {};
-      state.placements.forEach(p => {
-        const c = p.clientName || 'Umum';
-        byClient[c] = (byClient[c] || 0) + getPlacementWeightKg(p);
+      // Ringkasan saldo per perusahaan, termasuk stok yang belum memiliki lokasi.
+      const byClient = new Map();
+      const getClientStock = name => {
+        const clientName = name || 'Umum';
+        if (!byClient.has(clientName)) {
+          byClient.set(clientName, { totalQty: 0, unlocatedQty: 0, volumeM3: 0, skus: new Set() });
+        }
+        return byClient.get(clientName);
+      };
+      inventory.forEach(item => {
+        const stock = getClientStock(item.clientName);
+        stock.totalQty += item.quantity;
+        stock.unlocatedQty += item.unlocatedQty;
+        stock.volumeM3 += item.volumeM3;
+        stock.skus.add(item.sku || 'SKU tanpa kode');
       });
-      const topClients = Object.entries(byClient).sort((a, b) => b[1] - a[1]).slice(0, 4);
-      document.getElementById('dash-client-summary').innerHTML = topClients.map(([cname, w]) => `
-        <div class="flex items-center justify-between text-xs p-2 rounded-xl bg-slate-50 border border-slate-100">
-          <span class="font-bold text-slate-800 truncate pr-2">${cname}</span>
-          <span class="font-mono font-bold text-[#0F2A4A] shrink-0">${w.toLocaleString('id-ID')} kg</span>
+      const topClients = [...byClient.entries()]
+        .sort((a, b) => b[1].totalQty - a[1].totalQty)
+        .slice(0, 4);
+      document.getElementById('dash-client-summary').innerHTML = topClients.map(([cname, stock]) => `
+        <div class="text-xs p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-slate-800 truncate">${cname}</span>
+            <span class="font-mono font-bold text-[#0F2A4A] shrink-0">${stock.totalQty.toLocaleString('id-ID')} unit</span>
+          </div>
+          <div class="text-[10px] text-slate-500 mt-1">
+            ${stock.skus.size.toLocaleString('id-ID')} SKU • ${stock.unlocatedQty.toLocaleString('id-ID')} unit belum lokasi • ${stock.volumeM3.toLocaleString('id-ID', { maximumFractionDigits: 4 })} m³
+          </div>
         </div>
-      `).join('') || `<p class="text-xs text-slate-400">Belum ada stok klien aktif.</p>`;
+      `).join('') || `<p class="text-xs text-slate-400">Belum ada saldo stok tercatat.</p>`;
 
       // Antrean Armada Hari Ini
       const truckContainer = document.getElementById('dash-active-trucks-list');
