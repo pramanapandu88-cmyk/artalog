@@ -17,6 +17,10 @@ service cloud.firestore {
       return signedIn() && request.auth.token.role == "client";
     }
 
+    function isWmsEmployee() {
+      return signedIn() && request.auth.token.role == "karyawan";
+    }
+
     function tripCodePath(appId, tripCode) {
       return /databases/$(database)/documents/artifacts/$(appId)/public/data/artalog_trip_codes/$(tripCode);
     }
@@ -105,6 +109,26 @@ service cloud.firestore {
             && request.resource.data.deletedBy == request.auth.uid)
           || (!("deletedAt" in request.resource.data) && !("deletedBy" in request.resource.data))
         );
+      allow delete: if appId == "artalog-ops-v1" && isAdmin();
+    }
+
+    match /artifacts/{appId}/public/data/artalog_wms/{sectionId} {
+      allow read: if appId == "artalog-ops-v1" && (isAdmin() || isWmsEmployee());
+      allow create, update: if appId == "artalog-ops-v1"
+        && (isAdmin() || isWmsEmployee())
+        && request.resource.data.kind in [
+          "warehouse", "kpiConfig", "zones", "masterCompanies", "masterVendors",
+          "masterCatalog", "unlocatedStocks", "placements", "gateLogs", "opnameRecords", "inventoryHistory"
+        ]
+        && (isAdmin() || request.resource.data.kind in [
+          "unlocatedStocks", "placements", "gateLogs", "opnameRecords", "inventoryHistory"
+        ])
+        && request.resource.data.keys().hasOnly(["kind", "value", "order", "updatedAt", "updatedBy"])
+        && request.resource.data.keys().hasAll(["kind", "value", "updatedAt", "updatedBy"])
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == request.auth.uid
+        && (!("order" in request.resource.data)
+          || (request.resource.data.order is int && request.resource.data.order >= 0));
       allow delete: if appId == "artalog-ops-v1" && isAdmin();
     }
 

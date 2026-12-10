@@ -19,6 +19,12 @@ Aplikasi memakai Leaflet dan tile standar OpenStreetMap tanpa API key, serta Fir
 
 Semua halaman monitoring menyediakan pilihan bahasa Indonesia, English, 日本語, dan 中文. Pilihan disimpan dengan key `artalog_lang`, sama seperti situs utama, sehingga tetap terpilih saat berpindah halaman. Yang diterjemahkan adalah teks antarmuka; nama, catatan, alamat, dan data operasional pengguna tidak diubah.
 
+## WMS Manajemen Gudang
+
+Halaman `../Manajemen/artalog_wms_sistem_manajemen_gudang_2d_2_5d.html` memakai proyek Firebase yang sama dengan Fleet Monitoring dan memiliki halaman login khusus WMS. Sesi Admin memakai role `admin`, sedangkan sesi Karyawan memakai role `karyawan`. Data WMS tersimpan real-time pada koleksi `artifacts/artalog-ops-v1/public/data/artalog_wms`; dokumen Fleet Monitoring tidak disentuh. Deploy `firestore.rules` setelah perubahan aturan sebelum menggunakan WMS. Master, stok, dan riwayat WMS dimulai kosong; data lokal versi lama tidak diimpor. Tombol hapus WMS menghapus data untuk semua Admin, tetapi tidak menghapus data Fleet Monitoring.
+
+Saldo hasil impor yang belum memiliki lokasi fisik disimpan terpisah dari penempatan peta. Pada tab **Daftar Stok**, tabel saldo menunjukkan jumlah unit yang belum ditempatkan, volume, dan status **belum**, **sebagian**, atau **semua masuk lokasi**. Pilih **Input lokasi** untuk mengalokasikan seluruh atau sebagian qty ke lokasi secara manual; koordinat dan dimensi aktual harus diisi sebelum disimpan. Master produk dapat diedit oleh Admin. Dimensi yang tidak tersedia dari sumber impor dibiarkan kosong dan perlu dilengkapi sebelum produk ditempatkan di peta.
+
 ## Formulir dan dokumen A4
 
 Di Fleet Command, pilih **Dokumen A4** untuk membuka generator formulir. Template yang tersedia: PO, DO, Surat Jalan, Invoice, Berita Acara Serah Terima (BAST), dan Tanda Terima Barang. Semua template memakai logo ARTALOG dan menempatkan blok tanda tangan di bagian bawah. Isi kolom template, tambahkan sampai 8 kolom custom, lalu periksa pratinjau A4 yang diperbarui otomatis. Tombol **Cetak / Simpan PDF** membuka dialog cetak browser; pilih printer atau **Save as PDF / Simpan sebagai PDF**. Generator ini tidak menyimpan formulir ke Firestore, jadi simpan atau cetak dokumen sebelum menutupnya.
@@ -42,7 +48,7 @@ Di Fleet Command, pilih **Dokumen A4** untuk membuka generator formulir. Templat
    $env:GOOGLE_APPLICATION_CREDENTIALS = "C:\path\aman\service-account.json"
    npm --prefix functions run set-role -- UID_DRIVER driver "NAMA DRIVER"
    ```
-   Ganti `UID_DRIVER` dan nama Driver. Untuk Klien, gunakan `npm --prefix functions run set-role -- UID_KLIEN client "NAMA PERUSAHAAN"`. Untuk Admin pertama, gunakan skrip `grant-admin` dengan UID akun Admin. Skrip berjalan lokal memakai Firebase Admin SDK; tidak ada key yang dikirim ke browser. Pengguna perlu masuk kembali setelah role diberikan agar token terbaru dimuat.
+   Ganti `UID_DRIVER` dan nama Driver. Untuk Klien, gunakan `npm --prefix functions run set-role -- UID_KLIEN client "NAMA PERUSAHAAN"`. Untuk Admin pertama, gunakan skrip `grant-admin` dengan UID akun Admin. Untuk akun karyawan WMS, gunakan `npm --prefix functions run set-role -- UID_KARYAWAN karyawan`. Skrip berjalan lokal memakai Firebase Admin SDK; tidak ada key yang dikirim ke browser. Pengguna perlu masuk kembali setelah role diberikan agar token terbaru dimuat.
 5. Setelah Rules berhasil dideploy, masuk sebagai Admin di Fleet Command. Buka **Perusahaan** pada menu kiri untuk menambahkan nama perusahaan dan membuka monitoring khusus perusahaan. Penambahan perusahaan di halaman Admin memakai Firestore Rules dan tidak memerlukan Cloud Functions.
 6. Untuk membuat akun Driver:
    - Buka **Buat Akun** dari Fleet Command untuk melihat panduan, lalu buat akun melalui Firebase Console > Authentication > Users > Add user.
@@ -95,3 +101,7 @@ Kode lokal tidak berarti perubahan sudah terbit. Sebelum dipakai, deploy Firesto
 Browser ponsel juga dapat menangguhkan pembaruan lokasi saat layar terkunci atau aplikasi di latar belakang. Untuk pelacakan berkelanjutan, uji perangkat dan kebijakan OS; pertimbangkan aplikasi native dengan foreground location service. Browser memerlukan HTTPS dan izin lokasi.
 
 Tidak ada shipment atau koordinat contoh yang dipakai sebagai data operasional. Koleksi Firestore yang kosong tidak lagi diisi otomatis; masukkan data operasional yang sudah diverifikasi melalui Fleet Command. Lokasi hanya ditampilkan setelah perangkat Driver mengirim koordinat GPS aktual.
+
+## Login WMS
+
+Situs utama membuka halaman login WMS dengan pilihan sesi **Admin** atau **Karyawan**. Admin memakai role Firebase `admin`; karyawan memakai role `karyawan`. Akun karyawan dapat membaca data WMS dan menulis saldo belum ditempatkan, penempatan stok, bongkar/muat, stock opname, dan riwayat. Master, konfigurasi, penghapusan data, dan perubahan lain tetap khusus Admin; Firestore Rules menegakkan pembatasan ini di server. Buat akun Firebase di Authentication, tetapkan role karyawan dengan skrip `set-role`, lalu deploy Firestore Rules dan situs sebelum digunakan.

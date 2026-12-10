@@ -4,13 +4,13 @@ const { getAuth } = require("firebase-admin/auth");
 const [uid, role, ...scopeParts] = process.argv.slice(2);
 const scopeName = scopeParts.join(" ").trim();
 const projectId = process.env.FIREBASE_PROJECT_ID;
-const allowedRoles = new Set(["admin", "driver", "client"]);
+const allowedRoles = new Set(["admin", "driver", "client", "karyawan"]);
 
 if (!uid || !allowedRoles.has(role) || !projectId || !process.env.GOOGLE_APPLICATION_CREDENTIALS) {
   console.error("Usage: set FIREBASE_PROJECT_ID and GOOGLE_APPLICATION_CREDENTIALS, then pass UID, role, and optional scope name.");
-  console.error("Roles: admin; driver <driver name>; client <company name>.");
+  console.error("Roles: admin; driver <driver name>; client <company name>; karyawan.");
   process.exitCode = 1;
-} else if (role !== "admin" && (!scopeName || scopeName.length > 120)) {
+} else if (["driver", "client"].includes(role) && (!scopeName || scopeName.length > 120)) {
   console.error("Driver name or client company is required and must be at most 120 characters.");
   process.exitCode = 1;
 } else {

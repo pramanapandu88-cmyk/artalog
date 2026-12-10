@@ -101,6 +101,19 @@
       document.querySelector(`[data-login-role="${expectedRole}"]`).setAttribute("aria-current", "page");
     }
 
+    function getPostLoginDestination(defaultDestination) {
+      const returnTo = query.get("returnTo");
+      if (!returnTo) return defaultDestination;
+      const target = new URL(returnTo, window.location.href);
+      const wmsPath = new URL(
+        "../Manajemen/artalog_wms_sistem_manajemen_gudang_2d_2_5d.html",
+        window.location.href
+      ).pathname;
+      return target.origin === window.location.origin && target.pathname === wmsPath
+        ? target.href
+        : defaultDestination;
+    }
+
     function showStatus(message, isError = false) {
       status.textContent = message;
       status.classList.toggle("error", isError);
@@ -130,7 +143,7 @@
           expectedRole || undefined
         );
         passwordInput.value = "";
-        window.location.replace(destination);
+        window.location.replace(getPostLoginDestination(destination));
       } catch (error) {
         console.error("Login gagal:", error);
         const messages = {

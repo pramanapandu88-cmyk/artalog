@@ -78,17 +78,24 @@ export async function requireRole(expectedRole) {
   }
 }
 
-export async function signIn(email, password, expectedRole) {
+export async function signIn(email, password, expectedRole, application = "fleet") {
   const services = getFirebaseServices();
   const credential = await signInWithEmailAndPassword(services.auth, email, password);
   const token = await getIdTokenResult(credential.user, true);
   const role = token.claims.role;
-  const destinations = {
-    admin: "./admin.html",
-    driver: "./driver.html",
-    client: "./client.html"
+  const destinationsByApplication = {
+    fleet: {
+      admin: "./admin.html",
+      driver: "./driver.html",
+      client: "./client.html"
+    },
+    wms: {
+      admin: "../Manajemen/artalog_wms_sistem_manajemen_gudang_2d_2_5d.html",
+      karyawan: "../Manajemen/artalog_wms_sistem_manajemen_gudang_2d_2_5d.html"
+    }
   };
-  if (!destinations[role]) {
+  const destinations = destinationsByApplication[application];
+  if (!destinations || !destinations[role]) {
     await signOut(services.auth);
     throw new Error("Akun belum memiliki role akses yang valid. Hubungi administrator.");
   }
