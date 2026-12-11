@@ -713,24 +713,40 @@
                 <th class="py-3.5 px-3 text-right">No</th>
                 <th id="stock-date-sort-header" aria-sort="descending" class="py-3.5 px-3">
                   <button type="button" onclick="toggleStockSort('date')" aria-label="Urutkan berdasarkan tanggal transaksi In atau Out" class="inline-flex items-center gap-1.5 hover:text-[#0F2A4A]">
-                    <span>Tanggal In/Out Terakhir</span><span id="stock-sort-date-indicator" class="text-[#1D4ED8]">↓ Terbaru</span>
+                    <span>Tanggal In/Out Terakhir</span><span id="stock-sort-date-indicator" class="text-[#1D4ED8]">↓</span>
                   </button>
                 </th>
                 <th class="py-3.5 px-3">Perusahaan Klien & PIC</th>
                 <th class="py-3.5 px-3">Kategori & Sub-Jenis</th>
                 <th id="stock-name-sort-header" aria-sort="none" class="py-3.5 px-3">
                   <button type="button" onclick="toggleStockSort('name')" aria-label="Urutkan nama barang A sampai Z atau Z sampai A" class="inline-flex items-center gap-1.5 hover:text-[#0F2A4A]">
-                    <span>Nama Barang / SKU</span><span id="stock-sort-name-indicator" class="text-slate-400">↕ Urutkan</span>
+                    <span>Nama Barang / SKU</span><span id="stock-sort-name-indicator" class="text-slate-400">↕</span>
                   </button>
                 </th>
                 <th class="py-3.5 px-3">Dimensi (P×L×T)</th>
                 <th class="py-3.5 px-3 text-right">Stok Awal</th>
-                <th class="py-3.5 px-3 text-right">In</th>
-                <th class="py-3.5 px-3 text-right">Out</th>
-                <th class="py-3.5 px-3 text-right">Adjustment</th>
+                <th id="stock-inbound-sort-header" aria-sort="none" class="py-3.5 px-3 text-right">
+                  <button type="button" onclick="toggleStockSort('inbound')" aria-label="Urutkan inbound dari terbesar atau terkecil" class="inline-flex items-center gap-1.5 hover:text-[#0F2A4A]">
+                    <span>In</span><span id="stock-sort-inbound-indicator" class="text-slate-400">↕</span>
+                  </button>
+                </th>
+                <th id="stock-outbound-sort-header" aria-sort="none" class="py-3.5 px-3 text-right">
+                  <button type="button" onclick="toggleStockSort('outbound')" aria-label="Urutkan outbound dari terbesar atau terkecil" class="inline-flex items-center gap-1.5 hover:text-[#0F2A4A]">
+                    <span>Out</span><span id="stock-sort-outbound-indicator" class="text-slate-400">↕</span>
+                  </button>
+                </th>
+                <th id="stock-adjustment-sort-header" aria-sort="none" class="py-3.5 px-3 text-right">
+                  <button type="button" onclick="toggleStockSort('adjustment')" aria-label="Urutkan adjustment dari terbesar atau terkecil" class="inline-flex items-center gap-1.5 hover:text-[#0F2A4A]">
+                    <span>Adjustment</span><span id="stock-sort-adjustment-indicator" class="text-slate-400">↕</span>
+                  </button>
+                </th>
                 <th class="py-3.5 px-3 text-right">Stok Akhir</th>
                 <th class="py-3.5 px-3 text-right">m³ Satuan</th>
-                <th class="py-3.5 px-3 text-right">m³ Total</th>
+                <th id="stock-volume-sort-header" aria-sort="none" class="py-3.5 px-3 text-right">
+                  <button type="button" onclick="toggleStockSort('volume')" aria-label="Urutkan volume total dari terbesar atau terkecil" class="inline-flex items-center gap-1.5 hover:text-[#0F2A4A]">
+                    <span>m³ Total</span><span id="stock-sort-volume-indicator" class="text-slate-400">↕</span>
+                  </button>
+                </th>
                 <th class="py-3.5 px-3">Utilization (%)</th>
                 <th class="py-3.5 px-3">Status Kondisi</th>
                 <th class="py-3.5 px-3 text-right">Aksi</th>
@@ -2545,32 +2561,40 @@
     }
 
     function toggleStockSort(field) {
-      if (field !== 'date' && field !== 'name') return;
+      const sortableFields = ['date', 'name', 'inbound', 'outbound', 'adjustment', 'volume'];
+      if (!sortableFields.includes(field)) return;
       if (stockSortField === field) {
         stockSortDirection = stockSortDirection === 'asc' ? 'desc' : 'asc';
       } else {
         stockSortField = field;
-        stockSortDirection = field === 'date' ? 'desc' : 'asc';
+        stockSortDirection = field === 'name' ? 'asc' : 'desc';
       }
       renderStockListTable();
     }
 
     function updateStockSortHeaders() {
-      const dateHeader = document.getElementById('stock-date-sort-header');
-      const nameHeader = document.getElementById('stock-name-sort-header');
-      const dateIndicator = document.getElementById('stock-sort-date-indicator');
-      const nameIndicator = document.getElementById('stock-sort-name-indicator');
-      const isDateSort = stockSortField === 'date';
-      const isNameSort = stockSortField === 'name';
-
-      if (dateHeader) dateHeader.setAttribute('aria-sort', isDateSort ? (stockSortDirection === 'desc' ? 'descending' : 'ascending') : 'none');
-      if (nameHeader) nameHeader.setAttribute('aria-sort', isNameSort ? (stockSortDirection === 'asc' ? 'ascending' : 'descending') : 'none');
-      if (dateIndicator) dateIndicator.textContent = isDateSort
-        ? (stockSortDirection === 'desc' ? '↓ Terbaru' : '↑ Terlama')
-        : '↕ Urutkan';
-      if (nameIndicator) nameIndicator.textContent = isNameSort
-        ? (stockSortDirection === 'asc' ? '↑ A–Z' : '↓ Z–A')
-        : '↕ Urutkan';
+      const columns = [
+        ['date', 'stock-date-sort-header', 'stock-sort-date-indicator'],
+        ['name', 'stock-name-sort-header', 'stock-sort-name-indicator'],
+        ['inbound', 'stock-inbound-sort-header', 'stock-sort-inbound-indicator'],
+        ['outbound', 'stock-outbound-sort-header', 'stock-sort-outbound-indicator'],
+        ['adjustment', 'stock-adjustment-sort-header', 'stock-sort-adjustment-indicator'],
+        ['volume', 'stock-volume-sort-header', 'stock-sort-volume-indicator']
+      ];
+      columns.forEach(([field, headerId, indicatorId]) => {
+        const header = document.getElementById(headerId);
+        const indicator = document.getElementById(indicatorId);
+        const isActive = stockSortField === field;
+        if (header) {
+          header.setAttribute('aria-sort', isActive
+            ? (stockSortDirection === 'desc' ? 'descending' : 'ascending')
+            : 'none');
+        }
+        if (indicator) {
+          indicator.textContent = isActive ? (stockSortDirection === 'desc' ? '↓' : '↑') : '↕';
+          indicator.className = isActive ? 'text-[#1D4ED8]' : 'text-slate-400';
+        }
+      });
     }
 
     function makeDateRange(start, end) {
@@ -2907,9 +2931,20 @@
       const collator = new Intl.Collator('id', { sensitivity: 'base', numeric: true });
       const sortMultiplier = stockSortDirection === 'asc' ? 1 : -1;
       return rows.sort((a, b) => {
-        const primary = stockSortField === 'date'
-          ? `${a.latestDate} ${a.latestTime}`.localeCompare(`${b.latestDate} ${b.latestTime}`)
-          : collator.compare(a.name || a.sku, b.name || b.sku);
+        let primary;
+        if (stockSortField === 'date') {
+          primary = `${a.latestDate} ${a.latestTime}`.localeCompare(`${b.latestDate} ${b.latestTime}`);
+        } else if (stockSortField === 'name') {
+          primary = collator.compare(a.name || a.sku, b.name || b.sku);
+        } else {
+          const valueField = stockSortField === 'volume' ? 'totalVolumeM3' : stockSortField;
+          const aValue = a[valueField];
+          const bValue = b[valueField];
+          const aMissing = aValue === null || aValue === undefined || !Number.isFinite(Number(aValue));
+          const bMissing = bValue === null || bValue === undefined || !Number.isFinite(Number(bValue));
+          if (aMissing !== bMissing) return aMissing ? 1 : -1;
+          primary = (Number(aValue) || 0) - (Number(bValue) || 0);
+        }
         return (primary * sortMultiplier) ||
           collator.compare(a.clientName, b.clientName) ||
           collator.compare(a.sku, b.sku);
