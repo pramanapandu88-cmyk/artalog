@@ -132,6 +132,29 @@ service cloud.firestore {
       allow delete: if appId == "artalog-ops-v1" && isAdmin();
     }
 
+    match /artifacts/{appId}/public/data/artalog_wms_activity/{activityId} {
+      allow read: if appId == "artalog-ops-v1" && isAdmin();
+
+      allow create: if appId == "artalog-ops-v1"
+        && (isAdmin() || isWmsEmployee())
+        && request.resource.data.keys().hasOnly([
+          "userId", "userEmail", "role", "action", "summary", "createdAt"
+        ])
+        && request.resource.data.keys().hasAll([
+          "userId", "userEmail", "role", "action", "summary", "createdAt"
+        ])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.userEmail == request.auth.token.email
+        && request.resource.data.role == request.auth.token.role
+        && request.resource.data.action in ["login", "logout", "update"]
+        && request.resource.data.summary is string
+        && request.resource.data.summary.size() > 0
+        && request.resource.data.summary.size() <= 500
+        && request.resource.data.createdAt == request.time;
+
+      allow update, delete: if false;
+    }
+
     match /artifacts/{appId}/public/data/artalog_alerts/{alertId} {
       allow read: if appId == "artalog-ops-v1"
         && (isAdmin() || (isDriver() && resource.data.ownerUid == request.auth.uid));

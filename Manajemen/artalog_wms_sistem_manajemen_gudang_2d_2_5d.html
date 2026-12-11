@@ -391,6 +391,31 @@
           </button>
         </div>
       </div>
+
+      <section id="dash-account-activity" class="hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="flex items-center gap-2 text-sm font-bold text-slate-900">
+              <i data-lucide="activity" class="h-4 w-4 text-blue-700"></i>
+              Riwayat Aktivitas Akun
+            </h3>
+            <p class="mt-1 text-[11px] text-slate-500">Login dan perubahan data WMS, hanya dapat dilihat oleh admin.</p>
+          </div>
+          <span id="wms-activity-count" class="rounded-lg border border-blue-100 bg-blue-50 px-2.5 py-1 font-mono text-[11px] font-bold text-blue-900">0 terbaru</span>
+        </div>
+        <div class="mt-4 flex flex-wrap items-end gap-3">
+          <label class="min-w-52 flex-1 text-[11px] font-bold text-slate-600">
+            Akun
+            <select id="wms-activity-account-filter" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
+              <option value="">Semua akun</option>
+            </select>
+          </label>
+          <button id="wms-activity-refresh" type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">Muat ulang</button>
+        </div>
+        <p id="wms-activity-status" class="mt-3 text-xs text-slate-500" role="status" aria-live="polite">Memuat riwayat aktivitas…</p>
+        <div id="wms-activity-list" class="mt-2 divide-y divide-slate-100"></div>
+        <button id="wms-activity-load-more" type="button" class="mt-3 hidden rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">Muat aktivitas lebih lama</button>
+      </section>
     </section>
 
     <!-- ===================================================================
@@ -2216,6 +2241,7 @@
       }
 
       const isAdmin = role === 'admin';
+      document.getElementById('dash-account-activity').classList.toggle('hidden', !isAdmin);
       ['btn-auto-fit', 'btn-clear-map', 'btn-auto-fit-undo'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.toggle('hidden', !isAdmin || (id === 'btn-auto-fit-undo' && !state.autoFitUndo));
@@ -9037,16 +9063,24 @@
   <script type="module">
     import { getIdTokenResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
+      addDoc,
       collection,
       doc,
+      getDocs,
+      limit,
       onSnapshot,
+      orderBy,
+      query,
       runTransaction,
       serverTimestamp,
+      startAfter,
       writeBatch
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
     import { getFirebaseServices } from "../monitoring/auth.js";
 
     const WMS_COLLECTION = "artifacts/artalog-ops-v1/public/data/artalog_wms";
+    const ACTIVITY_COLLECTION = "artifacts/artalog-ops-v1/public/data/artalog_wms_activity";
+    const ACTIVITY_PAGE_SIZE = 50;
     const DATA_KEYS = [
       "warehouse", "kpiConfig", "zones", "masterCompanies", "masterVendors",
       "masterCatalog", "unlocatedStocks", "placements", "gateLogs", "opnameRecords", "inventoryHistory",
@@ -9061,6 +9095,11 @@
     let failedState;
     let saveTimer;
     let saveChain = Promise.resolve();
+    let activityDocuments = [];
+    let activityCursor = null;
+    let activityLoading = false;
+    let activityRefreshPending = false;
+    let hasMoreActivity = false;
 
     function clone(value) {
       return JSON.parse(JSON.stringify(value));
@@ -9076,6 +9115,148 @@
       }
       if (retry) retry.classList.toggle("hidden", !failed);
     }
+
+    function setActivityStatus(message, failed = false) {
+      const status = document.getElementById("wms-activity-status");
+      if (!status) return;
+      status.textContent = message;
+      status.classList.toggle("text-red-600", failed);
+      status.classList.toggle("text-slate-500", !failed);
+    }
+
+    function activityPayload(action, summary) {
+      return {
+        userId: user.uid,
+        userEmail: user.email || "",
+        role: window.wmsAccessRole,
+        action,
+        summary: summary.slice(0, 500),
+        createdAt: serverTimestamp()
+      };
+    }
+
+    async function recordActivity(action, summary) {
+      try {
+        await addDoc(collection(db, ACTIVITY_COLLECTION), activityPayload(action, summary));
+        setActivityStatus("");
+        return true;
+      } catch (error) {
+        console.error("Pencatatan aktivitas WMS gagal:", error);
+        setActivityStatus("Aktivitas tidak dapat dicatat. Hubungi admin WMS.", true);
+        if (typeof window.showToast === "function") {
+          window.showToast("Riwayat aktivitas gagal disimpan.", "error");
+        }
+        return false;
+      }
+    }
+
+    function renderWmsActivity() {
+      const list = document.getElementById("wms-activity-list");
+      const filter = document.getElementById("wms-activity-account-filter");
+      const count = document.getElementById("wms-activity-count");
+      const loadMore = document.getElementById("wms-activity-load-more");
+      if (!list || !filter || !count || !loadMore) return;
+
+      const selectedUserId = filter.value;
+      const accounts = new Map();
+      activityDocuments.forEach(snapshot => {
+        const activity = snapshot.data();
+        if (activity.userId) accounts.set(activity.userId, activity.userEmail || activity.userId);
+      });
+      while (filter.options.length > 1) filter.remove(1);
+      Array.from(accounts.entries())
+        .sort((left, right) => left[1].localeCompare(right[1]))
+        .forEach(([userId, email]) => {
+          const option = document.createElement("option");
+          option.value = userId;
+          option.textContent = email;
+          filter.append(option);
+        });
+      filter.value = accounts.has(selectedUserId) ? selectedUserId : "";
+
+      const visibleDocuments = activityDocuments.filter(snapshot =>
+        !filter.value || snapshot.data().userId === filter.value
+      );
+      count.textContent = `${activityDocuments.length} terbaru`;
+      list.replaceChildren();
+
+      if (visibleDocuments.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "py-4 text-xs text-slate-500";
+        empty.textContent = "Belum ada aktivitas untuk akun ini.";
+        list.append(empty);
+      } else {
+        visibleDocuments.forEach(snapshot => {
+          const activity = snapshot.data();
+          const row = document.createElement("div");
+          row.className = "flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4";
+          const detail = document.createElement("div");
+          detail.className = "min-w-0";
+          const actor = document.createElement("p");
+          actor.className = "break-all text-xs font-bold text-slate-800";
+          actor.textContent = `${activity.userEmail || activity.userId || "Akun tidak diketahui"} · ${activity.role || "WMS"}`;
+          const summary = document.createElement("p");
+          summary.className = "mt-1 text-xs text-slate-600";
+          summary.textContent = activity.summary || "Aktivitas WMS";
+          const timestamp = document.createElement("p");
+          timestamp.className = "shrink-0 text-[11px] text-slate-500";
+          const date = activity.createdAt && activity.createdAt.toDate ? activity.createdAt.toDate() : null;
+          timestamp.textContent = date
+            ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" }).format(date)
+            : "Waktu belum tersedia";
+          detail.append(actor, summary);
+          row.append(detail, timestamp);
+          list.append(row);
+        });
+      }
+
+      loadMore.classList.toggle("hidden", !hasMoreActivity);
+      loadMore.disabled = activityLoading;
+    }
+
+    async function loadWmsActivity(reset = false) {
+      if (window.wmsAccessRole !== "admin") return;
+      if (activityLoading) {
+        if (reset) activityRefreshPending = true;
+        return;
+      }
+      activityLoading = true;
+      const loadMore = document.getElementById("wms-activity-load-more");
+      if (loadMore) loadMore.disabled = true;
+      setActivityStatus("Memuat riwayat aktivitas…");
+      try {
+        const constraints = [orderBy("createdAt", "desc"), limit(ACTIVITY_PAGE_SIZE)];
+        if (!reset && activityCursor) constraints.push(startAfter(activityCursor));
+        const snapshot = await getDocs(query(collection(db, ACTIVITY_COLLECTION), ...constraints));
+        if (reset) {
+          activityDocuments = [];
+          activityCursor = null;
+        }
+        activityDocuments.push(...snapshot.docs);
+        if (snapshot.docs.length) activityCursor = snapshot.docs[snapshot.docs.length - 1];
+        hasMoreActivity = snapshot.docs.length === ACTIVITY_PAGE_SIZE;
+        renderWmsActivity();
+        setActivityStatus(activityDocuments.length
+          ? hasMoreActivity
+            ? "Riwayat terbaru ditampilkan. Muat aktivitas lebih lama untuk melihat catatan sebelumnya."
+            : "Semua catatan aktivitas yang tersedia sudah ditampilkan."
+          : "Belum ada riwayat aktivitas.");
+      } catch (error) {
+        console.error("Riwayat aktivitas WMS gagal dimuat:", error);
+        setActivityStatus("Riwayat aktivitas gagal dimuat. Periksa koneksi atau izin Firebase.", true);
+      } finally {
+        activityLoading = false;
+        if (loadMore) loadMore.disabled = false;
+        if (activityRefreshPending) {
+          activityRefreshPending = false;
+          loadWmsActivity(true);
+        }
+      }
+    }
+
+    document.getElementById("wms-activity-account-filter").addEventListener("change", renderWmsActivity);
+    document.getElementById("wms-activity-refresh").addEventListener("click", () => loadWmsActivity(true));
+    document.getElementById("wms-activity-load-more").addEventListener("click", () => loadWmsActivity(false));
 
     function showConnectionError(error) {
       console.error("Koneksi WMS ke Firebase gagal:", error);
@@ -9121,8 +9302,23 @@
       pendingState = null;
       saveChain = saveChain.then(async () => {
         const writes = [];
+        const changedSections = [];
+        const sectionLabels = {
+          warehouse: "konfigurasi gudang",
+          kpiConfig: "indikator dashboard",
+          zones: "zona gudang",
+          masterCompanies: "master perusahaan",
+          masterVendors: "master vendor",
+          masterCatalog: "master produk",
+          unlocatedStocks: "stok",
+          placements: "penempatan stok",
+          gateLogs: "aktivitas bongkar muat",
+          opnameRecords: "stock opname",
+          inventoryHistory: "riwayat inventaris"
+        };
         CONFIG_KEYS.forEach(key => {
           if (JSON.stringify(snapshot[key]) === JSON.stringify(lastSavedState[key])) return;
+          changedSections.push(sectionLabels[key]);
           writes.push(batch => batch.set(doc(db, WMS_COLLECTION, `state__${key}`), {
             kind: key,
             value: snapshot[key],
@@ -9134,6 +9330,9 @@
         ARRAY_KEYS.forEach(key => {
           const previousItems = new Map(lastSavedState[key].map((item, order) => [item.id, { item, order }]));
           const currentIds = new Set();
+          let created = 0;
+          let updated = 0;
+          let deleted = 0;
           snapshot[key].forEach((item, order) => {
             if (!item || typeof item.id !== "string" || !item.id) {
               throw new Error(`Data ${key} memiliki item tanpa ID yang valid.`);
@@ -9144,6 +9343,8 @@
             currentIds.add(item.id);
             const previous = previousItems.get(item.id);
             if (previous && JSON.stringify(previous.item) === JSON.stringify(item) && previous.order === order) return;
+            if (previous) updated += 1;
+            else created += 1;
 
             const documentId = `${key}__${encodeURIComponent(item.id)}`;
             writes.push(batch => batch.set(doc(db, WMS_COLLECTION, documentId), {
@@ -9156,11 +9357,16 @@
           });
           previousItems.forEach((entry, id) => {
             if (currentIds.has(id)) return;
+            deleted += 1;
             writes.push(batch => batch.delete(doc(db, WMS_COLLECTION, `${key}__${encodeURIComponent(id)}`)));
           });
+          if (created || updated || deleted) {
+            changedSections.push(`${sectionLabels[key]} (${created} baru, ${updated} diperbarui, ${deleted} dihapus)`);
+          }
         });
 
         if (JSON.stringify(snapshot.autoFitUndo) !== JSON.stringify(lastSavedState.autoFitUndo)) {
+          changedSections.push("pengaturan undo peta");
           writes.push(batch => {
             const reference = doc(db, WMS_COLLECTION, "state__autoFitUndo");
             if (snapshot.autoFitUndo) {
@@ -9174,6 +9380,14 @@
           });
         }
 
+        if (changedSections.length) {
+          const activityReference = doc(collection(db, ACTIVITY_COLLECTION));
+          writes.push(batch => batch.set(activityReference, activityPayload(
+            "update",
+            `Memperbarui ${changedSections.join("; ")}`
+          )));
+        }
+
         for (let offset = 0; offset < writes.length; offset += 450) {
           const batch = writeBatch(db);
           writes.slice(offset, offset + 450).forEach(write => write(batch));
@@ -9182,6 +9396,7 @@
         lastSavedState = Object.fromEntries(DATA_KEYS.map(key => [key, clone(snapshot[key])]));
         failedState = null;
         setSyncStatus("Tersimpan di server");
+        if (window.wmsAccessRole === "admin" && changedSections.length) loadWmsActivity(true);
       }).catch(error => {
         failedState = snapshot;
         console.error("Penyimpanan WMS ke Firebase gagal:", error);
@@ -9211,6 +9426,7 @@
         button.disabled = true;
         try {
           const role = window.wmsAccessRole;
+          await recordActivity("logout", "Keluar dari sesi WMS");
           await signOut(auth);
           window.location.replace(loginUrl(role));
         } catch (error) {
@@ -9291,6 +9507,8 @@
           }
         });
       });
+      await recordActivity("login", "Masuk ke sesi WMS");
+      if (role === "admin") await loadWmsActivity(true);
       return true;
     }
 
