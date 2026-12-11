@@ -10,6 +10,7 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- xlsx-js-style untuk Export Excel (.xlsx) Berformat Rapi & Berwarna -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <!-- Google Fonts: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -941,7 +942,7 @@
             <!-- Pilih Barang / Pallet dari Master Terpadu -->
             <div class="bg-blue-50/70 p-2.5 rounded-xl border border-blue-200 space-y-2">
               <div>
-                <label class="block font-bold text-[#0F2A4A] mb-1">Pilih Barang / Pallet dari Master <span class="text-red-600">*</span></label>
+                <label class="block font-bold text-[#0F2A4A] mb-1">SKU Muatan 1 <span class="text-red-600">*</span></label>
                 <div id="gate-master-combobox" class="relative" onfocusout="handleGateMasterFocusOut(event)">
                   <input type="search" id="gate-master-search" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="gate-master-options" aria-expanded="false" aria-required="true" required oninput="filterGateMasterOptions()" onfocus="openGateMasterOptions()" onkeydown="handleGateMasterSearchKeydown(event)" placeholder="Cari kode atau nama produk/pallet..." autocomplete="off" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none" />
                   <div id="gate-master-options" role="listbox" class="hidden absolute top-full left-0 right-0 z-30 mt-1 max-h-60 overflow-y-auto rounded-lg border border-slate-300 bg-white shadow-xl"></div>
@@ -968,6 +969,40 @@
                 <label class="block text-[11px] font-bold text-slate-700 mb-1">Zona Gudang</label>
                 <select id="gate-zone" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold bg-white"></select>
               </div>
+              <div id="gate-extra-sku-rows" class="space-y-2"></div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <button type="button" onclick="addSingleGateSkuRow()" class="px-3 py-1.5 rounded-lg bg-white border border-blue-300 text-blue-800 font-bold hover:bg-blue-100">
+                  <i data-lucide="plus" class="w-3.5 h-3.5 inline-block align-middle"></i>
+                  Tambah SKU untuk mobil ini
+                </button>
+                <span id="gate-sku-count" class="text-[10px] font-bold text-slate-500">1 SKU</span>
+              </div>
+              <p class="text-[10px] text-slate-500">Tanggal, armada, DO, status, dan catatan berlaku untuk seluruh SKU pada mobil ini.</p>
+            </div>
+
+            <div id="gate-return-cargo-option" class="rounded-xl border border-amber-200 bg-amber-50/70 p-3 space-y-2">
+              <label class="flex items-center gap-2 font-bold text-amber-950 cursor-pointer">
+                <input type="checkbox" id="gate-has-return-cargo" onchange="toggleSingleGateReturnCargo()" class="w-4 h-4 accent-amber-600" />
+                Ada muatan Outbound untuk dibawa pergi
+              </label>
+              <div id="gate-return-cargo-fields" class="hidden space-y-2 border-t border-amber-200 pt-2">
+                <p class="text-[10px] text-amber-900">Data ini akan menjadi transaksi Outbound terpisah, tetapi tahapan dan jam mengikuti mobil yang sama.</p>
+                <div class="grid grid-cols-2 gap-2">
+                  <label class="block">
+                    <span class="block font-bold text-slate-700 mb-1">Klien Outbound</span>
+                    <select id="gate-return-client" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-semibold bg-white"></select>
+                  </label>
+                  <label class="block">
+                    <span class="block font-bold text-slate-700 mb-1">No. DO / SJ Outbound</span>
+                    <input type="text" id="gate-return-do" placeholder="DO/ART/2026/..." class="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono" />
+                  </label>
+                </div>
+                <div id="gate-return-sku-rows" class="space-y-2"></div>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <button type="button" onclick="addSingleGateSkuRow('outbound')" class="px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-900 font-bold hover:bg-amber-100">+ Tambah SKU Outbound</button>
+                  <span id="gate-return-sku-count" class="text-[10px] font-bold text-amber-900">0 SKU Outbound</span>
+                </div>
+              </div>
             </div>
 
             <div class="grid grid-cols-2 gap-2">
@@ -977,7 +1012,7 @@
               </div>
               <div>
                 <label class="block font-bold text-slate-700 mb-1">No. DO / Surat Jalan <span class="text-red-600">*</span></label>
-                <input type="text" id="gate-do" required placeholder="DO/ART/2026/..." class="w-full px-2.5 py-2 rounded-xl border border-slate-300 font-mono font-bold text-slate-900" />
+                <input type="text" id="gate-do" required oninput="syncSingleGateReturnReferenceDefaults()" placeholder="DO/ART/2026/..." class="w-full px-2.5 py-2 rounded-xl border border-slate-300 font-mono font-bold text-slate-900" />
               </div>
             </div>
 
@@ -1678,7 +1713,7 @@
             <i data-lucide="layers-2" class="w-5 h-5 text-sky-300"></i>
             <span>Input Banyak Mobil Sekaligus (Batch Inbound Bongkar & Outbound Muat)</span>
           </h3>
-          <p class="text-xs text-blue-200">Catat banyak kedatangan mobil sekaligus lengkap dengan Barang, Qty Tumpukan, Klien, No. DO, dan Sinkronisasi Otomatis ke Peta Gudang</p>
+          <p class="text-xs text-blue-200">Setiap mobil dapat memuat beberapa SKU. Data kendaraan dan transaksi berlaku untuk seluruh SKU mobil tersebut.</p>
         </div>
         <button onclick="closeModal('modal-batch-gate')" class="p-1.5 rounded-lg hover:bg-white/15">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -1696,52 +1731,28 @@
               <input type="checkbox" id="batch-auto-sync" checked class="w-4 h-4 accent-emerald-600" />
               <span class="font-bold text-emerald-900">Auto-Sinkron Stok untuk Baris Berstatus "Selesai"</span>
             </label>
-            <span id="batch-row-counter" class="font-mono font-bold text-[#0F2A4A] bg-blue-100 px-2.5 py-1 rounded-lg">3 Baris Armada</span>
+            <span id="batch-row-counter" class="font-mono font-bold text-[#0F2A4A] bg-blue-100 px-2.5 py-1 rounded-lg">0 Mobil • 0 SKU</span>
           </div>
 
           <div class="flex items-center gap-2">
             <button type="button" onclick="addBatchGateRows(1)" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold flex items-center gap-1">
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i> +1 Baris
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Mobil
             </button>
             <button type="button" onclick="addBatchGateRows(3)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-bold flex items-center gap-1">
-              <i data-lucide="list-plus" class="w-3.5 h-3.5"></i> +3 Baris
+              <i data-lucide="list-plus" class="w-3.5 h-3.5"></i> Tambah 3 Mobil
             </button>
           </div>
         </div>
 
-        <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-[430px]">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead class="bg-slate-100 border-b border-slate-200 text-slate-600 font-bold uppercase sticky top-0 z-10 text-[11px]">
-              <tr>
-                <th class="py-2.5 px-2 w-8 text-center">#</th>
-                <th class="py-2.5 px-2 w-28">Arus In/Out</th>
-                <th class="py-2.5 px-2 w-44">Barang / Pallet Master</th>
-                <th class="py-2.5 px-2 w-24">Qty Produk</th>
-                <th class="py-2.5 px-2 w-24">Zona</th>
-                <th class="py-2.5 px-2 w-36">Perusahaan Klien</th>
-                <th class="py-2.5 px-2 w-32">No. DO / SJ</th>
-                <th class="py-2.5 px-2 w-28">No. Polisi *</th>
-                <th class="py-2.5 px-2 w-28">Supir *</th>
-                <th class="py-2.5 px-2 w-32">Vendor</th>
-                <th class="py-2.5 px-2 w-24">Dock</th>
-                <th class="py-2.5 px-2 w-24">Masuk</th>
-                <th class="py-2.5 px-2 w-24">Selesai</th>
-                <th class="py-2.5 px-2 w-32">Status</th>
-                <th class="py-2.5 px-2 w-40">Keterangan</th>
-                <th class="py-2.5 px-2 w-10 text-center">Hapus</th>
-              </tr>
-            </thead>
-            <tbody id="batch-gate-tbody" class="divide-y divide-slate-200 bg-white"></tbody>
-          </table>
-        </div>
+        <div id="batch-gate-tbody" class="space-y-3 max-h-[58vh] overflow-y-auto rounded-xl" aria-label="Daftar mobil dan SKU"></div>
 
         <div class="flex items-center justify-between pt-2">
-          <span class="text-slate-500">Tip: Baris dengan Nomor Polisi kosong akan dilewati otomatis saat disimpan.</span>
+          <span class="text-slate-500">Isi data mobil satu kali, lalu tambahkan setiap SKU dan jumlah muatannya.</span>
           <div class="flex gap-2">
             <button type="button" onclick="closeModal('modal-batch-gate')" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">Batal</button>
             <button type="button" onclick="saveBatchGateLogs()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow flex items-center gap-1.5">
               <i data-lucide="check-check" class="w-4 h-4"></i>
-              <span>Simpan Semua & Sinkronkan</span>
+              <span>Simpan Semua Mobil</span>
             </button>
           </div>
         </div>
@@ -2147,8 +2158,24 @@
     let pendingAutoFitPlan = null;
 
     function normalizeKpiConfig(config) {
-      const savedById = new Map((Array.isArray(config) ? config : []).map(item => [item.id, item]));
-      return DEFAULT_KPI_CONFIG.map(defaultItem => {
+      const savedItems = Array.isArray(config) ? config : [];
+      const savedById = new Map(savedItems
+        .filter(item => item && typeof item.id === 'string')
+        .map(item => [item.id, item]));
+      const defaultById = new Map(DEFAULT_KPI_CONFIG.map(item => [item.id, item]));
+      const orderedDefaults = [];
+      const seen = new Set();
+      savedItems.forEach(item => {
+        const defaultItem = item && defaultById.get(item.id);
+        if (!defaultItem || seen.has(defaultItem.id)) return;
+        orderedDefaults.push(defaultItem);
+        seen.add(defaultItem.id);
+      });
+      DEFAULT_KPI_CONFIG.forEach(item => {
+        if (seen.has(item.id)) return;
+        orderedDefaults.push(item);
+      });
+      return orderedDefaults.map(defaultItem => {
         const savedItem = savedById.get(defaultItem.id);
         if (!savedItem) return { ...defaultItem };
         const savedTarget = Number(savedItem.target);
@@ -2314,7 +2341,7 @@
       const activeTrucks = new Set(
         state.gateLogs
           .filter(g => g.status !== 'Selesai' && g.status !== 'Selesai / Keluar')
-          .map(getGateTripKey)
+          .map(getGateVehicleKey)
       ).size;
       document.getElementById('nav-active-trucks-badge').textContent = activeTrucks;
     }
@@ -2347,11 +2374,11 @@
       const companyOptsHtml = companies.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
       const vendorOptsHtml = vendors.map(v => `<option value="${v.name}">${v.name}</option>`).join('');
 
-      ['place-client', 'mst-client', 'gate-client'].forEach(id => {
+      ['place-client', 'mst-client', 'gate-client', 'gate-return-client'].forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
         const prev = el.value;
-        el.innerHTML = companyOptsHtml;
+        el.innerHTML = (id === 'gate-return-client' ? '<option value="">Pilih klien…</option>' : '') + companyOptsHtml;
         if (companies.some(c => c.name === prev)) el.value = prev;
       });
 
@@ -2388,6 +2415,7 @@
           zSel.value = cmp.defaultZone;
         }
       }
+      syncSingleGateReturnReferenceDefaults();
     }
 
     function onSingleGateVendorChange() {
@@ -3192,6 +3220,23 @@
         zoneSel.innerHTML = state.zones.map(z => `<option value="${z.id}">${z.id}</option>`).join('');
       }
 
+      document.querySelectorAll('#gate-return-sku-rows .gate-return-zone').forEach(select => {
+        const previous = select.value;
+        select.innerHTML = state.zones.map(zone =>
+          `<option value="${escapeHtml(zone.id)}">${escapeHtml(zone.id)}</option>`
+        ).join('');
+        if (state.zones.some(zone => zone.id === previous)) select.value = previous;
+      });
+
+      document.querySelectorAll('#gate-extra-sku-rows .gate-extra-master, #gate-return-sku-rows .gate-return-master').forEach(select => {
+        const previous = select.value;
+        select.innerHTML = '<option value="">Pilih SKU / barang…</option>' + state.masterCatalog.map(m =>
+          `<option value="${escapeHtml(m.id)}">${escapeHtml(getGateMasterDisplayLabel(m))}</option>`
+        ).join('');
+        if (state.masterCatalog.some(master => master.id === previous)) select.value = previous;
+        recalcSingleGateExtraSkuRow(select);
+      });
+
       if (clientFilterSel) {
         const prevC = clientFilterSel.value;
         const clients = Array.from(new Set([
@@ -3370,6 +3415,11 @@
       if (st && st.value !== 'Selesai' && st.value !== 'Menunggu Antrian') {
         st.value = flow === 'Inbound' ? 'Proses Bongkar' : 'Proses Muat';
       }
+      const returnOption = document.getElementById('gate-return-cargo-option');
+      const returnCargo = document.getElementById('gate-has-return-cargo');
+      if (returnOption) returnOption.classList.toggle('hidden', flow !== 'Inbound');
+      if (flow !== 'Inbound' && returnCargo) returnCargo.checked = false;
+      toggleSingleGateReturnCargo();
     }
 
     function onSingleGateMasterChange() {
@@ -3395,25 +3445,139 @@
       const mstId = document.getElementById('gate-master-item').value;
       const m = state.masterCatalog.find(item => item.id === mstId);
       const qty = Number(document.getElementById('gate-qty').value);
-      let totalWeight = null;
-      let totalVolume = null;
+      const metrics = getGateItemMetrics(m, qty);
+      document.getElementById('gate-weight').value = metrics.weightKg === null ? '' : String(metrics.weightKg);
+      document.getElementById('gate-volume-m3').value = metrics.volumeM3 === null ? '' : String(metrics.volumeM3);
+      updateSingleGateSkuCount();
+    }
 
-      if (m && Number.isFinite(qty) && qty > 0) {
-        const unitWeight = Number(m.weightKg);
-        if (Number.isFinite(unitWeight) && unitWeight > 0) totalWeight = unitWeight * qty;
+    function getGateItemMetrics(master, qty) {
+      let weightKg = null;
+      let volumeM3 = null;
+      if (!master || !Number.isInteger(qty) || qty <= 0) return { weightKg, volumeM3 };
 
-        let unitVolume = Number(m.unitVolumeM3);
-        if (!Number.isFinite(unitVolume) || unitVolume <= 0) {
-          const dimensions = [Number(m.lengthM), Number(m.widthM), Number(m.heightM)];
-          if (dimensions.every(value => Number.isFinite(value) && value > 0)) {
-            unitVolume = dimensions.reduce((volume, dimension) => volume * dimension, 1);
-          }
+      const unitWeight = Number(master.weightKg);
+      if (Number.isFinite(unitWeight) && unitWeight > 0) weightKg = unitWeight * qty;
+
+      let unitVolume = Number(master.unitVolumeM3);
+      if (!Number.isFinite(unitVolume) || unitVolume <= 0) {
+        const dimensions = [Number(master.lengthM), Number(master.widthM), Number(master.heightM)];
+        if (dimensions.every(value => Number.isFinite(value) && value > 0)) {
+          unitVolume = dimensions.reduce((volume, dimension) => volume * dimension, 1);
         }
-        if (Number.isFinite(unitVolume) && unitVolume > 0) totalVolume = unitVolume * qty;
       }
+      if (Number.isFinite(unitVolume) && unitVolume > 0) volumeM3 = unitVolume * qty;
+      return { weightKg, volumeM3 };
+    }
 
-      document.getElementById('gate-weight').value = totalWeight === null ? '' : String(totalWeight);
-      document.getElementById('gate-volume-m3').value = totalVolume === null ? '' : String(totalVolume);
+    function addSingleGateSkuRow(direction = 'inbound') {
+      if (!state.masterCatalog.length) {
+        showToast('Tidak ada produk atau pallet di Master.', 'error');
+        return;
+      }
+      const isOutbound = direction === 'outbound';
+      const container = document.getElementById(isOutbound ? 'gate-return-sku-rows' : 'gate-extra-sku-rows');
+      const row = document.createElement('div');
+      row.className = `single-gate-sku-row grid grid-cols-1 ${isOutbound ? 'sm:grid-cols-[minmax(0,1fr)_6rem_8rem_auto]' : 'sm:grid-cols-[minmax(0,1fr)_6rem_auto]'} items-end gap-2 rounded-lg border ${isOutbound ? 'border-amber-100' : 'border-blue-100'} bg-white p-2`;
+      row.innerHTML = `
+        <div>
+          <label class="block text-[10px] font-bold text-slate-600 mb-1">${isOutbound ? 'Barang / SKU Outbound' : 'Barang / SKU tambahan'}</label>
+          <select class="${isOutbound ? 'gate-return-master' : 'gate-extra-master'} w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white" ${isOutbound && !document.getElementById('gate-has-return-cargo').checked ? '' : 'required'} onchange="recalcSingleGateExtraSkuRow(this)">
+            <option value="">Pilih SKU / barang…</option>
+            ${state.masterCatalog.map(m => `<option value="${escapeHtml(m.id)}">${escapeHtml(getGateMasterDisplayLabel(m))}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-slate-600 mb-1">Qty (unit)</label>
+          <input type="number" min="1" max="100000" step="1" value="1" ${isOutbound && !document.getElementById('gate-has-return-cargo').checked ? '' : 'required'} class="gate-extra-qty w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono font-bold" oninput="recalcSingleGateExtraSkuRow(this)" />
+        </div>
+        ${isOutbound ? `<div>
+          <label class="block text-[10px] font-bold text-slate-600 mb-1">Zona Stok</label>
+          <select class="gate-return-zone w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white">${state.zones.map(zone => `<option value="${escapeHtml(zone.id)}">${escapeHtml(zone.id)}</option>`).join('')}</select>
+        </div>` : ''}
+        <button type="button" onclick="removeSingleGateSkuRow(this)" aria-label="Hapus SKU" class="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-700 font-bold hover:bg-red-100">Hapus</button>
+        <p class="gate-extra-metrics sm:col-span-full text-[10px] text-slate-500">Pilih SKU untuk melihat berat dan kubikasi.</p>
+      `;
+      container.appendChild(row);
+      updateSingleGateSkuCount();
+      lucide.createIcons();
+    }
+
+    function removeSingleGateSkuRow(button) {
+      button.closest('.single-gate-sku-row')?.remove();
+      updateSingleGateSkuCount();
+    }
+
+    function recalcSingleGateExtraSkuRow(element) {
+      const row = element.closest('.single-gate-sku-row');
+      if (!row) return;
+      const isOutbound = Boolean(row.querySelector('.gate-return-master'));
+      const masterSelect = row.querySelector(isOutbound ? '.gate-return-master' : '.gate-extra-master');
+      const master = state.masterCatalog.find(item => item.id === masterSelect.value);
+      const qty = Number(row.querySelector('.gate-extra-qty').value);
+      const metrics = getGateItemMetrics(master, qty);
+      const weight = metrics.weightKg === null ? '—' : `${metrics.weightKg.toLocaleString('id-ID')} kg`;
+      const volume = metrics.volumeM3 === null ? '—' : `${metrics.volumeM3.toLocaleString('id-ID', { maximumFractionDigits: 4 })} m³`;
+      row.querySelector('.gate-extra-metrics').textContent = master
+        ? `Berat: ${weight} • Kubikasi: ${volume}`
+        : 'Pilih SKU untuk melihat berat dan kubikasi.';
+      if (isOutbound && master?.defaultClient) {
+        const clientSelect = document.getElementById('gate-return-client');
+        if (clientSelect && !Array.from(clientSelect.options).some(option => option.value === master.defaultClient)) {
+          clientSelect.add(new Option(master.defaultClient, master.defaultClient));
+        }
+        if (clientSelect && !clientSelect.value) clientSelect.value = master.defaultClient;
+      }
+      updateSingleGateSkuCount();
+    }
+
+    function updateSingleGateSkuCount() {
+      const primarySelected = Boolean(document.getElementById('gate-master-item')?.value);
+      const extraSelected = Array.from(document.querySelectorAll('#gate-extra-sku-rows .gate-extra-master')).filter(select => select.value).length;
+      const count = (primarySelected ? 1 : 0) + extraSelected;
+      const counter = document.getElementById('gate-sku-count');
+      if (counter) counter.textContent = `${count} SKU`;
+      const returnCount = Array.from(document.querySelectorAll('#gate-return-sku-rows .gate-return-master')).filter(select => select.value).length;
+      const returnCounter = document.getElementById('gate-return-sku-count');
+      if (returnCounter) returnCounter.textContent = `${returnCount} SKU Outbound`;
+    }
+
+    function syncSingleGateReturnReferenceDefaults() {
+      const defaults = [
+        [document.getElementById('gate-client'), document.getElementById('gate-return-client')],
+        [document.getElementById('gate-do'), document.getElementById('gate-return-do')]
+      ];
+      defaults.forEach(([source, target]) => {
+        if (!source || !target) return;
+        const previousDefault = target.dataset.defaultValue || '';
+        if (!target.value || target.value === previousDefault) {
+          target.value = source.value;
+          target.dataset.defaultValue = source.value;
+        }
+      });
+    }
+
+    function toggleSingleGateReturnCargo() {
+      const checkbox = document.getElementById('gate-has-return-cargo');
+      const fields = document.getElementById('gate-return-cargo-fields');
+      if (!checkbox || !fields) return;
+      const enabled = checkbox.checked && document.getElementById('gate-single-type').value === 'Inbound';
+      fields.classList.toggle('hidden', !enabled);
+      const clientSelect = document.getElementById('gate-return-client');
+      const doInput = document.getElementById('gate-return-do');
+      if (enabled) syncSingleGateReturnReferenceDefaults();
+      if (clientSelect) {
+        clientSelect.required = enabled;
+      }
+      if (doInput) {
+        doInput.required = enabled;
+      }
+      document.querySelectorAll('#gate-return-sku-rows .gate-return-master, #gate-return-sku-rows .gate-extra-qty').forEach(input => {
+        input.required = enabled;
+      });
+      if (enabled && !document.querySelector('#gate-return-sku-rows .gate-return-master')) {
+        addSingleGateSkuRow('outbound');
+      }
     }
 
     function setGateDatePreset(preset) {
@@ -3500,6 +3664,18 @@
         String(log.dock || '').trim().toUpperCase(),
         String(log.timeIn || log.doNumber || log.id || '')
       ]);
+    }
+
+    function getGateLinkedMovementLogs(log) {
+      const tripKey = getGateTripKey(log);
+      return state.gateLogs.filter(candidate =>
+        getGateTripKey(candidate) === tripKey ||
+        (log.movementPairId && candidate.movementPairId === log.movementPairId)
+      );
+    }
+
+    function getGateVehicleKey(log) {
+      return log.movementPairId ? `pair:${log.movementPairId}` : getGateTripKey(log);
     }
 
     function groupGateLogsByTrip(logs) {
@@ -3884,29 +4060,72 @@
         document.getElementById('gate-master-search').focus();
         return;
       }
+      const skuItems = [{
+        master,
+        qty: Number(document.getElementById('gate-qty').value)
+      }];
+      const extraRows = Array.from(document.querySelectorAll('#gate-extra-sku-rows .single-gate-sku-row'));
+      for (const row of extraRows) {
+        const extraMaster = state.masterCatalog.find(item => item.id === row.querySelector('.gate-extra-master').value);
+        const qty = Number(row.querySelector('.gate-extra-qty').value);
+        if (!extraMaster || !Number.isInteger(qty) || qty < 1 || qty > 100000) {
+          showToast('Lengkapi SKU tambahan dan jumlah unitnya dengan benar.', 'error');
+          row.querySelector('.gate-extra-master').focus();
+          return;
+        }
+        skuItems.push({ master: extraMaster, qty });
+      }
+
+      const seenMasterIds = new Set();
+      const duplicateSku = skuItems.find(item => {
+        if (seenMasterIds.has(item.master.id)) return true;
+        seenMasterIds.add(item.master.id);
+        return false;
+      });
+      if (duplicateSku) {
+        showToast(`SKU ${duplicateSku.master.sku} tercantum lebih dari sekali. Gabungkan jumlahnya pada satu baris.`, 'error');
+        return;
+      }
+
+      const hasReturnCargo = flowType === 'Inbound' && document.getElementById('gate-has-return-cargo').checked;
+      const returnSkuItems = [];
+      if (hasReturnCargo) {
+        const returnClient = document.getElementById('gate-return-client').value.trim();
+        const returnDo = document.getElementById('gate-return-do').value.trim();
+        const returnRows = Array.from(document.querySelectorAll('#gate-return-sku-rows .single-gate-sku-row'));
+        if (!returnClient || !returnDo || !returnRows.length) {
+          showToast('Lengkapi Klien, No. DO/SJ, dan minimal satu SKU Outbound untuk muatan pergi.', 'error');
+          return;
+        }
+        for (const row of returnRows) {
+          const returnMaster = state.masterCatalog.find(item => item.id === row.querySelector('.gate-return-master').value);
+          const qty = Number(row.querySelector('.gate-extra-qty').value);
+          if (!returnMaster || !Number.isInteger(qty) || qty < 1 || qty > 100000) {
+            showToast('Lengkapi SKU Outbound dan jumlah unitnya dengan benar.', 'error');
+            row.querySelector('.gate-return-master').focus();
+            return;
+          }
+          if (returnSkuItems.some(item => item.master.id === returnMaster.id)) {
+            showToast(`SKU ${returnMaster.sku} tercantum lebih dari sekali pada muatan Outbound. Gabungkan jumlahnya.`, 'error');
+            row.querySelector('.gate-return-master').focus();
+            return;
+          }
+          returnSkuItems.push({ master: returnMaster, qty, zoneId: row.querySelector('.gate-return-zone').value || 'Z-A' });
+        }
+      }
+
       const status = document.getElementById('gate-status').value;
       const autoSync = document.getElementById('gate-auto-sync').checked;
       const timeInVal = document.getElementById('gate-time-in').value || getCurrentTimeHHMM();
-      const weightValue = document.getElementById('gate-weight').value;
-      const volumeValue = document.getElementById('gate-volume-m3').value;
       let timeStartWork = (status === 'Proses Bongkar' || status === 'Proses Muat' || status === 'Selesai') ? timeInVal : '';
       let timeOut = document.getElementById('gate-time-out').value;
       if (status === 'Selesai' && !timeOut) timeOut = getCurrentTimeHHMM();
-
-      const newLog = {
-        id: makeEntityId('TRK'),
+      const sharedFields = {
         date: document.getElementById('gate-single-date').value || TODAY_STR,
         flowType,
         type: flowType === 'Inbound' ? 'Bongkar' : 'Muat',
         clientName: document.getElementById('gate-client').value.trim() || 'Klien Umum',
         doNumber: document.getElementById('gate-do').value.trim(),
-        masterId: master ? master.id : '',
-        sku: master ? master.sku : 'ART-ITM',
-        itemName: master ? master.name : 'Barang Gudang',
-        mainType: master ? master.mainType : 'Produk',
-        qty: Number(document.getElementById('gate-qty').value) || 1,
-        weightKg: weightValue === '' ? null : Number(weightValue),
-        volumeM3: volumeValue === '' ? null : Number(volumeValue),
         zoneId: document.getElementById('gate-zone').value || 'Z-A',
         plate: document.getElementById('gate-plate').value.trim().toUpperCase(),
         driver: document.getElementById('gate-driver').value.trim(),
@@ -3919,27 +4138,72 @@
         syncedToStock: false,
         notes: document.getElementById('gate-notes').value.trim()
       };
+      const movementPairId = hasReturnCargo ? makeEntityId('TRP') : '';
+      const newLogs = skuItems.map(item => {
+        const metrics = getGateItemMetrics(item.master, item.qty);
+        return {
+          id: makeEntityId('TRK'),
+          ...sharedFields,
+          movementPairId: movementPairId || undefined,
+          masterId: item.master.id,
+          sku: item.master.sku,
+          itemName: item.master.name,
+          mainType: item.master.mainType,
+          qty: item.qty,
+          weightKg: metrics.weightKg,
+          volumeM3: metrics.volumeM3
+        };
+      });
+      const returnFields = {
+        ...sharedFields,
+        flowType: 'Outbound',
+        type: 'Muat',
+        clientName: document.getElementById('gate-return-client').value.trim(),
+        doNumber: document.getElementById('gate-return-do').value.trim(),
+        movementPairId
+      };
+      const returnLogs = returnSkuItems.map(item => {
+        const metrics = getGateItemMetrics(item.master, item.qty);
+        return {
+          id: makeEntityId('TRK'),
+          ...returnFields,
+          masterId: item.master.id,
+          sku: item.master.sku,
+          itemName: item.master.name,
+          mainType: item.master.mainType,
+          qty: item.qty,
+          weightKg: metrics.weightKg,
+          volumeM3: metrics.volumeM3,
+          zoneId: item.zoneId
+        };
+      });
+      const logsToSave = [...newLogs, ...returnLogs];
 
-      let syncMsg = '';
-      let syncError = '';
+      let syncedCount = 0;
+      const syncErrors = [];
       const syncDeferred = status === 'Selesai' && !autoSync;
       if (status === 'Selesai' && autoSync) {
-        const res = applyMovementSyncToStock(newLog, { inboundToUnlocated: true });
-        if (res.ok) {
-          delete newLog.syncError;
-          syncMsg = ' & ' + res.msg;
-        } else {
-          syncError = res.msg;
-          newLog.syncError = res.msg;
-        }
+        logsToSave.forEach(log => {
+          const res = applyMovementSyncToStock(log, { inboundToUnlocated: true });
+          if (res.ok) {
+            delete log.syncError;
+            syncedCount++;
+          } else {
+            log.syncError = res.msg;
+            syncErrors.push(res.msg);
+          }
+        });
       }
 
-      state.gateLogs.unshift(newLog);
+      state.gateLogs.unshift(...logsToSave);
       saveState();
       refreshAllUI();
       showToast(
-        `Transaksi ${flowType} (${newLog.plate}) disimpan${syncMsg}${syncError ? ` • Gagal sinkron: ${syncError}` : ''}${syncDeferred ? ' • Sinkronisasi ditunda.' : ''}`,
-        syncError ? 'error' : 'success'
+        `${newLogs.length} SKU Inbound${returnLogs.length ? ` dan ${returnLogs.length} SKU Outbound` : ''} untuk mobil ${sharedFields.plate} disimpan` +
+          (syncedCount ? ` • ${syncedCount} SKU tersinkron ke stok` : '') +
+          (syncErrors.length ? ` • ${syncErrors.length} gagal sinkron: ${syncErrors[0]}` : '') +
+          (syncDeferred ? ' • Sinkronisasi ditunda.' : ''),
+        syncErrors.length ? 'error' : 'success'
       );
     }
 
@@ -3986,8 +4250,7 @@
     function openGateFinishConfirmation(id) {
       const selectedLog = state.gateLogs.find(log => log.id === id);
       if (!selectedLog) return;
-      const groupKey = getGateTripKey(selectedLog);
-      const groupLogs = state.gateLogs.filter(log => getGateTripKey(log) === groupKey);
+      const groupLogs = getGateLinkedMovementLogs(selectedLog);
       const unsyncedLogs = groupLogs.filter(log => !log.syncedToStock);
       if (!unsyncedLogs.length) {
         advanceTruckGroupStage(id, 'done', true);
@@ -3995,6 +4258,8 @@
       }
 
       const totalQty = unsyncedLogs.reduce((sum, log) => sum + getGateLogQty(log), 0);
+      const inboundCount = unsyncedLogs.filter(log => (log.flowType || (log.type === 'Bongkar' ? 'Inbound' : 'Outbound')) === 'Inbound').length;
+      const outboundCount = unsyncedLogs.length - inboundCount;
       document.getElementById('gate-finish-confirmation-log-id').value = id;
       document.getElementById('gate-finish-confirmation-items').value = JSON.stringify(
         unsyncedLogs.map(log => ({ id: log.id, qty: getGateLogQty(log), zoneId: log.zoneId || 'Z-A' }))
@@ -4003,7 +4268,7 @@
       document.getElementById('gate-finish-confirmation-context').textContent =
         `${selectedLog.plate || 'Nopol tidak tercantum'} • ${selectedLog.date || '-'} • ${selectedLog.doNumber || selectedLog.id}`;
       document.getElementById('gate-finish-confirmation-summary').textContent =
-        `${unsyncedLogs.length} baris SKU akan disinkronkan dengan jumlah aktual total ${totalQty.toLocaleString('id-ID')} unit. Tanpa adjustment, jumlah transaksi dianggap sesuai.`;
+        `${unsyncedLogs.length} baris SKU${selectedLog.movementPairId ? ` (${inboundCount} Inbound, ${outboundCount} Outbound)` : ''} akan disinkronkan dengan jumlah aktual total ${totalQty.toLocaleString('id-ID')} unit. Tanpa adjustment, jumlah transaksi dianggap sesuai.`;
       openModal('modal-gate-finish-confirmation');
       lucide.createIcons();
     }
@@ -4017,9 +4282,8 @@
         showToast('Transaksi armada sudah tidak ditemukan; sinkronisasi dibatalkan.', 'error');
         return;
       }
-      const groupKey = getGateTripKey(selectedLog);
-      const currentItems = state.gateLogs
-        .filter(log => getGateTripKey(log) === groupKey && !log.syncedToStock)
+      const currentItems = getGateLinkedMovementLogs(selectedLog)
+        .filter(log => !log.syncedToStock)
         .map(log => ({ id: log.id, qty: getGateLogQty(log), zoneId: log.zoneId || 'Z-A' }))
         .sort((left, right) => left.id.localeCompare(right.id));
       if (JSON.stringify(currentItems) !== expectedItems) {
@@ -4035,8 +4299,7 @@
       const selectedLog = state.gateLogs.find(log => log.id === id);
       if (!selectedLog) return;
 
-      const groupKey = getGateTripKey(selectedLog);
-      const groupLogs = state.gateLogs.filter(log => getGateTripKey(log) === groupKey);
+      const groupLogs = getGateLinkedMovementLogs(selectedLog);
       const now = getCurrentTimeHHMM();
       const flow = selectedLog.flowType || (selectedLog.type === 'Bongkar' ? 'Inbound' : 'Outbound');
       let syncErrors = [];
@@ -4058,7 +4321,8 @@
         groupLogs.forEach(log => {
           if (!log.timeIn) log.timeIn = now;
           log.timeStartWork = now;
-          log.status = flow === 'Inbound' ? 'Proses Bongkar' : 'Proses Muat';
+          const logFlow = log.flowType || (log.type === 'Bongkar' ? 'Inbound' : 'Outbound');
+          log.status = logFlow === 'Inbound' ? 'Proses Bongkar' : 'Proses Muat';
         });
       } else if (targetStage === 'done') {
         groupLogs.forEach(log => {
@@ -4106,9 +4370,7 @@
     function updateTruckGroupTimeField(id, field, val) {
       const selectedLog = state.gateLogs.find(log => log.id === id);
       if (!selectedLog) return;
-      const groupKey = getGateTripKey(selectedLog);
-      state.gateLogs
-        .filter(log => getGateTripKey(log) === groupKey)
+      getGateLinkedMovementLogs(selectedLog)
         .forEach(log => { log[field] = val; });
       saveState();
       renderGateLogs();
@@ -4404,7 +4666,8 @@
               .filter(log => getGateLogQty(log) > 0)
               .map(log => log.sku || log.itemName || log.id)
           ).size, 0);
-        document.getElementById('gate-report-badge').textContent = `${groups.length} Mobil • ${displayedSkuCount} SKU Aktif`;
+        const vehicleCount = new Set(groups.map(group => getGateVehicleKey(group.logs[0]))).size;
+        document.getElementById('gate-report-badge').textContent = `${vehicleCount} Mobil • ${displayedSkuCount} SKU Aktif`;
 
         // FORMAT 2: LAPORAN ARMADA, DENGAN RINCIAN SKU YANG DAPAT DIBUKA
         thead.innerHTML = `
@@ -4518,6 +4781,7 @@
                   ${isIn ? 'BONGKAR (IN)' : 'MUAT (OUT)'}
                 </span>
                 <span class="font-mono font-bold text-slate-800 block mt-1">${t.dock || 'Dock belum ditentukan'}</span>
+                ${t.movementPairId ? `<span class="block mt-1 text-[10px] font-semibold text-amber-800">Arus ${isIn ? 'Outbound' : 'Inbound'} terhubung • mobil yang sama</span>` : ''}
               </td>
               <td class="py-3 px-3 min-w-[250px]">
                 <span class="inline-block mb-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${statusClass}">${statusLabel}</span>
@@ -4580,7 +4844,7 @@
         ).length;
         tfoot.innerHTML = `
           <tr>
-            <td colspan="3" class="py-3 px-3 text-right text-amber-300">REKAP ARMADA GATE & DOCK (${groups.length} MOBIL):</td>
+            <td colspan="3" class="py-3 px-3 text-right text-amber-300">REKAP ARMADA GATE & DOCK (${vehicleCount} MOBIL):</td>
             <td colspan="2" class="py-3 px-3">
               <span class="text-sky-300 mr-4">Bongkar: ${inTrucks} Mobil • Muat: ${outTrucks} Mobil</span>
               <span class="text-emerald-300">Selesai: ${doneCount} • Aktif: ${groups.length - doneCount}</span>
@@ -4600,96 +4864,263 @@
       document.getElementById('batch-gate-date').value = document.getElementById('gate-date-from')?.value || TODAY_STR;
       const tbody = document.getElementById('batch-gate-tbody');
       tbody.innerHTML = '';
-      addBatchGateRows(3);
+      addBatchGateRows(1);
       openModal('modal-batch-gate');
     }
 
     function addBatchGateRows(count) {
       const tbody = document.getElementById('batch-gate-tbody');
-      const masterOpts = state.masterCatalog.map(m => `<option value="${m.id}">[${m.mainType}] ${m.sku} - ${m.name}</option>`).join('');
-      const zoneOpts = state.zones.map(z => `<option value="${z.id}">${z.id}</option>`).join('');
-      const clientOpts = state.masterCompanies.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
-      const vendorOpts = state.masterVendors.map(v => `<option value="${v.name}">${v.name}</option>`).join('');
-      const defaultMaster = state.masterCatalog[0];
+      const clients = Array.from(new Set([
+        ...state.masterCompanies.map(company => company.name),
+        ...state.gateLogs.map(log => log.clientName),
+        ...state.masterCatalog.map(master => master.defaultClient)
+      ].filter(Boolean))).sort();
+      const clientOpts = clients.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
+      const vendorOpts = state.masterVendors.map(v => `<option value="${escapeHtml(v.name)}">${escapeHtml(v.name)}</option>`).join('');
       const nowTime = getCurrentTimeHHMM();
 
       for (let i = 0; i < count; i++) {
         const idx = tbody.children.length + 1;
-        const tr = document.createElement('tr');
-        tr.className = 'batch-gate-row';
-        tr.innerHTML = `
-          <td class="py-2 px-2 text-center font-mono font-bold text-slate-400">${idx}</td>
-          <td class="py-2 px-2">
-            <select class="b-flow w-full px-1.5 py-1.5 rounded-lg border border-slate-300 font-bold bg-white">
+        const vehicleRow = document.createElement('section');
+        vehicleRow.className = 'batch-gate-row rounded-xl border border-slate-200 bg-white p-3 sm:p-4 space-y-3';
+        vehicleRow.innerHTML = `
+          <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+            <h4 class="batch-vehicle-label font-extrabold text-[#0F2A4A]">Mobil ${idx}</h4>
+            <button type="button" onclick="removeBatchGateRow(this)" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-700 font-bold hover:bg-red-100">Hapus Mobil</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2">
+            <label class="block">
+              <span class="block font-bold text-slate-600 mb-1">Arus</span>
+              <select onchange="onBatchFlowChange(this)" class="b-flow w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold bg-white">
               <option value="Inbound">Inbound (Bongkar)</option>
               <option value="Outbound">Outbound (Muat)</option>
-            </select>
-          </td>
-          <td class="py-2 px-2">
-            <select onchange="onBatchMasterChange(this)" class="b-master w-full px-1.5 py-1.5 rounded-lg border border-slate-300 font-semibold bg-white">
-              ${masterOpts}
-            </select>
-          </td>
-          <td class="py-2 px-2"><input type="number" min="1" max="100000" value="50" class="b-qty w-full px-1.5 py-1.5 rounded-lg border border-slate-300 font-mono font-bold text-center" /></td>
-          <td class="py-2 px-2"><select class="b-zone w-full px-1.5 py-1.5 rounded-lg border border-slate-300 font-mono bg-white">${zoneOpts}</select></td>
-          <td class="py-2 px-2"><select class="b-client w-full px-2 py-1.5 rounded-lg border border-slate-300 font-semibold bg-white">${clientOpts}</select></td>
-          <td class="py-2 px-2"><input type="text" placeholder="DO/ART/2026/..." class="b-do w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono" /></td>
-          <td class="py-2 px-2"><input type="text" placeholder="B 9123 ART" class="b-plate w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono font-bold uppercase" /></td>
-          <td class="py-2 px-2"><input type="text" placeholder="Nama Supir" class="b-driver w-full px-2 py-1.5 rounded-lg border border-slate-300" /></td>
-          <td class="py-2 px-2"><select onchange="onBatchVendorChange(this)" class="b-vendor w-full px-2 py-1.5 rounded-lg border border-slate-300 font-semibold bg-white">${vendorOpts}</select></td>
-          <td class="py-2 px-2">
-            <select class="b-dock w-full px-1.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+              </select>
+            </label>
+            <label class="block">
+              <span class="block font-bold text-slate-600 mb-1">Perusahaan Klien</span>
+              <select onchange="syncBatchReturnReferenceDefaults(this)" class="b-client w-full px-2 py-1.5 rounded-lg border border-slate-300 font-semibold bg-white">
+                <option value="">Pilih klien…</option>${clientOpts}
+              </select>
+            </label>
+            <label class="block">
+              <span class="block font-bold text-slate-600 mb-1">No. DO / Surat Jalan</span>
+              <input type="text" oninput="syncBatchReturnReferenceDefaults(this)" placeholder="DO/ART/2026/..." class="b-do w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono" />
+            </label>
+            <label class="block">
+              <span class="block font-bold text-slate-600 mb-1">Nomor Polisi</span>
+              <input type="text" placeholder="B 9123 ART" class="b-plate w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono font-bold uppercase" />
+            </label>
+            <label class="block">
+              <span class="block font-bold text-slate-600 mb-1">Nama Supir</span>
+              <input type="text" placeholder="Nama Supir" class="b-driver w-full px-2 py-1.5 rounded-lg border border-slate-300" />
+            </label>
+            <label class="block">
+              <span class="block font-bold text-slate-600 mb-1">Vendor / Ekspedisi</span>
+              <select onchange="onBatchVendorChange(this)" class="b-vendor w-full px-2 py-1.5 rounded-lg border border-slate-300 font-semibold bg-white">
+                <option value="">Pilih vendor…</option>${vendorOpts}
+              </select>
+            </label>
+            <label class="block">
+              <span class="block font-bold text-slate-600 mb-1">Pintu Dock</span>
+              <select class="b-dock w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white">
               <option value="Dock 1">Dock 1</option>
               <option value="Dock 2">Dock 2</option>
               <option value="Dock 3">Dock 3</option>
               <option value="Dock 4">Dock 4</option>
-            </select>
-          </td>
-          <td class="py-2 px-2"><input type="time" value="${nowTime}" class="b-in w-full px-1.5 py-1.5 rounded-lg border border-slate-300 font-mono" /></td>
-          <td class="py-2 px-2"><input type="time" class="b-out w-full px-1.5 py-1.5 rounded-lg border border-slate-300 font-mono" /></td>
-          <td class="py-2 px-2">
-            <select class="b-status w-full px-1.5 py-1.5 rounded-lg border border-slate-300 font-bold bg-white">
+              <option value="Antre Gate">Antre Gate</option>
+              </select>
+            </label>
+            <label class="block">
+              <span class="block font-bold text-slate-600 mb-1">Jam Masuk</span>
+              <input type="time" value="${nowTime}" class="b-in w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono" />
+            </label>
+            <label class="block">
+              <span class="block font-bold text-slate-600 mb-1">Jam Selesai</span>
+              <input type="time" class="b-out w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono" />
+            </label>
+            <label class="block">
+              <span class="block font-bold text-slate-600 mb-1">Status</span>
+              <select class="b-status w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold bg-white">
               <option value="Proses Bongkar">Proses Bongkar</option>
               <option value="Proses Muat">Proses Muat</option>
               <option value="Menunggu Antrian">Menunggu Antrian</option>
               <option value="Selesai">Selesai</option>
-            </select>
-          </td>
-          <td class="py-2 px-2"><input type="text" placeholder="Catatan..." class="b-notes w-full px-2 py-1.5 rounded-lg border border-slate-300" /></td>
-          <td class="py-2 px-2 text-center">
-            <button type="button" onclick="this.closest('tr').remove(); updateBatchRowCounter();" class="p-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100">
-              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-            </button>
-          </td>
+              </select>
+            </label>
+          </div>
+          <div class="rounded-lg border border-blue-100 bg-blue-50/60 p-3 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h5 class="font-bold text-[#0F2A4A]">SKU Muatan</h5>
+                <p class="text-[10px] text-slate-500">Tambahkan satu baris untuk setiap SKU yang dibawa mobil ini.</p>
+              </div>
+              <button type="button" onclick="addBatchGateSkuRow(this.closest('.batch-gate-row'))" class="px-2.5 py-1.5 rounded-lg bg-white border border-blue-300 text-blue-800 font-bold hover:bg-blue-100">+ Tambah SKU</button>
+            </div>
+            <div class="batch-inbound-sku-list space-y-2"></div>
+          </div>
+          <div class="b-return-cargo-option rounded-lg border border-amber-200 bg-amber-50/70 p-3 space-y-2">
+            <label class="flex items-center gap-2 font-bold text-amber-950 cursor-pointer">
+              <input type="checkbox" class="b-has-return-cargo w-4 h-4 accent-amber-600" onchange="onBatchReturnCargoToggle(this)" />
+              Ada muatan Outbound untuk dibawa pergi
+            </label>
+            <div class="b-return-cargo-fields hidden space-y-2 border-t border-amber-200 pt-2">
+              <p class="text-[10px] text-amber-900">Muatan keluar disimpan sebagai transaksi Outbound terpisah; tahapan dan jam mengikuti mobil ini.</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <label class="block">
+                  <span class="block font-bold text-slate-600 mb-1">Klien Outbound</span>
+                  <select onchange="syncBatchReturnReferenceDefaults(this)" class="b-return-client w-full px-2 py-1.5 rounded-lg border border-slate-300 font-semibold bg-white">
+                    <option value="">Pilih klien…</option>${clientOpts}
+                  </select>
+                </label>
+                <label class="block">
+                  <span class="block font-bold text-slate-600 mb-1">No. DO / SJ Outbound</span>
+                  <input type="text" oninput="syncBatchReturnReferenceDefaults(this)" placeholder="DO/ART/2026/..." class="b-return-do w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono" />
+                </label>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-bold text-amber-950">SKU Muatan Keluar</span>
+                <button type="button" onclick="addBatchGateSkuRow(this.closest('.batch-gate-row'), 'outbound')" class="px-2.5 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-900 font-bold hover:bg-amber-100">+ Tambah SKU Outbound</button>
+              </div>
+              <div class="batch-outbound-sku-list space-y-2"></div>
+            </div>
+          </div>
+          <label class="block">
+            <span class="block font-bold text-slate-600 mb-1">Catatan mobil</span>
+            <input type="text" placeholder="Catatan..." class="b-notes w-full px-2 py-1.5 rounded-lg border border-slate-300" />
+          </label>
         `;
-        if (defaultMaster?.defaultClient) {
-          tr.querySelector('.b-client').value = defaultMaster.defaultClient;
+        if (state.masterVendors[0]) {
+          vehicleRow.querySelector('.b-vendor').value = state.masterVendors[0].name;
+          onBatchVendorChange(vehicleRow.querySelector('.b-vendor'));
         }
-        tbody.appendChild(tr);
+        tbody.appendChild(vehicleRow);
+        addBatchGateSkuRow(vehicleRow);
       }
       updateBatchRowCounter();
       lucide.createIcons();
     }
 
+    function addBatchGateSkuRow(vehicleRow, direction = 'inbound') {
+      if (!vehicleRow || !state.masterCatalog.length) return;
+      const masterOpts = state.masterCatalog.map(master =>
+        `<option value="${escapeHtml(master.id)}">${escapeHtml(getGateMasterDisplayLabel(master))}</option>`
+      ).join('');
+      const zoneOpts = state.zones.map(zone =>
+        `<option value="${escapeHtml(zone.id)}">${escapeHtml(zone.id)}</option>`
+      ).join('');
+      const isOutbound = direction === 'outbound';
+      const skuRow = document.createElement('div');
+      skuRow.className = `batch-gate-sku-row grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_8rem_8rem_auto] items-end gap-2 rounded-lg border ${isOutbound ? 'border-amber-100' : 'border-slate-200'} bg-white p-2`;
+      skuRow.innerHTML = `
+        <label class="block">
+          <span class="block text-[10px] font-bold text-slate-600 mb-1">${isOutbound ? 'Barang / SKU Outbound' : 'Barang / SKU Inbound'}</span>
+          <select onchange="onBatchMasterChange(this)" class="b-master w-full px-2 py-1.5 rounded-lg border border-slate-300 font-semibold bg-white">
+            <option value="">Pilih SKU / barang…</option>${masterOpts}
+          </select>
+        </label>
+        <label class="block">
+          <span class="block text-[10px] font-bold text-slate-600 mb-1">Qty Produk</span>
+          <input type="number" min="1" max="100000" step="1" value="1" class="b-qty w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono font-bold text-center" oninput="updateBatchRowCounter()" />
+        </label>
+        <label class="block">
+          <span class="block text-[10px] font-bold text-slate-600 mb-1">Zona</span>
+          <select class="b-zone w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono bg-white">${zoneOpts}</select>
+        </label>
+        <button type="button" onclick="removeBatchGateSkuRow(this)" aria-label="Hapus SKU" class="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-700 font-bold hover:bg-red-100">Hapus SKU</button>
+      `;
+      vehicleRow.querySelector(isOutbound ? '.batch-outbound-sku-list' : '.batch-inbound-sku-list').appendChild(skuRow);
+      updateBatchRowCounter();
+    }
+
+    function removeBatchGateSkuRow(button) {
+      button.closest('.batch-gate-sku-row')?.remove();
+      updateBatchRowCounter();
+    }
+
+    function removeBatchGateRow(button) {
+      button.closest('.batch-gate-row')?.remove();
+      Array.from(document.querySelectorAll('#batch-gate-tbody .batch-gate-row')).forEach((row, index) => {
+        row.querySelector('.batch-vehicle-label').textContent = `Mobil ${index + 1}`;
+      });
+      updateBatchRowCounter();
+    }
+
     function onBatchVendorChange(selectEl) {
       const vnd = state.masterVendors.find(v => v.name === selectEl.value);
       if (!vnd || !vnd.defaultDock) return;
-      const row = selectEl.closest('tr');
+      const row = selectEl.closest('.batch-gate-row');
       const dockSel = row.querySelector('.b-dock');
       if (dockSel) dockSel.value = vnd.defaultDock;
     }
 
+    function syncBatchReturnReferenceDefaults(element) {
+      const vehicle = element.closest('.batch-gate-row');
+      const defaults = [
+        [vehicle.querySelector('.b-client'), vehicle.querySelector('.b-return-client')],
+        [vehicle.querySelector('.b-do'), vehicle.querySelector('.b-return-do')]
+      ];
+      defaults.forEach(([source, target]) => {
+        const previousDefault = target.dataset.defaultValue || '';
+        if (!target.value || target.value === previousDefault) {
+          target.value = source.value;
+          target.dataset.defaultValue = source.value;
+        }
+      });
+    }
+
+    function onBatchReturnCargoToggle(checkbox) {
+      const vehicle = checkbox.closest('.batch-gate-row');
+      const fields = vehicle.querySelector('.b-return-cargo-fields');
+      const enabled = checkbox.checked && vehicle.querySelector('.b-flow').value === 'Inbound';
+      fields.classList.toggle('hidden', !enabled);
+      const client = vehicle.querySelector('.b-return-client');
+      const doInput = vehicle.querySelector('.b-return-do');
+      if (enabled) syncBatchReturnReferenceDefaults(checkbox);
+      if (client) {
+        client.required = enabled;
+      }
+      if (doInput) {
+        doInput.required = enabled;
+      }
+      vehicle.querySelectorAll('.batch-outbound-sku-list .b-master, .batch-outbound-sku-list .b-qty')
+        .forEach(input => { input.required = enabled; });
+      if (enabled && !vehicle.querySelector('.batch-outbound-sku-list .batch-gate-sku-row')) {
+        addBatchGateSkuRow(vehicle, 'outbound');
+      }
+      updateBatchRowCounter();
+    }
+
     function updateBatchRowCounter() {
-      const n = document.querySelectorAll('#batch-gate-tbody .batch-gate-row').length;
-      document.getElementById('batch-row-counter').textContent = `${n} Baris Armada`;
+      const vehicles = Array.from(document.querySelectorAll('#batch-gate-tbody .batch-gate-row'));
+      const skuCount = vehicles.reduce((count, row) => {
+        const inboundCount = Array.from(row.querySelectorAll('.batch-inbound-sku-list .b-master')).filter(select => select.value).length;
+        const outboundCount = row.querySelector('.b-has-return-cargo').checked
+          ? Array.from(row.querySelectorAll('.batch-outbound-sku-list .b-master')).filter(select => select.value).length
+          : 0;
+        return count + inboundCount + outboundCount;
+      }, 0);
+      document.getElementById('batch-row-counter').textContent = `${vehicles.length} Mobil • ${skuCount} SKU`;
+    }
+
+    function onBatchFlowChange(selectEl) {
+      const vehicle = selectEl.closest('.batch-gate-row');
+      const status = vehicle.querySelector('.b-status');
+      const returnOption = vehicle.querySelector('.b-return-cargo-option');
+      const returnCargo = vehicle.querySelector('.b-has-return-cargo');
+      if (returnOption) returnOption.classList.toggle('hidden', selectEl.value !== 'Inbound');
+      if (selectEl.value !== 'Inbound' && returnCargo) returnCargo.checked = false;
+      if (returnCargo) onBatchReturnCargoToggle(returnCargo);
+      if (status.value === 'Selesai' || status.value === 'Menunggu Antrian') return;
+      status.value = selectEl.value === 'Inbound' ? 'Proses Bongkar' : 'Proses Muat';
     }
 
     function onBatchMasterChange(selectEl) {
       const m = state.masterCatalog.find(item => item.id === selectEl.value);
-      if (!m) return;
-      const row = selectEl.closest('tr');
-      const clientInput = row.querySelector('.b-client');
-      if (clientInput) clientInput.value = m.defaultClient || '';
+      const row = selectEl.closest('.batch-gate-row');
+      const isOutbound = Boolean(selectEl.closest('.batch-outbound-sku-list'));
+      const clientInput = row.querySelector(isOutbound ? '.b-return-client' : '.b-client');
+      if (m?.defaultClient && clientInput && !clientInput.value) clientInput.value = m.defaultClient;
+      updateBatchRowCounter();
     }
 
     function saveBatchGateLogs() {
@@ -4699,94 +5130,183 @@
       }
       const batchDate = document.getElementById('batch-gate-date').value || TODAY_STR;
       const autoSync = document.getElementById('batch-auto-sync').checked;
-      const rows = document.querySelectorAll('#batch-gate-tbody .batch-gate-row');
-      const completedRowsToSync = Array.from(rows).filter(row =>
-        row.querySelector('.b-plate').value.trim() &&
-        row.querySelector('.b-status').value === 'Selesai'
-      );
+      const vehicles = Array.from(document.querySelectorAll('#batch-gate-tbody .batch-gate-row'));
+      const logsToSave = [];
+      let activeVehicleCount = 0;
+
+      for (const vehicle of vehicles) {
+        const plate = vehicle.querySelector('.b-plate').value.trim().toUpperCase();
+        const skuRows = Array.from(vehicle.querySelectorAll('.batch-inbound-sku-list .batch-gate-sku-row'));
+        const selectedSkuRows = skuRows.filter(row => row.querySelector('.b-master').value);
+        if (!plate && selectedSkuRows.length) {
+          showToast('Isi nomor polisi untuk mobil yang memiliki SKU muatan.', 'error');
+          vehicle.querySelector('.b-plate').focus();
+          return;
+        }
+        if (!plate) continue;
+        if (!selectedSkuRows.length) {
+          showToast(`Tambahkan minimal satu SKU untuk mobil ${plate}.`, 'error');
+          vehicle.querySelector('.b-master')?.focus();
+          return;
+        }
+
+        const flowType = vehicle.querySelector('.b-flow').value;
+        const clientName = vehicle.querySelector('.b-client').value.trim();
+        const doNumber = vehicle.querySelector('.b-do').value.trim();
+        const driver = vehicle.querySelector('.b-driver').value.trim();
+        const vendor = vehicle.querySelector('.b-vendor').value.trim();
+        const dock = vehicle.querySelector('.b-dock').value;
+        const timeIn = vehicle.querySelector('.b-in').value || getCurrentTimeHHMM();
+        const timeOut = vehicle.querySelector('.b-out').value || '';
+        const status = vehicle.querySelector('.b-status').value;
+        const notes = vehicle.querySelector('.b-notes').value.trim();
+        const hasReturnCargo = flowType === 'Inbound' && vehicle.querySelector('.b-has-return-cargo').checked;
+        const movementPairId = hasReturnCargo ? makeEntityId('TRP') : '';
+        if (!clientName || !doNumber || !driver || !vendor) {
+          showToast(`Lengkapi klien, No. DO/SJ, supir, dan vendor untuk mobil ${plate}.`, 'error');
+          return;
+        }
+
+        const vehicleSkuIds = new Set();
+        for (const skuRow of selectedSkuRows) {
+          const master = state.masterCatalog.find(item => item.id === skuRow.querySelector('.b-master').value);
+          const qty = Number(skuRow.querySelector('.b-qty').value);
+          if (!master || !Number.isInteger(qty) || qty < 1 || qty > 100000) {
+            showToast(`SKU atau jumlah unit tidak valid untuk mobil ${plate}.`, 'error');
+            skuRow.querySelector('.b-master').focus();
+            return;
+          }
+          if (vehicleSkuIds.has(master.id)) {
+            showToast(`SKU ${master.sku} tercantum lebih dari sekali pada mobil ${plate}. Gabungkan jumlahnya.`, 'error');
+            skuRow.querySelector('.b-master').focus();
+            return;
+          }
+          vehicleSkuIds.add(master.id);
+          const metrics = getGateItemMetrics(master, qty);
+          logsToSave.push({
+            id: makeEntityId('TRK'),
+            date: batchDate,
+            flowType,
+            type: flowType === 'Inbound' ? 'Bongkar' : 'Muat',
+            clientName,
+            doNumber,
+            movementPairId: movementPairId || undefined,
+            masterId: master.id,
+            sku: master.sku,
+            itemName: master.name,
+            mainType: master.mainType,
+            qty,
+            weightKg: metrics.weightKg,
+            volumeM3: metrics.volumeM3,
+            zoneId: skuRow.querySelector('.b-zone').value || 'Z-A',
+            plate,
+            driver,
+            vendor,
+            dock,
+            timeIn,
+            timeStartWork: (status === 'Proses Bongkar' || status === 'Proses Muat' || status === 'Selesai') ? timeIn : '',
+            timeOut: status === 'Selesai' && !timeOut ? getCurrentTimeHHMM() : timeOut,
+            status,
+            syncedToStock: false,
+            notes
+          });
+        }
+
+        if (hasReturnCargo) {
+          const returnClient = vehicle.querySelector('.b-return-client').value.trim();
+          const returnDo = vehicle.querySelector('.b-return-do').value.trim();
+          const outboundRows = Array.from(vehicle.querySelectorAll('.batch-outbound-sku-list .batch-gate-sku-row'));
+          const selectedOutboundRows = outboundRows.filter(row => row.querySelector('.b-master').value);
+          if (!returnClient || !returnDo || !selectedOutboundRows.length) {
+            showToast(`Lengkapi Klien, No. DO/SJ, dan minimal satu SKU Outbound untuk mobil ${plate}.`, 'error');
+            return;
+          }
+          const outboundSkuIds = new Set();
+          for (const skuRow of selectedOutboundRows) {
+            const master = state.masterCatalog.find(item => item.id === skuRow.querySelector('.b-master').value);
+            const qty = Number(skuRow.querySelector('.b-qty').value);
+            if (!master || !Number.isInteger(qty) || qty < 1 || qty > 100000) {
+              showToast(`SKU Outbound atau jumlah unit tidak valid untuk mobil ${plate}.`, 'error');
+              skuRow.querySelector('.b-master').focus();
+              return;
+            }
+            if (outboundSkuIds.has(master.id)) {
+              showToast(`SKU ${master.sku} tercantum lebih dari sekali pada muatan Outbound mobil ${plate}. Gabungkan jumlahnya.`, 'error');
+              skuRow.querySelector('.b-master').focus();
+              return;
+            }
+            outboundSkuIds.add(master.id);
+            const metrics = getGateItemMetrics(master, qty);
+            logsToSave.push({
+              id: makeEntityId('TRK'),
+              date: batchDate,
+              flowType: 'Outbound',
+              type: 'Muat',
+              clientName: returnClient,
+              doNumber: returnDo,
+              movementPairId,
+              masterId: master.id,
+              sku: master.sku,
+              itemName: master.name,
+              mainType: master.mainType,
+              qty,
+              weightKg: metrics.weightKg,
+              volumeM3: metrics.volumeM3,
+              zoneId: skuRow.querySelector('.b-zone').value || 'Z-A',
+              plate,
+              driver,
+              vendor,
+              dock,
+              timeIn,
+              timeStartWork: (status === 'Proses Bongkar' || status === 'Proses Muat' || status === 'Selesai') ? timeIn : '',
+              timeOut: status === 'Selesai' && !timeOut ? getCurrentTimeHHMM() : timeOut,
+              status,
+              syncedToStock: false,
+              notes
+            });
+          }
+        }
+        activeVehicleCount++;
+      }
+
+      if (!logsToSave.length) {
+        showToast('Isi nomor polisi dan minimal satu SKU untuk menyimpan transaksi.', 'error');
+        return;
+      }
+
+      const completedLogsToSync = logsToSave.filter(log => log.status === 'Selesai');
       let syncConfirmed = false;
-      if (autoSync && completedRowsToSync.length) {
+      if (autoSync && completedLogsToSync.length) {
         syncConfirmed = window.confirm(
-          `Sinkronkan ${completedRowsToSync.length} transaksi selesai dari batch ke stok/peta? Pastikan lokasi aktual setiap SKU sudah benar.`
+          `Sinkronkan ${completedLogsToSync.length} SKU selesai dari ${activeVehicleCount} mobil ke stok/peta? Pastikan lokasi aktual setiap SKU sudah benar.`
         );
       }
-      const syncDeferred = autoSync && completedRowsToSync.length > 0 && !syncConfirmed;
-
-      let savedCount = 0;
+      const syncDeferred = autoSync && completedLogsToSync.length > 0 && !syncConfirmed;
       let syncedCount = 0;
       let syncFailureCount = 0;
       let firstSyncFailure = '';
 
-      rows.forEach(r => {
-        const plate = r.querySelector('.b-plate').value.trim().toUpperCase();
-        if (!plate) return;
-
-        const flowType = r.querySelector('.b-flow').value;
-        const mstId = r.querySelector('.b-master').value;
-        const master = state.masterCatalog.find(m => m.id === mstId) || state.masterCatalog[0];
-        const qty = Number(r.querySelector('.b-qty').value) || 1;
-        const zoneId = r.querySelector('.b-zone').value || 'Z-A';
-        const clientName = r.querySelector('.b-client').value.trim() || master?.defaultClient || '';
-        const doNumber = r.querySelector('.b-do').value.trim() || ('DO/ART/2026/' + Math.floor(1000 + Math.random() * 8999));
-        const driver = r.querySelector('.b-driver').value.trim() || 'Supir Terdaftar';
-        const vendor = r.querySelector('.b-vendor').value.trim();
-        const dock = r.querySelector('.b-dock').value;
-        const timeIn = r.querySelector('.b-in').value || getCurrentTimeHHMM();
-        const timeOut = r.querySelector('.b-out').value || '';
-        const status = r.querySelector('.b-status').value;
-        const timeStartWork = (status === 'Proses Bongkar' || status === 'Proses Muat' || status === 'Selesai') ? timeIn : '';
-        const notes = r.querySelector('.b-notes').value.trim() || `${flowType} ${qty} unit ${master?.name || ''} di ${dock}`;
-        const unitW = master ? (master.mainType === 'Pallet' ? master.weightKg : Math.max(1, Math.round(master.weightKg / 20))) : 15;
-
-        const logObj = {
-          id: makeEntityId('TRK'),
-          date: batchDate,
-          flowType,
-          type: flowType === 'Inbound' ? 'Bongkar' : 'Muat',
-          clientName,
-          doNumber,
-          masterId: master ? master.id : '',
-          sku: master ? master.sku : 'ART-ITM',
-          itemName: master ? master.name : 'Barang Gudang',
-          mainType: master ? master.mainType : 'Produk',
-          qty,
-          weightKg: unitW * qty,
-          zoneId,
-          plate,
-          driver,
-          vendor,
-          dock,
-          timeIn,
-          timeStartWork,
-          timeOut: status === 'Selesai' && !timeOut ? getCurrentTimeHHMM() : timeOut,
-          status,
-          syncedToStock: false,
-          notes
-        };
-
-        if (status === 'Selesai' && syncConfirmed) {
-          const res = applyMovementSyncToStock(logObj);
-          if (res.ok) syncedCount++;
+      if (syncConfirmed) {
+        completedLogsToSync.forEach(log => {
+          const res = applyMovementSyncToStock(log);
+          if (res.ok) {
+            delete log.syncError;
+            syncedCount++;
+          }
           else {
+            log.syncError = res.msg;
             syncFailureCount++;
             firstSyncFailure = firstSyncFailure || res.msg;
           }
-        }
-
-        state.gateLogs.unshift(logObj);
-        savedCount++;
-      });
-
-      if (savedCount === 0) {
-        showToast('Isi minimal satu Nomor Polisi armada terlebih dahulu.', 'error');
-        return;
+        });
       }
 
+      state.gateLogs.unshift(...logsToSave);
       saveState();
       closeModal('modal-batch-gate');
       refreshAllUI();
       showToast(
-        `${savedCount} armada disimpan (${syncedCount} tersinkron otomatis ke stok).` +
+        `${logsToSave.length} SKU disimpan untuk ${activeVehicleCount} mobil (${syncedCount} tersinkron otomatis ke stok).` +
           (syncFailureCount ? ` ${syncFailureCount} gagal sinkron: ${firstSyncFailure}` : '') +
           (syncDeferred ? ' Sinkronisasi ditunda; transaksi tetap tersimpan.' : ''),
         syncFailureCount ? 'error' : 'success'
@@ -5008,11 +5528,11 @@
 
       vndBody.innerHTML = vendors.map(v => {
         const vendorLogs = state.gateLogs.filter(g => g.vendor === v.name);
-        const tripCount = new Set(vendorLogs.map(getGateTripKey)).size;
+        const tripCount = new Set(vendorLogs.map(getGateVehicleKey)).size;
         const activeCount = new Set(
           vendorLogs
             .filter(g => g.status !== 'Selesai' && g.status !== 'Selesai / Keluar')
-            .map(getGateTripKey)
+            .map(getGateVehicleKey)
         ).size;
 
         return `
@@ -5420,6 +5940,7 @@
     function renderDashboard() {
       const grid = document.getElementById('kpi-cards-grid');
       if (!grid) return;
+      bindKpiDragAndDrop(grid);
 
       const inventory = getDashboardInventory();
       const totalQty = inventory.reduce((sum, item) => sum + item.quantity, 0);
@@ -5440,7 +5961,7 @@
       const activeTruckCount = new Set(
         state.gateLogs
           .filter(g => g.status !== 'Selesai' && g.status !== 'Selesai / Keluar')
-          .map(getGateTripKey)
+          .map(getGateVehicleKey)
       ).size;
       const completedStatuses = ['Selesai', 'Selesai / Keluar'];
       const pendingSyncCount = state.gateLogs.filter(g =>
@@ -5492,15 +6013,16 @@
       };
 
       const visibleKpis = (state.kpiConfig || DEFAULT_KPI_CONFIG).filter(k => k.visible);
+      const canReorderKpis = state.role === 'admin';
       grid.innerHTML = visibleKpis.map(k => {
         const val = metricValues[k.id] ?? 0;
         const pct = Math.min(100, (val / Math.max(1, k.target)) * 100);
         const isHigh = val > k.target;
         return `
-          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs flex flex-col justify-between">
+          <div data-kpi-id="${k.id}" draggable="${canReorderKpis}" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs flex flex-col justify-between ${canReorderKpis ? 'cursor-grab active:cursor-grabbing' : ''}">
             <div class="flex items-start justify-between gap-2">
               <span class="text-xs font-bold text-slate-600">${k.label}</span>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isHigh ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">
+              <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isHigh ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">
                 ${isHigh ? 'Melebihi Target' : 'Optimal'}
               </span>
             </div>
@@ -5759,6 +6281,59 @@
           </div>
         `;
       }).join('') || `<p class="text-xs text-slate-400 text-center py-6">Tidak ada armada tercatat hari ini.</p>`;
+    }
+
+    function bindKpiDragAndDrop(grid) {
+      if (grid.dataset.kpiReorderBound === 'true') return;
+      grid.dataset.kpiReorderBound = 'true';
+      grid.addEventListener('dragstart', event => {
+        if (state.role !== 'admin') {
+          event.preventDefault();
+          return;
+        }
+        const card = event.target.closest('[data-kpi-id]');
+        if (!card || !grid.contains(card)) return;
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', card.dataset.kpiId);
+        card.classList.add('opacity-50');
+      });
+      grid.addEventListener('dragover', event => {
+        if (state.role !== 'admin') return;
+        const card = event.target.closest('[data-kpi-id]');
+        if (!card || !grid.contains(card)) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+      });
+      grid.addEventListener('drop', event => {
+        if (state.role !== 'admin') return;
+        const card = event.target.closest('[data-kpi-id]');
+        if (!card || !grid.contains(card)) return;
+        event.preventDefault();
+        const movingId = event.dataTransfer.getData('text/plain');
+        reorderVisibleKpi(movingId, card.dataset.kpiId);
+      });
+      grid.addEventListener('dragend', event => {
+        const card = event.target.closest('[data-kpi-id]');
+        if (card) card.classList.remove('opacity-50');
+      });
+    }
+
+    function reorderVisibleKpi(movingId, targetId) {
+      if (state.role !== 'admin' || movingId === targetId) return;
+      const visible = state.kpiConfig.filter(item => item.visible);
+      const sourceIndex = visible.findIndex(item => item.id === movingId);
+      const targetIndex = visible.findIndex(item => item.id === targetId);
+      if (sourceIndex < 0 || targetIndex < 0) return;
+
+      const [movingItem] = visible.splice(sourceIndex, 1);
+      visible.splice(targetIndex, 0, movingItem);
+      let visibleIndex = 0;
+      state.kpiConfig = state.kpiConfig.map(item =>
+        item.visible ? visible[visibleIndex++] : item
+      );
+      saveState();
+      renderDashboard();
+      showToast('Urutan indikator dashboard berhasil diperbarui.', 'success');
     }
 
     function openKpiConfigModal() {
@@ -8173,8 +8748,11 @@
       }
       XLSX.utils.book_append_sheet(wb, ws, 'Stock_Opname_Adjustment');
       autoFitWorkbookSheets(wb);
-      XLSX.writeFile(wb, `ARTALOG_Stock_Opname_Adjustment_${TODAY_STR}.xlsx`);
-      showToast('Export Excel Stock Opname, Adjustment & Utilization berhasil.', 'success');
+      writeWorkbookFile(
+        wb,
+        `ARTALOG_Stock_Opname_Adjustment_${TODAY_STR}.xlsx`,
+        'Export Excel Stock Opname, Adjustment & Utilization berhasil.'
+      );
     }
 
     function exportInventoryHistoryExcel() {
@@ -8205,8 +8783,11 @@
       }
       XLSX.utils.book_append_sheet(wb, ws, 'Inventory_History');
       autoFitWorkbookSheets(wb);
-      XLSX.writeFile(wb, `ARTALOG_Inventory_History_${TODAY_STR}.xlsx`);
-      showToast('Export Excel Inventory History berhasil.', 'success');
+      writeWorkbookFile(
+        wb,
+        `ARTALOG_Inventory_History_${TODAY_STR}.xlsx`,
+        'Export Excel Inventory History berhasil.'
+      );
     }
 
     // =====================================================================
@@ -8328,6 +8909,21 @@
         const ws = workbook.Sheets[sheetName];
         if (!ws || !ws['!ref']) return;
         const range = XLSX.utils.decode_range(ws['!ref']);
+        const titleRef = XLSX.utils.encode_cell({ r: range.s.r, c: range.s.c });
+        const titleCell = ws[titleRef];
+        if (titleCell && typeof titleCell.v === 'string') {
+          titleCell.v = titleCell.v.toLocaleUpperCase('id-ID');
+          styleRange(ws, range.s.r, range.s.r, range.s.c, range.e.c, {
+            font: { name: 'Calibri', sz: 16, bold: true, color: { rgb: '1E3A5F' } },
+            fill: { fgColor: { rgb: 'FFFFFF' } },
+            alignment: { vertical: 'center', horizontal: 'center', wrapText: true }
+          });
+          ws['!rows'] = ws['!rows'] || [];
+          ws['!rows'][range.s.r] = {
+            ...(ws['!rows'][range.s.r] || {}),
+            hpt: Math.max(ws['!rows'][range.s.r]?.hpt || 0, 28)
+          };
+        }
         const merges = ws['!merges'] || [];
         const textAt = (cell) => {
           if (!cell || cell.v === null || cell.v === undefined) return '';
@@ -8350,13 +8946,13 @@
               });
             }
           }
-          widths[c] = { wch: Math.max(6, Math.min(24, longest + 1)), bestFit: true };
+          widths[c] = { wch: Math.max(8, Math.min(60, longest + 2)), bestFit: true };
         }
         ws['!cols'] = widths;
 
         ws['!rows'] = ws['!rows'] || [];
         for (let r = range.s.r; r <= range.e.r; r++) {
-          let rowLines = 0;
+          let requiredHeight = 0;
           for (let c = range.s.c; c <= range.e.c; c++) {
             const ref = XLSX.utils.encode_cell({ r, c });
             const cell = ws[ref];
@@ -8378,14 +8974,61 @@
                 width += widths[mergeCol]?.wch || 8;
               }
             }
-            rowLines = Math.max(rowLines, countWrappedLines(text, Math.max(1, width - 2)));
+            const lineCount = countWrappedLines(text, Math.max(1, width - 2));
+            const fontSize = Number(style.font?.sz) || 10;
+            requiredHeight = Math.max(requiredHeight, lineCount * fontSize * 1.25 + 4);
           }
-          if (rowLines) {
+          if (requiredHeight) {
             const currentHeight = ws['!rows'][r]?.hpt || 0;
-            ws['!rows'][r] = { ...(ws['!rows'][r] || {}), hpt: Math.max(currentHeight, rowLines * 13 + 4) };
+            ws['!rows'][r] = { ...(ws['!rows'][r] || {}), hpt: Math.max(currentHeight, requiredHeight) };
           }
         }
       });
+    }
+
+    async function writeWorkbookFile(workbook, filename, successMessage) {
+      try {
+        const zip = await JSZip.loadAsync(XLSX.write(workbook, { bookType: 'xlsx', type: 'array' }));
+        const sheetFiles = Object.keys(zip.files).filter(path =>
+          /^xl\/worksheets\/sheet\d+\.xml$/.test(path)
+        );
+        if (!sheetFiles.length) throw new Error('Workbook tidak memiliki worksheet untuk diekspor.');
+
+        await Promise.all(sheetFiles.map(async path => {
+          const entry = zip.file(path);
+          if (!entry) throw new Error(`Worksheet Excel tidak ditemukan: ${path}`);
+          const xml = await entry.async('string');
+          let foundSheetView = false;
+          const formattedXml = xml.replace(/<sheetView\b([^>]*)>/, (match, rawAttributes) => {
+            foundSheetView = true;
+            const isSelfClosing = /\/\s*$/.test(rawAttributes);
+            const attributes = rawAttributes.replace(/\/\s*$/, '').trim();
+            const updatedAttributes = /\bshowGridLines\s*=/.test(attributes)
+              ? attributes.replace(/\bshowGridLines\s*=\s*(?:"[^"]*"|'[^']*')/, 'showGridLines="0"')
+              : `${attributes}${attributes ? ' ' : ''}showGridLines="0"`;
+            return `<sheetView ${updatedAttributes}${isSelfClosing ? '/' : ''}>`;
+          });
+          if (!foundSheetView) throw new Error(`Worksheet Excel tidak memiliki pengaturan tampilan: ${path}`);
+          zip.file(path, formattedXml);
+        }));
+
+        const blob = await zip.generateAsync({
+          type: 'blob',
+          mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        });
+        const downloadUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = downloadUrl;
+        link.download = filename;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+        showToast(successMessage, 'success');
+      } catch (error) {
+        console.error(`Export Excel ${filename} gagal:`, error);
+        showToast(`Gagal mengekspor Excel: ${error.message || 'Terjadi kesalahan saat membuat workbook.'}`, 'error');
+      }
     }
 
     const BORDER_THIN = {
@@ -8515,8 +9158,24 @@
       const ws = buildStyledStockSheet(rows, rangeText);
       XLSX.utils.book_append_sheet(wb, ws, 'Daftar_Stok_Terfilter');
       autoFitWorkbookSheets(wb);
-      XLSX.writeFile(wb, `ARTALOG_Stok_Gudang_${TODAY_STR}.xlsx`);
-      showToast(`Export Excel (${rows.length} SKU terfilter) berhasil diunduh.`, 'success');
+      writeWorkbookFile(
+        wb,
+        `ARTALOG_Stok_Gudang_${TODAY_STR}.xlsx`,
+        `Export Excel (${rows.length} SKU terfilter) berhasil diunduh.`
+      );
+    }
+
+    function getGateLogReportNote(log) {
+      const note = String(log.notes || '').trim();
+      if (!note) return '';
+      const flowType = log.flowType || (log.type === 'Bongkar' ? 'Inbound' : 'Outbound');
+      const generatedNote = `${flowType} ${getGateLogQty(log)} unit ${log.itemName || ''} di ${log.dock || ''}`.trim();
+      const isContextSummary = /^Sumber:\s*(?:INBOUND|OUTBOUND)\b.*\b(?:status masih|jam selesai kosong|sinkronisasi stok\/peta ditunda)\b/i.test(note);
+      return note === generatedNote || isContextSummary ? '' : note;
+    }
+
+    function getGateReportSku(log) {
+      return String(log.sku || '').trim() || 'Tanpa SKU';
     }
 
     function getGateTripReportEntries(logs) {
@@ -8542,7 +9201,7 @@
           flow,
           doNumbers: uniqueValues('doNumber'),
           zones: uniqueValues('zoneId'),
-          notes: uniqueValues('notes'),
+          notes: Array.from(new Set(trip.logs.map(getGateLogReportNote).filter(Boolean))),
           skuCount,
           qty: trip.logs.reduce((total, log) => total + getGateLogQty(log), 0),
           weightKg: trip.logs.reduce((total, log) => total + (Number(log.weightKg) || 0), 0),
@@ -8557,160 +9216,344 @@
       });
     }
 
-    function buildClientInboundOutboundSheet(filteredLogs) {
+    function buildInboundOutboundOverviewRows(filteredLogs, clientFilter, dateRange) {
+      const rowsBySku = new Map();
+      const ensureRow = sku => {
+        if (!sku) return null;
+        if (!rowsBySku.has(sku)) {
+          rowsBySku.set(sku, {
+            sku,
+            name: '',
+            category: '',
+            unit: 'Unit',
+            openingQty: 0,
+            locations: []
+          });
+        }
+        return rowsBySku.get(sku);
+      };
+
+      filteredLogs.forEach(log => {
+        const sku = getGateReportSku(log);
+        const row = ensureRow(sku);
+        if (!row) return;
+        const master = state.masterCatalog.find(item =>
+          (log.masterId && item.id === log.masterId) ||
+          (item.sku === log.sku && (!log.clientName || !item.defaultClient || item.defaultClient === log.clientName))
+        );
+        row.name = row.name || log.itemName || master?.name || sku;
+        row.category = row.category || master?.subType || master?.mainType || '';
+        row.unit = master?.unit || master?.uom || master?.unitOfMeasure || row.unit;
+      });
+
+      const stockRows = getFilteredStockLedgerRows({
+        range: dateRange,
+        clientVal: clientFilter,
+        catVal: 'all',
+        statusVal: 'all',
+        activityVal: 'all',
+        q: ''
+      });
+      stockRows.forEach(stockRow => {
+        const sku = String(stockRow.sku || '').trim();
+        if (!sku) return;
+        const row = rowsBySku.get(sku);
+        if (!row) return;
+        row.name = row.name || stockRow.name || sku;
+        row.category = row.category || stockRow.subType || stockRow.mainType || '';
+        row.openingQty += Number(stockRow.openingQty) || 0;
+        (stockRow.placements || []).forEach(placement => {
+          const zone = Number.isFinite(Number(placement.x)) && Number.isFinite(Number(placement.y))
+            ? findZoneAt(Number(placement.x) + 0.1, Number(placement.y) + 0.1)
+            : null;
+          const location = placement.rackLocation || placement.locationName || placement.zoneId || zone?.name || '';
+          if (location) row.locations.push(location);
+        });
+      });
+
+      return Array.from(rowsBySku.values())
+        .sort((a, b) => new Intl.Collator('id', { numeric: true, sensitivity: 'base' }).compare(a.sku, b.sku));
+    }
+
+    function buildInboundOutboundOverviewSheet(filteredLogs) {
       const clientFilter = document.getElementById('gate-client-filter')?.value || 'all';
       const dateRange = getDateRangeFilter('gate-date-from', 'gate-date-to');
       const clientDisplay = clientFilter === 'all' ? 'Seluruh Perusahaan Klien' : clientFilter;
       const periodDisplay = getDateRangeLabel(dateRange, 'Semua Periode Tercatat');
       const printedAt = `${TODAY_STR} ${getCurrentTimeHHMM()} WIB`;
-      const trips = getGateTripReportEntries(filteredLogs);
-
-      let inDocs = 0, inQty = 0, inWeight = 0, inVolume = 0, inVolumeTrips = 0;
-      let outDocs = 0, outQty = 0, outWeight = 0, outVolume = 0, outVolumeTrips = 0;
-      let volumeRecords = 0;
-
-      trips.forEach(trip => {
-        trip.logs.forEach(log => {
-          if (log.volumeM3 !== null && log.volumeM3 !== undefined && log.volumeM3 !== '' && Number.isFinite(Number(log.volumeM3))) {
-            volumeRecords++;
-          }
-        });
-        if (trip.flow === 'Inbound') {
-          inDocs++;
-          inQty += trip.qty;
-          inWeight += trip.weightKg;
-          if (trip.allVolumesAvailable) {
-            inVolume += trip.volumeM3;
-            inVolumeTrips++;
-          }
-        } else {
-          outDocs++;
-          outQty += trip.qty;
-          outWeight += trip.weightKg;
-          if (trip.allVolumesAvailable) {
-            outVolume += trip.volumeM3;
-            outVolumeTrips++;
-          }
-        }
+      const summaryRows = buildInboundOutboundOverviewRows(filteredLogs, clientFilter, dateRange);
+      const inboundQtyBySku = new Map();
+      const outboundQtyBySku = new Map();
+      filteredLogs.forEach(log => {
+        const sku = getGateReportSku(log);
+        const totals = (log.flowType || (log.type === 'Bongkar' ? 'Inbound' : 'Outbound')) === 'Inbound'
+          ? inboundQtyBySku
+          : outboundQtyBySku;
+        totals.set(sku, (totals.get(sku) || 0) + getGateLogQty(log));
       });
 
-      const netQty = inQty - outQty;
-      const netWeight = inWeight - outWeight;
-      const totalVolume = inVolume + outVolume;
-      const inboundVolumeSummary = inDocs === 0 ? 0 : inVolumeTrips === inDocs ? inVolume : '-';
-      const outboundVolumeSummary = outDocs === 0 ? 0 : outVolumeTrips === outDocs ? outVolume : '-';
-      const netVolumeSummary = filteredLogs.length > 0 && volumeRecords === filteredLogs.length ? inVolume - outVolume : '-';
-      const totalVolumeSummary = filteredLogs.length > 0 && volumeRecords === filteredLogs.length ? totalVolume : '-';
-
-      // FORMAT A: LAPORAN MUTASI INBOUND & OUTBOUND PER MOBIL
       const aoa = [
-        ['PT ARTHA TAMA LOGISTIK (ARTALOG)'],
-        ['LAPORAN MUTASI INBOUND & OUTBOUND PER MOBIL (LAPORAN KLIEN)'],
+        ['LAPORAN IKHTISAR MUTASI STOK (INBOUND & OUTBOUND)'],
         [],
-        ['Perusahaan Klien:', clientDisplay, '', '', 'Lokasi Gudang:', state.warehouse.name],
-        ['Periode Laporan:', periodDisplay, '', '', 'Waktu Cetak:', printedAt],
-        ['Alamat Hub:', 'Jl. Raya Kedep No. 02, Gunung Putri, Bogor', '', '', 'Disiapkan Oleh:', state.role === 'admin' ? 'Admin Gudang ARTALOG' : 'Operator Gudang ARTALOG'],
+        ['Nama Perusahaan / Gudang:', '', `${clientDisplay} - ${state.warehouse.name}`, '', '', '', '', '', '', '', ''],
+        ['Periode Laporan:', '', periodDisplay, '', '', '', '', '', '', '', ''],
+        ['Penanggung Jawab:', '', state.role === 'admin' ? 'Admin Inventory Control' : 'Operator Inventory Control', '', '', '', '', '', '', '', ''],
+        ["*Catatan: Total Inbound dan Outbound terhubung otomatis dengan Sheet '2_Detail_Transaksi'.", '', '', '', '', '', '', '', '', '', ''],
         [],
-        ['IKHTISAR MUTASI INBOUND VS OUTBOUND PER MOBIL'],
-        ['Kategori Mutasi', 'Jumlah Mobil', 'Total Qty Produk (Unit)', 'Total Berat (kg)', 'Total Kubikasi (m³)', 'Keterangan Mutasi'],
-        ['INBOUND (Barang Masuk)', inDocs, inQty, inWeight, inboundVolumeSummary, 'Penambahan stok produk masuk ke penyimpanan gudang'],
-        ['OUTBOUND (Barang Keluar)', outDocs, outQty, outWeight, outboundVolumeSummary, 'Pengeluaran stok produk dari gudang menuju distribusi'],
-        ['SELISIH BERSIH (NET MUTASI)', inDocs + outDocs, netQty, netWeight, netVolumeSummary, 'Selisih bersih arus masuk dikurangi arus keluar'],
-        [],
-        ['RINCIAN MUTASI BONGKAR & MUAT PER MOBIL'],
         [
-          'No', 'Tanggal', 'No. DO / Surat Jalan', 'Perusahaan Klien', 'Nomor Polisi',
-          'Nama Supir', 'Vendor / Ekspedisi', 'Kegiatan', 'Jumlah Jenis Barang',
-          'Qty Masuk / Inbound (Unit)', 'Qty Keluar / Outbound (Unit)', 'Berat Total (kg)',
-          'Kubikasi Total (m³)', 'Zona', 'Status Sinkron Stok', 'Catatan Mutasi'
+          'No', 'Kode SKU', 'Nama Barang', 'Kategori', 'Satuan (UoM)', 'Lokasi Rak',
+          'Saldo Awal', 'Total Inbound (Masuk)', 'Total Outbound (Keluar)', 'Saldo Akhir', 'Status Stok'
         ]
       ];
 
       const dataStartRow = aoa.length;
-
-      trips.forEach((trip, idx) => {
-        const t = trip.first;
-        const isIn = trip.flow === 'Inbound';
+      summaryRows.forEach((row, index) => {
         aoa.push([
-          idx + 1,
-          t.date,
-          trip.doNumbers.join(', ') || '-',
-          t.clientName || '-',
-          t.plate || '-',
-          t.driver || '-',
-          t.vendor || '-',
-          isIn ? 'Bongkar (Inbound)' : 'Muat (Outbound)',
-          trip.skuCount,
-          isIn ? trip.qty : 0,
-          !isIn ? trip.qty : 0,
-          trip.weightKg,
-          trip.volumeM3 === null ? '-' : trip.volumeM3,
-          trip.zones.join(', ') || t.zoneId || 'Z-A',
-          trip.syncStatus,
-          trip.notes.join(' | ') || '-'
+          index + 1,
+          row.sku,
+          row.name || row.sku,
+          row.category || '-',
+          row.unit || 'Unit',
+          Array.from(new Set(row.locations)).join(', ') || 'Belum ditempatkan',
+          row.openingQty,
+          '',
+          '',
+          '',
+          ''
         ]);
       });
 
       const totalRowIdx = aoa.length;
-      aoa.push([
-        '', 'TOTAL MUTASI', `${trips.length} Mobil`, '', '', '', '', '',
-        '', inQty, outQty, inWeight + outWeight, totalVolumeSummary, '', '',
-        `Net Mutasi: ${netQty >= 0 ? '+' : ''}${netQty} Unit`
-      ]);
-
+      aoa.push(['', 'TOTAL KESELURUHAN', '', '', '', '', 0, 0, 0, 0, '-']);
       aoa.push([]);
-      const signHeaderRow = aoa.length;
-      aoa.push(['Dibuat & Diverifikasi Oleh,', '', '', 'Mengetahui / Diterima Oleh,', '', '', 'Catatan Klien:']);
+      const signatureHeaderRow = aoa.length;
+      aoa.push(['', '', 'Dibuat Oleh,', '', '', 'Diperiksa Oleh,', '', '', 'Disetujui Oleh,', '', '']);
       aoa.push([]);
       aoa.push([]);
-      const signFooterRow = aoa.length;
-      aoa.push(['( Admin / Koordinator Gudang ARTALOG )', '', '', '( PIC Perusahaan Klien )', '', '', 'Dokumen Resmi PT Artha Tama Logistik']);
+      const signatureFooterRow = aoa.length;
+      aoa.push(['', '', '( Admin Gudang )', '', '', '( Supervisor Logistik )', '', '', '( Warehouse Manager )', '', '']);
 
       const ws = XLSX.utils.aoa_to_sheet(aoa);
+      const detailFirstExcelRow = 7;
+      const detailLastExcelRow = Math.max(detailFirstExcelRow, detailFirstExcelRow + filteredLogs.length - 1);
+      const overviewFirstExcelRow = dataStartRow + 1;
+      const overviewLastExcelRow = Math.max(overviewFirstExcelRow, dataStartRow + summaryRows.length);
+      const setFormula = (row, column, formula, value, type = 'n') => {
+        const ref = XLSX.utils.encode_cell({ r: row, c: column });
+        ws[ref] = { ...(ws[ref] || {}), t: type, f: formula, v: value };
+      };
+
+      summaryRows.forEach((row, index) => {
+        const rowIndex = dataStartRow + index;
+        const excelRow = rowIndex + 1;
+        const detailSkuRange = `'2_Detail_Transaksi'!$D$${detailFirstExcelRow}:$D$${detailLastExcelRow}`;
+        const inboundRange = `'2_Detail_Transaksi'!$J$${detailFirstExcelRow}:$J$${detailLastExcelRow}`;
+        const outboundRange = `'2_Detail_Transaksi'!$K$${detailFirstExcelRow}:$K$${detailLastExcelRow}`;
+        const inboundQty = inboundQtyBySku.get(row.sku) || 0;
+        const outboundQty = outboundQtyBySku.get(row.sku) || 0;
+        setFormula(rowIndex, 7, `SUMIF(${detailSkuRange},B${excelRow},${inboundRange})`, inboundQty);
+        setFormula(rowIndex, 8, `SUMIF(${detailSkuRange},B${excelRow},${outboundRange})`, outboundQty);
+        setFormula(rowIndex, 9, `G${excelRow}+H${excelRow}-I${excelRow}`, row.openingQty + inboundQty - outboundQty);
+        const stockStatus = row.openingQty + inboundQty - outboundQty <= 0 ? 'Stok Habis' : 'Tersedia';
+        setFormula(rowIndex, 10, `IF(J${excelRow}<=0,"Stok Habis","Tersedia")`, stockStatus, 'str');
+      });
+
+      if (summaryRows.length) {
+        const first = overviewFirstExcelRow;
+        const last = overviewLastExcelRow;
+        ['G', 'H', 'I', 'J'].forEach((column, index) => {
+          const values = index === 0
+            ? summaryRows.map(row => row.openingQty)
+            : index === 1
+              ? Array.from(inboundQtyBySku.values())
+              : index === 2
+                ? Array.from(outboundQtyBySku.values())
+                : summaryRows.map(row => row.openingQty + (inboundQtyBySku.get(row.sku) || 0) - (outboundQtyBySku.get(row.sku) || 0));
+          const total = values.reduce((sum, value) => sum + value, 0);
+          setFormula(totalRowIdx, 'GHIJ'.indexOf(column) + 6, `SUM(${column}${first}:${column}${last})`, total);
+        });
+      }
+
       ws['!merges'] = [
-        { s: { r: 0, c: 0 }, e: { r: 0, c: 15 } },
-        { s: { r: 1, c: 0 }, e: { r: 1, c: 15 } },
-        { s: { r: 7, c: 0 }, e: { r: 7, c: 5 } },
-        { s: { r: 13, c: 0 }, e: { r: 13, c: 15 } }
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 10 } },
+        { s: { r: 2, c: 2 }, e: { r: 2, c: 10 } },
+        { s: { r: 3, c: 2 }, e: { r: 3, c: 10 } },
+        { s: { r: 4, c: 2 }, e: { r: 4, c: 10 } },
+        { s: { r: 5, c: 0 }, e: { r: 5, c: 10 } },
+        { s: { r: signatureHeaderRow, c: 2 }, e: { r: signatureHeaderRow, c: 3 } },
+        { s: { r: signatureHeaderRow, c: 5 }, e: { r: signatureHeaderRow, c: 6 } },
+        { s: { r: signatureHeaderRow, c: 8 }, e: { r: signatureHeaderRow, c: 10 } },
+        { s: { r: signatureFooterRow, c: 2 }, e: { r: signatureFooterRow, c: 3 } },
+        { s: { r: signatureFooterRow, c: 5 }, e: { r: signatureFooterRow, c: 6 } },
+        { s: { r: signatureFooterRow, c: 8 }, e: { r: signatureFooterRow, c: 10 } }
       ];
-      ws['!cols'] = [
-        { wch: 5 }, { wch: 12 }, { wch: 18 }, { wch: 30 }, { wch: 14 },
-        { wch: 20 }, { wch: 26 }, { wch: 20 }, { wch: 18 }, { wch: 16 },
-        { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 12 }, { wch: 20 },
-        { wch: 34 }
+      ws['!autofilter'] = { ref: `A8:K${summaryRows.length ? overviewLastExcelRow : 8}` };
+      ws['!rows'] = [{ hpt: 30 }];
+      styleRange(ws, 0, 0, 0, 10, STYLE_BANNER);
+      styleRange(ws, 2, 4, 0, 10, {
+        font: { name: 'Calibri', sz: 10, color: { rgb: '0F2A4A' } },
+        fill: { fgColor: { rgb: 'EFF6FF' } },
+        border: BORDER_THIN,
+        alignment: { vertical: 'center', wrapText: true }
+      });
+      styleRange(ws, 5, 5, 0, 10, {
+        font: { name: 'Calibri', sz: 10, italic: true, color: { rgb: '64748B' } },
+        alignment: { vertical: 'center', wrapText: true }
+      });
+      styleRange(ws, 7, 7, 0, 10, STYLE_THEAD);
+      for (let row = dataStartRow; row < totalRowIdx; row++) {
+        styleRange(ws, row, row, 0, 10, {
+          font: { name: 'Calibri', sz: 10, color: { rgb: '1E293B' } },
+          fill: { fgColor: { rgb: row % 2 ? 'FFFFFF' : 'F8FAFC' } },
+          border: BORDER_THIN,
+          alignment: { vertical: 'center', wrapText: true }
+        });
+      }
+      styleRange(ws, totalRowIdx, totalRowIdx, 0, 10, STYLE_TOTAL);
+      styleRange(ws, signatureHeaderRow, signatureHeaderRow, 2, 10, {
+        font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: '0F2A4A' } },
+        alignment: { vertical: 'center', horizontal: 'center', wrapText: true }
+      });
+      styleRange(ws, signatureFooterRow, signatureFooterRow, 2, 10, {
+        font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: '334155' } },
+        alignment: { vertical: 'center', horizontal: 'center', wrapText: true }
+      });
+      styleRange(ws, 7, totalRowIdx, 0, 0, {
+        alignment: { vertical: 'center', horizontal: 'center' }
+      });
+      return ws;
+    }
+
+    function buildClientInboundOutboundSheet(filteredLogs) {
+      const dateRange = getDateRangeFilter('gate-date-from', 'gate-date-to');
+      const periodDisplay = getDateRangeLabel(dateRange, 'Semua Periode Tercatat');
+      const printedAt = `${TODAY_STR} ${getCurrentTimeHHMM()} WIB`;
+      const clientFilter = document.getElementById('gate-client-filter')?.value || 'all';
+      const isInboundLog = log => (log.flowType || (log.type === 'Bongkar' ? 'Inbound' : 'Outbound')) === 'Inbound';
+      const sortedLogs = filteredLogs.map((log, index) => ({ log, index })).sort((a, b) => {
+        const aTime = `${a.log.date || ''} ${a.log.timeIn || a.log.timeStartWork || ''}`;
+        const bTime = `${b.log.date || ''} ${b.log.timeIn || b.log.timeStartWork || ''}`;
+        return aTime.localeCompare(bTime) || a.index - b.index;
+      }).map(entry => entry.log);
+      const summaryRows = buildInboundOutboundOverviewRows(filteredLogs, clientFilter, dateRange);
+      const openingBySku = new Map(summaryRows.map(row => [row.sku, row.openingQty]));
+      const runningBySku = new Map();
+      const aoa = [
+        ['LAPORAN LENGKAP MUTASI INBOUND & OUTBOUND (LOG HARIAN / STOCK CARD)'],
+        ['Filter SKU (Opsional):', '', `Semua SKU | Periode: ${periodDisplay} | Dicetak: ${printedAt}`],
+        [],
+        ["*Petunjuk: Setiap baris berisi satu transaksi SKU. Saldo berjalan menghitung saldo awal pada Sheet '1_Ikhtisar_Mutasi' ditambah inbound dikurangi outbound."],
+        [],
+        [
+          'No', 'Tanggal', 'No. Dokumen / Referensi', 'Kode SKU', 'Nama Barang (Otomatis)',
+          'Satuan', 'Tipe Transaksi', 'Asal / Tujuan (Vendor/Customer/Gudang)',
+          'No. Batch / Lot & Exp. Date', 'Inbound (Masuk)', 'Outbound (Keluar)',
+          'Saldo Berjalan (Per SKU)', 'Status Barang', 'Keterangan / Remarks'
+        ]
       ];
 
-      styleRange(ws, 0, 0, 0, 15, STYLE_BANNER);
-      styleRange(ws, 1, 1, 0, 15, STYLE_SUBBANNER);
-      styleRange(ws, 3, 5, 0, 6, {
+      const dataStartRow = aoa.length;
+      const detailFirstExcelRow = dataStartRow + 1;
+      const overviewFirstExcelRow = 9;
+      const overviewLastExcelRow = Math.max(overviewFirstExcelRow, overviewFirstExcelRow + summaryRows.length - 1);
+      const runningFormulas = [];
+      const transactionTotals = { inbound: 0, outbound: 0 };
+
+      sortedLogs.forEach((log, idx) => {
+        const isInbound = isInboundLog(log);
+        const sku = getGateReportSku(log);
+        const qty = getGateLogQty(log);
+        const runningBalance = (runningBySku.has(sku) ? runningBySku.get(sku) : openingBySku.get(sku) || 0) +
+          (isInbound ? qty : -qty);
+        runningBySku.set(sku, runningBalance);
+        transactionTotals[isInbound ? 'inbound' : 'outbound'] += qty;
+        const master = state.masterCatalog.find(item =>
+          (log.masterId && item.id === log.masterId) ||
+          (item.sku === log.sku && (!log.clientName || !item.defaultClient || item.defaultClient === log.clientName))
+        );
+        const excelRow = detailFirstExcelRow + idx;
+        const sourceDestination = isInbound
+          ? (log.vendor || log.clientName || 'Gudang')
+          : (log.clientName || log.vendor || 'Gudang');
+        const transactionType = `${isInbound ? 'Inbound' : 'Outbound'} - ${log.type || (isInbound ? 'Bongkar' : 'Muat')}`;
+        const formula = `SUMIF('1_Ikhtisar_Mutasi'!$B$${overviewFirstExcelRow}:$B$${overviewLastExcelRow},D${excelRow},'1_Ikhtisar_Mutasi'!$G$${overviewFirstExcelRow}:$G$${overviewLastExcelRow})+SUMIFS($J$${detailFirstExcelRow}:J${excelRow},$D$${detailFirstExcelRow}:D${excelRow},D${excelRow})-SUMIFS($K$${detailFirstExcelRow}:K${excelRow},$D$${detailFirstExcelRow}:D${excelRow},D${excelRow})`;
+        aoa.push([
+          idx + 1,
+          log.date || '-',
+          log.doNumber || log.id || '-',
+          sku,
+          log.itemName || master?.name || sku,
+          master?.unit || master?.uom || master?.unitOfMeasure || 'Unit',
+          transactionType,
+          sourceDestination,
+          log.batchLot || log.batchNo || log.batchNumber || log.lotNumber || log.lot || '-',
+          isInbound ? qty : 0,
+          isInbound ? 0 : qty,
+          '',
+          log.itemStatus || log.condition || '-',
+          getGateLogReportNote(log) || '-'
+        ]);
+        runningFormulas.push({ row: aoa.length - 1, formula, value: runningBalance });
+      });
+
+      const totalRowIdx = aoa.length;
+      aoa.push([
+        'TOTAL TRANSAKSI INBOUND & OUTBOUND', '', '', '', '', '', '', '', '',
+        transactionTotals.inbound, transactionTotals.outbound, '', '', ''
+      ]);
+
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      runningFormulas.forEach(item => {
+        const ref = XLSX.utils.encode_cell({ r: item.row, c: 11 });
+        ws[ref] = { ...(ws[ref] || {}), t: 'n', f: item.formula, v: item.value };
+      });
+      if (sortedLogs.length) {
+        const first = detailFirstExcelRow;
+        const last = detailFirstExcelRow + sortedLogs.length - 1;
+        const inboundRef = XLSX.utils.encode_cell({ r: totalRowIdx, c: 9 });
+        const outboundRef = XLSX.utils.encode_cell({ r: totalRowIdx, c: 10 });
+        ws[inboundRef] = { ...(ws[inboundRef] || {}), t: 'n', f: `SUM(J${first}:J${last})`, v: transactionTotals.inbound };
+        ws[outboundRef] = { ...(ws[outboundRef] || {}), t: 'n', f: `SUM(K${first}:K${last})`, v: transactionTotals.outbound };
+      }
+      const lastDataExcelRow = sortedLogs.length ? detailFirstExcelRow + sortedLogs.length - 1 : 6;
+      ws['!merges'] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 13 } },
+        { s: { r: 1, c: 2 }, e: { r: 1, c: 13 } },
+        { s: { r: 3, c: 0 }, e: { r: 3, c: 13 } }
+      ];
+      ws['!cols'] = [
+        { wch: 6 }, { wch: 14 }, { wch: 24 }, { wch: 18 }, { wch: 30 },
+        { wch: 12 }, { wch: 22 }, { wch: 34 }, { wch: 24 }, { wch: 16 },
+        { wch: 16 }, { wch: 20 }, { wch: 18 }, { wch: 42 }
+      ];
+      ws['!autofilter'] = { ref: `A6:N${lastDataExcelRow}` };
+      ws['!rows'] = [{ hpt: 30 }];
+      styleRange(ws, 0, 0, 0, 13, STYLE_BANNER);
+      styleRange(ws, 1, 1, 0, 13, {
         font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: '0F2A4A' } },
         fill: { fgColor: { rgb: 'EFF6FF' } },
         border: BORDER_THIN,
         alignment: { vertical: 'center', wrapText: true }
       });
-      styleRange(ws, 7, 7, 0, 5, STYLE_BANNER);
-      styleRange(ws, 8, 8, 0, 5, STYLE_THEAD);
-      styleRange(ws, 9, 9, 0, 5, { font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: '065F46' } }, fill: { fgColor: { rgb: 'ECFDF5' } }, border: BORDER_THIN, alignment: { vertical: 'center', wrapText: true } });
-      styleRange(ws, 10, 10, 0, 5, { font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: '92400E' } }, fill: { fgColor: { rgb: 'FFFBEB' } }, border: BORDER_THIN, alignment: { vertical: 'center', wrapText: true } });
-      styleRange(ws, 11, 11, 0, 5, { font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: '0F2A4A' } }, fill: { fgColor: { rgb: 'E2E8F0' } }, border: BORDER_THIN, alignment: { vertical: 'center', wrapText: true } });
-
-      styleRange(ws, 13, 13, 0, 15, STYLE_BANNER);
-      styleRange(ws, 14, 14, 0, 15, STYLE_THEAD);
+      styleRange(ws, 3, 3, 0, 13, {
+        font: { name: 'Calibri', sz: 10, italic: true, color: { rgb: '64748B' } },
+        alignment: { vertical: 'center', wrapText: true }
+      });
+      styleRange(ws, 5, 5, 0, 13, STYLE_THEAD);
 
       for (let r = dataStartRow; r < totalRowIdx; r++) {
-        const isInRow = String(aoa[r][7]).startsWith('Bongkar');
-        const rowBg = isInRow ? 'F0FDF4' : 'FFFBEB';
-        styleRange(ws, r, r, 0, 15, {
+        styleRange(ws, r, r, 0, 13, {
           font: { name: 'Calibri', sz: 10, color: { rgb: '1E293B' } },
-          fill: { fgColor: { rgb: rowBg } },
+          fill: { fgColor: { rgb: r % 2 ? 'FFFFFF' : 'F8FAFC' } },
           border: BORDER_THIN,
           alignment: { vertical: 'center', wrapText: true }
         });
       }
 
-      styleRange(ws, totalRowIdx, totalRowIdx, 0, 15, STYLE_TOTAL);
-      styleRange(ws, signHeaderRow, signHeaderRow, 0, 6, { font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: '0F2A4A' } }, alignment: { vertical: 'center', wrapText: true } });
-      styleRange(ws, signFooterRow, signFooterRow, 0, 6, { font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: '334155' } }, alignment: { vertical: 'center', wrapText: true } });
+      styleRange(ws, totalRowIdx, totalRowIdx, 0, 13, STYLE_TOTAL);
+      styleRange(ws, 5, totalRowIdx, 0, 0, {
+        alignment: { vertical: 'center', horizontal: 'center' }
+      });
 
       return ws;
     }
@@ -8729,101 +9572,108 @@
       ).length;
 
       const aoa = [
-        ['PT ARTHA TAMA LOGISTIK (ARTALOG) — LOG GATE & DOCK OPERASIONAL'],
+        ['LOG AKTIVITAS KENDARAAN GUDANG'],
         [`Laporan Kedatangan Mobil Bongkar & Muat | Periode: ${periodDisplay} | Dicetak: ${printedAt}`],
         [],
         [
-          'No', 'Tanggal', 'Nomor Polisi', 'Nama Supir', 'Vendor / Ekspedisi',
-          'Kegiatan (Bongkar/Muat)', 'Pintu Dock', 'Jam Mobil Masuk', 'Jam Mulai Bongkar/Muat',
-          'Jam Mobil Selesai', 'Durasi Bongkar/Muat', 'Total Durasi di Gudang',
-          'Perusahaan Klien', 'Status Proses Saat Ini', 'Keterangan Aktivitas Lapangan'
+          'Tanggal', 'Nama Driver', 'No. Polisi', 'Jenis', 'Jam Masuk',
+          'Jam Mulai Bongkar/Muat', 'Jam Selesai', 'Durasi Bongkar/Muat',
+          'Durasi di Gudang', 'Klien - Vendor', 'Catatan', 'Keterangan'
         ]
       ];
 
       const dataStart = aoa.length;
-      trips.forEach((trip, idx) => {
+      trips.forEach(trip => {
         const t = trip.first;
-        const kegiatan = trip.flow === 'Inbound' ? 'Bongkar (Inbound)' : 'Muat (Outbound)';
+        const kegiatan = trip.flow === 'Inbound' ? 'Bongkar' : 'Muat';
         const startWork = getSharedGateLogValue(trip.logs, 'timeStartWork') || (t.status !== 'Menunggu Antrian' ? t.timeIn : '');
         const timeOut = getSharedGateLogValue(trip.logs, 'timeOut') || '';
-        const docks = Array.from(new Set(trip.logs.map(log => String(log.dock || '').trim()).filter(Boolean)));
-        const statuses = Array.from(new Set(trip.logs.map(log => String(log.status || '').trim()).filter(Boolean)));
+        const isComplete = trip.logs.length > 0 &&
+          trip.logs.every(log => log.status === 'Selesai' || log.status === 'Selesai / Keluar');
+        const workDuration = parseMinutesDiff(startWork, timeOut).replace(/^Durasi:\s*/, '');
+        const totalDuration = parseMinutesDiff(t.timeIn, timeOut).replace(/^Durasi:\s*/, '');
+        const clientVendor = [t.clientName, t.vendor].filter(Boolean).join(' - ') || '-';
+        const statusValues = Array.from(new Set(
+          trip.logs.map(log => String(log.status || '').trim()).filter(Boolean)
+        ));
         aoa.push([
-          idx + 1,
-          t.date,
-          t.plate,
-          t.driver,
-          t.vendor,
+          t.date || '-',
+          t.driver || '-',
+          t.plate || '-',
           kegiatan,
-          docks.join(', ') || '-',
           t.timeIn || '-',
           startWork || 'Belum Mulai',
           timeOut || 'Belum Selesai',
-          parseMinutesDiff(startWork, timeOut),
-          parseMinutesDiff(t.timeIn, timeOut),
-          t.clientName || '-',
-          statuses.join(', ') || '-',
-          `${trip.skuCount} jenis barang${trip.notes.length ? ` | ${trip.notes.join(' | ')}` : ''}`
+          workDuration,
+          totalDuration,
+          clientVendor,
+          trip.notes.join(' | ') || '-',
+          isComplete ? 'SELESAI' : statusValues.map(status => status.toLocaleUpperCase('id-ID')).join(', ') || 'PROSES'
         ]);
       });
 
       const totalRow = aoa.length;
       aoa.push([
-        '', 'REKAP ARMADA', `${trips.length} Mobil`, '', '',
-        `Bongkar: ${bongkarCount} | Muat: ${muatCount}`, '', '', '', '', '',
-        `Selesai: ${doneCount} | Aktif: ${trips.length - doneCount}`, '', '', ''
+        '', 'REKAP ARMADA', '', '', '', '', '', '', '', '', '',
+        `${trips.length} Mobil | Bongkar: ${bongkarCount} | Muat: ${muatCount} | Selesai: ${doneCount} | Aktif: ${trips.length - doneCount}`
       ]);
 
       const ws = XLSX.utils.aoa_to_sheet(aoa);
       ws['!merges'] = [
-        { s: { r: 0, c: 0 }, e: { r: 0, c: 14 } },
-        { s: { r: 1, c: 0 }, e: { r: 1, c: 14 } }
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 11 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: 11 } }
       ];
       ws['!cols'] = [
-        { wch: 5 }, { wch: 12 }, { wch: 14 }, { wch: 20 }, { wch: 26 },
-        { wch: 20 }, { wch: 12 }, { wch: 15 }, { wch: 20 },
-        { wch: 16 }, { wch: 18 }, { wch: 18 },
-        { wch: 28 }, { wch: 18 }, { wch: 36 }
+        { wch: 14 }, { wch: 22 }, { wch: 16 }, { wch: 14 }, { wch: 16 },
+        { wch: 24 }, { wch: 16 }, { wch: 20 }, { wch: 20 }, { wch: 36 },
+        { wch: 42 }, { wch: 20 }
       ];
+      ws['!rows'] = [{ hpt: 30 }, { hpt: 20 }, { hpt: 8 }, { hpt: 32 }];
 
-      styleRange(ws, 0, 0, 0, 14, {
-        font: { name: 'Calibri', sz: 14, bold: true, color: { rgb: 'FFFFFF' } },
-        fill: { fgColor: { rgb: '1E293B' } },
-        alignment: { vertical: 'center', horizontal: 'left', wrapText: true }
+      styleRange(ws, 1, 1, 0, 11, {
+        font: { name: 'Calibri', sz: 10, italic: true, color: { rgb: '64748B' } },
+        fill: { fgColor: { rgb: 'FFFFFF' } },
+        alignment: { vertical: 'center', horizontal: 'center', wrapText: true }
       });
-      styleRange(ws, 1, 1, 0, 14, {
-        font: { name: 'Calibri', sz: 10, italic: true, color: { rgb: 'FEF3C7' } },
-        fill: { fgColor: { rgb: 'B45309' } },
-        alignment: { vertical: 'center', horizontal: 'left', wrapText: true }
-      });
-      styleRange(ws, 3, 3, 0, 14, {
+      styleRange(ws, 3, 3, 0, 11, {
         font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: 'FFFFFF' } },
-        fill: { fgColor: { rgb: 'D97706' } },
+        fill: { fgColor: { rgb: '23477B' } },
         border: BORDER_THIN,
         alignment: { vertical: 'center', horizontal: 'center', wrapText: true }
       });
 
       for (let r = dataStart; r < totalRow; r++) {
-        const bg = (r % 2 === 0) ? 'FFFFFF' : 'FFFBEB';
-        styleRange(ws, r, r, 0, 14, {
+        styleRange(ws, r, r, 0, 11, {
           font: { name: 'Calibri', sz: 10, color: { rgb: '1E293B' } },
-          fill: { fgColor: { rgb: bg } },
+          fill: { fgColor: { rgb: 'FFFFFF' } },
           border: BORDER_THIN,
-          alignment: { vertical: 'center', wrapText: true }
+          alignment: { vertical: 'center', horizontal: 'center', wrapText: true }
+        });
+        const isComplete = aoa[r][11] === 'SELESAI';
+        styleRange(ws, r, r, 11, 11, {
+          font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: '000000' } },
+          fill: { fgColor: { rgb: isComplete ? '00B050' : 'FFF200' } },
+          border: BORDER_THIN,
+          alignment: { vertical: 'center', horizontal: 'center', wrapText: true }
         });
       }
-      styleRange(ws, totalRow, totalRow, 0, 14, STYLE_TOTAL);
+      styleRange(ws, totalRow, totalRow, 0, 11, STYLE_TOTAL);
       return ws;
     }
 
     function exportClientInboundOutboundReport() {
       const filteredLogs = getFilteredGateLogs();
       const wb = XLSX.utils.book_new();
-      const ws = buildClientInboundOutboundSheet(filteredLogs);
-      XLSX.utils.book_append_sheet(wb, ws, 'Lap_Inbound_Outbound_Mobil');
+      const wsOverview = buildInboundOutboundOverviewSheet(filteredLogs);
+      const wsDetails = buildClientInboundOutboundSheet(filteredLogs);
+      XLSX.utils.book_append_sheet(wb, wsOverview, '1_Ikhtisar_Mutasi');
+      XLSX.utils.book_append_sheet(wb, wsDetails, '2_Detail_Transaksi');
       autoFitWorkbookSheets(wb);
-      XLSX.writeFile(wb, `ARTALOG_Lap_Inbound_Outbound_${TODAY_STR}.xlsx`);
-      showToast(`Export Laporan Inbound/Outbound per mobil (${groupGateLogsByTrip(filteredLogs).length} mobil) berhasil.`, 'success');
+      writeWorkbookFile(
+        wb,
+        `ARTALOG_Lap_Inbound_Outbound_${TODAY_STR}.xlsx`,
+        `Export Laporan Inbound/Outbound (${filteredLogs.length} baris SKU, 2 sheet) berhasil.`
+      );
     }
 
     function exportFleetGateLogReport() {
@@ -8832,8 +9682,11 @@
       const ws = buildFleetGateLogSheet(filteredLogs);
       XLSX.utils.book_append_sheet(wb, ws, 'Lap_Mobil_Bongkar_Muat');
       autoFitWorkbookSheets(wb);
-      XLSX.writeFile(wb, `ARTALOG_Lap_Mobil_Bongkar_Muat_${TODAY_STR}.xlsx`);
-      showToast(`Export Laporan Mobil Bongkar Muat (${groupGateLogsByTrip(filteredLogs).length} mobil) berhasil.`, 'success');
+      writeWorkbookFile(
+        wb,
+        `ARTALOG_Lap_Mobil_Bongkar_Muat_${TODAY_STR}.xlsx`,
+        `Export Laporan Mobil Bongkar Muat (${groupGateLogsByTrip(filteredLogs).length} mobil) berhasil.`
+      );
     }
 
     function exportAllToExcel() {
@@ -8845,14 +9698,15 @@
       const rangeText = document.getElementById('stock-period-badge')?.textContent || 'Semua';
       XLSX.utils.book_append_sheet(wb, buildStyledStockSheet(stockLedgerRows, rangeText), 'Stok_Gudang_Terfilter');
 
-      // Sheet 2: Format 1 — Laporan Mutasi Inbound & Outbound per Mobil
+      // Sheet 2-3: Laporan mutasi inbound/outbound per SKU
       const filteredLogs = getFilteredGateLogs();
-      XLSX.utils.book_append_sheet(wb, buildClientInboundOutboundSheet(filteredLogs), 'Lap_Inbound_Outbound');
+      XLSX.utils.book_append_sheet(wb, buildInboundOutboundOverviewSheet(filteredLogs), '1_Ikhtisar_Mutasi');
+      XLSX.utils.book_append_sheet(wb, buildClientInboundOutboundSheet(filteredLogs), '2_Detail_Transaksi');
 
-      // Sheet 3: Format 2 — Laporan Mobil Masuk & Bongkar Muat (Gate & Dock)
+      // Sheet 4: Format 2 — Laporan Mobil Masuk & Bongkar Muat (Gate & Dock)
       XLSX.utils.book_append_sheet(wb, buildFleetGateLogSheet(filteredLogs), 'Lap_Mobil_Bongkar_Muat');
 
-      // Sheet 4: Master Produk & Pallet
+      // Sheet 5: Master Produk & Pallet
       const mstAoa = [
         ['PT ARTHA TAMA LOGISTIK — MASTER KATALOG PRODUK & PALLET'],
         ['Kode SKU', 'Kategori', 'Nama Item', 'Sub-Jenis', 'Klien Default', 'PIC Default', 'P (m)', 'L (m)', 'T (m)', 'Berat/Unit (kg)', 'Max Tumpukan', 'Volume/Unit (m³)']
@@ -8874,7 +9728,7 @@
       }
       XLSX.utils.book_append_sheet(wb, wsMst, 'Master_Produk_Pallet');
 
-      // Sheet 5: Master Perusahaan Klien & Vendor Pengiriman
+      // Sheet 6: Master Perusahaan Klien & Vendor Pengiriman
       const partnerAoa = [
         ['PT ARTHA TAMA LOGISTIK — MASTER PERUSAHAAN KLIEN & VENDOR PENGIRIMAN'],
         ['Tipe Master', 'Kode', 'Nama Perusahaan / Vendor', 'Sektor / Jenis Armada', 'PIC & Kontak', 'Zona / Dock Default', 'Status / Alamat']
@@ -8925,8 +9779,11 @@
       XLSX.utils.book_append_sheet(wb, wsBalance, 'Saldo_Belum_Lokasi');
 
       autoFitWorkbookSheets(wb);
-      XLSX.writeFile(wb, `ARTALOG_WMS_Laporan_Terpadu_${TODAY_STR}.xlsx`);
-      showToast('Laporan Excel Terpadu (6 Sheet termasuk master dan saldo belum di lokasi) berhasil diunduh.', 'success');
+      writeWorkbookFile(
+        wb,
+        `ARTALOG_WMS_Laporan_Terpadu_${TODAY_STR}.xlsx`,
+        'Laporan Excel Terpadu (6 Sheet termasuk master dan saldo belum di lokasi) berhasil diunduh.'
+      );
     }
 
     // =====================================================================
