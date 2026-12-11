@@ -296,6 +296,19 @@
               <span class="text-[10px] text-amber-300 block font-semibold">Volume stok</span>
               <span id="hero-stock-volume" class="font-mono font-extrabold text-sm text-white">0 m³</span>
             </div>
+            <div>
+              <span class="text-[10px] text-sky-200 block font-semibold">Armada aktif</span>
+              <span id="hero-active-trucks" class="font-mono font-extrabold text-sm text-white">0 mobil</span>
+            </div>
+            <div>
+              <span class="text-[10px] text-sky-200 block font-semibold">Utilisasi gudang</span>
+              <span id="hero-warehouse-utilization" class="font-mono font-extrabold text-sm text-white">0%</span>
+              <span class="block text-[9px] text-blue-100/70">berdasarkan volume tercatat</span>
+            </div>
+            <div class="col-span-2 flex items-center justify-between gap-3 border-t border-white/10 pt-3">
+              <span class="text-[10px] font-semibold text-blue-100">Transaksi belum tersinkron</span>
+              <span id="hero-pending-sync" class="rounded-lg bg-emerald-400/15 px-2 py-1 font-mono text-[10px] font-extrabold text-emerald-200">0 baris</span>
+            </div>
           </div>
         </div>
       </div>
@@ -5398,6 +5411,22 @@
         if (flow === 'Inbound') inToday += getGateLogQty(g);
         else outToday += getGateLogQty(g);
       });
+      const activeTruckCount = new Set(
+        state.gateLogs
+          .filter(g => g.status !== 'Selesai' && g.status !== 'Selesai / Keluar')
+          .map(getGateTripKey)
+      ).size;
+      const completedStatuses = ['Selesai', 'Selesai / Keluar'];
+      const pendingSyncCount = state.gateLogs.filter(g =>
+        completedStatuses.includes(g.status) && !g.syncedToStock && getGateLogQty(g) > 0
+      ).length;
+      const warehouseCapacityM3 =
+        (Number(state.warehouse.lengthM) || 0) *
+        (Number(state.warehouse.widthM) || 0) *
+        (Number(state.warehouse.heightM) || 0);
+      const warehouseUtilization = warehouseCapacityM3 > 0
+        ? (totalVolume / warehouseCapacityM3) * 100
+        : null;
 
       const heroStockUnits = document.getElementById('hero-stock-units');
       if (heroStockUnits) heroStockUnits.textContent = totalQty.toLocaleString('id-ID');
@@ -5406,6 +5435,23 @@
       const heroStockVolume = document.getElementById('hero-stock-volume');
       if (heroStockVolume) {
         heroStockVolume.textContent = `${totalVolume.toLocaleString('id-ID', { maximumFractionDigits: 4 })} m³`;
+      }
+      const heroActiveTrucks = document.getElementById('hero-active-trucks');
+      if (heroActiveTrucks) heroActiveTrucks.textContent = `${activeTruckCount.toLocaleString('id-ID')} mobil`;
+      const heroWarehouseUtilization = document.getElementById('hero-warehouse-utilization');
+      if (heroWarehouseUtilization) {
+        heroWarehouseUtilization.textContent = warehouseUtilization === null
+          ? '—'
+          : `${warehouseUtilization.toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`;
+      }
+      const heroPendingSync = document.getElementById('hero-pending-sync');
+      if (heroPendingSync) {
+        heroPendingSync.textContent = `${pendingSyncCount.toLocaleString('id-ID')} baris`;
+        heroPendingSync.className = `rounded-lg px-2 py-1 font-mono text-[10px] font-extrabold ${
+          pendingSyncCount
+            ? 'bg-amber-400/20 text-amber-100'
+            : 'bg-emerald-400/15 text-emerald-200'
+        }`;
       }
 
       const metricValues = {
@@ -5471,7 +5517,7 @@
                 Lihat daftar stok
               </button>
             </div>
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
+            <div class="grid grid-cols-2 lg:grid-cols-3 gap-3 mt-4">
               <div class="rounded-xl bg-slate-50 p-3">
                 <span class="text-[10px] uppercase tracking-wide text-slate-500 font-bold">Saldo Total</span>
                 <div class="font-mono font-extrabold text-lg text-[#0F2A4A]">${totalQty.toLocaleString('id-ID')} <span class="text-xs">unit</span></div>
@@ -5479,9 +5525,6 @@
               <div class="rounded-xl bg-slate-50 p-3">
                 <span class="text-[10px] uppercase tracking-wide text-slate-500 font-bold">SKU Terdaftar</span>
                 <div class="font-mono font-extrabold text-lg text-[#0F2A4A]">${skuCount.toLocaleString('id-ID')} <span class="text-xs">SKU</span></div>
-              </div>
-              <div class="rounded-xl bg-slate-50 p-3">
-                <span class="text-[10px] uppercase tracking-wide text-slate-500 font-bold">Belum ditempatkan di dalam map</span>
               </div>
               <div class="rounded-xl bg-slate-50 p-3">
                 <span class="text-[10px] uppercase tracking-wide text-slate-500 font-bold">Volume Saldo</span>
@@ -5536,28 +5579,70 @@
 
       // Neraca Arus Inbound vs Outbound
       const netFlow = inToday - outToday;
-      document.getElementById('dash-net-flow-pill').textContent = `Net ${netFlow >= 0 ? '+' : ''}${netFlow.toLocaleString('id-ID')}`;
+      const netFlowPill = document.getElementById('dash-net-flow-pill');
+      if (netFlowPill) {
+        netFlowPill.textContent = `Net ${netFlow >= 0 ? '+' : ''}${netFlow.toLocaleString('id-ID')} Unit`;
+        netFlowPill.className = `font-mono text-[11px] font-extrabold px-2.5 py-1 rounded-lg border ${
+          netFlow >= 0
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            : 'bg-rose-50 text-rose-700 border-rose-200'
+        }`;
+      }
       const maxFlow = Math.max(1, inToday, outToday);
       document.getElementById('dash-flow-visual').innerHTML = `
-        <div>
-          <div class="flex justify-between text-xs font-bold mb-1">
-            <span class="text-emerald-700">Inbound (Masuk)</span>
-            <span class="font-mono text-emerald-800">+${inToday.toLocaleString('id-ID')} Unit</span>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="relative overflow-hidden rounded-xl border border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-emerald-100/70 p-3.5 shadow-sm">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
+                  <i data-lucide="arrow-down-to-line" class="h-4 w-4"></i>
+                </span>
+                <div>
+                  <span class="block text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">Inbound</span>
+                  <span class="block text-[10px] font-medium text-emerald-700">Barang masuk</span>
+                </div>
+              </div>
+              <span class="rounded-full bg-white/80 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-emerald-700">Hari ini</span>
+            </div>
+            <div class="mt-3 flex items-baseline gap-1.5">
+              <span class="font-mono text-2xl font-extrabold leading-none text-emerald-900">+${inToday.toLocaleString('id-ID')}</span>
+              <span class="text-[10px] font-bold text-emerald-700">unit</span>
+            </div>
+            <div class="mt-3 h-2 overflow-hidden rounded-full bg-emerald-100">
+              <div class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500" style="width:${(inToday / maxFlow) * 100}%"></div>
+            </div>
+            <div class="mt-1.5 flex justify-between text-[9px] font-semibold text-emerald-700">
+              <span>Volume masuk</span><span>${Math.round((inToday / maxFlow) * 100)}% dari arus tertinggi</span>
+            </div>
           </div>
-          <div class="w-full h-2.5 rounded-full bg-emerald-100 overflow-hidden">
-            <div class="h-full bg-emerald-600 rounded-full" style="width:${(inToday / maxFlow) * 100}%"></div>
-          </div>
-        </div>
-        <div>
-          <div class="flex justify-between text-xs font-bold mb-1">
-            <span class="text-amber-700">Outbound (Keluar)</span>
-            <span class="font-mono text-amber-800">-${outToday.toLocaleString('id-ID')} Unit</span>
-          </div>
-          <div class="w-full h-2.5 rounded-full bg-amber-100 overflow-hidden">
-            <div class="h-full bg-amber-500 rounded-full" style="width:${(outToday / maxFlow) * 100}%"></div>
+
+          <div class="relative overflow-hidden rounded-xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-orange-100/70 p-3.5 shadow-sm">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500 text-white shadow-sm">
+                  <i data-lucide="arrow-up-from-line" class="h-4 w-4"></i>
+                </span>
+                <div>
+                  <span class="block text-[10px] font-extrabold uppercase tracking-wider text-amber-900">Outbound</span>
+                  <span class="block text-[10px] font-medium text-amber-800">Barang keluar</span>
+                </div>
+              </div>
+              <span class="rounded-full bg-white/80 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-800">Hari ini</span>
+            </div>
+            <div class="mt-3 flex items-baseline gap-1.5">
+              <span class="font-mono text-2xl font-extrabold leading-none text-amber-900">-${outToday.toLocaleString('id-ID')}</span>
+              <span class="text-[10px] font-bold text-amber-800">unit</span>
+            </div>
+            <div class="mt-3 h-2 overflow-hidden rounded-full bg-amber-100">
+              <div class="h-full rounded-full bg-gradient-to-r from-amber-500 to-orange-400 transition-all duration-500" style="width:${(outToday / maxFlow) * 100}%"></div>
+            </div>
+            <div class="mt-1.5 flex justify-between text-[9px] font-semibold text-amber-800">
+              <span>Volume keluar</span><span>${Math.round((outToday / maxFlow) * 100)}% dari arus tertinggi</span>
+            </div>
           </div>
         </div>
       `;
+      if (window.lucide) lucide.createIcons();
 
       // Ringkasan saldo per perusahaan, termasuk stok yang belum memiliki lokasi.
       const byClient = new Map();
