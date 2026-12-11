@@ -37,6 +37,16 @@
   </script>
 
   <style>
+    html,
+    body {
+      max-width: 100%;
+      overflow-x: clip;
+    }
+    main,
+    main > section {
+      min-width: 0;
+      max-width: 100%;
+    }
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -77,6 +87,13 @@
       -webkit-overflow-scrolling: touch;
     }
     @media (max-width: 640px) {
+      main :is(.grid, .flex) > *:not([class*="min-w-"]) {
+        min-width: 0;
+      }
+      main :is(.overflow-x-auto, .overflow-x-scroll) {
+        min-width: 0;
+        max-width: 100%;
+      }
       #stock-list-scroll-top {
         display: none;
       }
@@ -156,7 +173,6 @@
           <span id="role-badge-pill" class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-extrabold text-[10px] uppercase tracking-wider">
             MODE ADMIN (KONTROL PENUH)
           </span>
-          <span id="role-desc-text">Kontrol penuh: ubah dimensi gudang, kustomisasi indikator KPI, kelola Master Produk & Pallet, serta hapus data.</span>
         </div>
         <div class="font-mono text-[11px] text-sky-100 flex items-center gap-3">
           <span id="header-warehouse-dim">Gudang: 40m × 25m × 6m</span>
@@ -211,6 +227,18 @@
       </button>
     </div>
   </nav>
+
+  <div class="max-w-[1520px] w-full mx-auto px-4 pt-2 sm:hidden">
+    <div class="flex items-center justify-between gap-3 rounded-xl border border-blue-100 bg-white px-3 py-2 shadow-sm">
+      <span class="text-xs font-bold text-slate-600">Tampilan data</span>
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="adjustWmsDisplayZoom(-1)" aria-label="Perkecil tampilan data" class="h-9 w-9 rounded-lg border border-slate-200 text-lg font-bold text-[#0F2A4A] active:bg-blue-50">−</button>
+        <span id="wms-display-zoom-label" aria-live="polite" class="min-w-[3.5rem] text-center text-xs font-bold text-slate-700">80%</span>
+        <button type="button" onclick="adjustWmsDisplayZoom(1)" aria-label="Perbesar tampilan data" class="h-9 w-9 rounded-lg border border-slate-200 text-lg font-bold text-[#0F2A4A] active:bg-blue-50">+</button>
+        <button type="button" onclick="resetWmsDisplayZoom()" class="ml-1 rounded-lg px-2 py-2 text-xs font-bold text-blue-700 active:bg-blue-50">Reset</button>
+      </div>
+    </div>
+  </div>
 
   <!-- =====================================================================
        KONTEN UTAMA APLIKASI
@@ -435,15 +463,19 @@
           </div>
 
           <div class="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl p-1">
-            <button onclick="adjustMapZoom(0.15)" class="p-1.5 rounded-lg hover:bg-white text-slate-700" title="Perbesar (Zoom In)">
+            <button onclick="adjustMapZoom(0.25)" aria-label="Perbesar peta" class="p-2 rounded-lg hover:bg-white text-slate-700" title="Perbesar (Zoom In)">
               <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
             </button>
             <span id="map-zoom-label" class="font-mono text-xs font-bold px-2 text-slate-600">100%</span>
-            <button onclick="adjustMapZoom(-0.15)" class="p-1.5 rounded-lg hover:bg-white text-slate-700" title="Perkecil (Zoom Out)">
+            <button onclick="adjustMapZoom(-0.25)" aria-label="Perkecil peta" class="p-2 rounded-lg hover:bg-white text-slate-700" title="Perkecil (Zoom Out)">
               <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
             </button>
             <button onclick="resetMapCamera()" class="px-2 py-1 rounded-lg hover:bg-white text-xs font-semibold text-slate-600 border-l border-slate-200">
               Reset
+            </button>
+            <button type="button" id="btn-map-pan-mode" onclick="toggleMapPanMode()" aria-pressed="false" class="px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 bg-slate-100 text-slate-700 hover:bg-slate-200" title="Aktifkan mode geser peta">
+              <i data-lucide="hand" class="w-3.5 h-3.5"></i>
+              <span>Geser Peta</span>
             </button>
           </div>
         </div>
@@ -475,10 +507,10 @@
         <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
           <div class="px-4 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
             <span class="font-bold text-slate-700" id="canvas-mode-title">Visualisasi Spasial 2.5D Isometrik</span>
-            <span class="text-slate-500" id="canvas-help-text">Scroll untuk Zoom • Seret produk/pallet untuk memindahkan • Drag lantai untuk geser peta</span>
+            <span class="text-slate-500" id="canvas-help-text">Roda mouse / pinch dua jari untuk Zoom • Seret lantai untuk geser • Aktifkan Geser Peta agar mudah bernavigasi</span>
           </div>
 
-          <div id="canvas-stage" class="relative w-full h-[570px] bg-slate-900 overflow-hidden grid grid-cols-1">
+          <div id="canvas-stage" class="relative w-full h-[65vh] min-h-[440px] max-h-[820px] sm:h-[570px] bg-slate-900 overflow-hidden grid grid-cols-1">
             <button type="button" id="btn-map-fullscreen" onclick="toggleMapFullscreen()" class="absolute top-3 right-3 z-20 px-3 py-2 rounded-lg bg-slate-950/85 hover:bg-slate-800 text-white border border-slate-600 shadow-lg text-xs font-bold flex items-center gap-1.5" title="Buka peta layar penuh" aria-label="Buka peta layar penuh">
               <i data-lucide="maximize" class="w-4 h-4"></i>
               <span>Layar Penuh</span>
@@ -2040,6 +2072,8 @@
     let mapZoom = 1.0;
     let pan2D = { x: 24, y: 24 };
     let pan25D = { x: 0, y: 10 };
+    let mapPanMode = false;
+    let canvasRenderFrame = 0;
     let map3DYaw = Math.PI / 4;
     let map3DTilt = 0.52;
     let mapTool = 'move-items';
@@ -2140,18 +2174,15 @@
       if (role !== 'admin' && role !== 'karyawan') return;
       state.role = role;
       const pill = document.getElementById('role-badge-pill');
-      const desc = document.getElementById('role-desc-text');
       const accountLabel = document.getElementById('wms-account-label');
 
       if (role === 'admin') {
         pill.className = 'px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-extrabold text-[10px] uppercase tracking-wider';
         pill.textContent = 'MODE ADMIN (KONTROL PENUH)';
-        desc.textContent = 'Kontrol penuh: ubah dimensi gudang, kustomisasi indikator KPI, kelola Master Produk & Pallet, serta hapus data.';
         accountLabel.textContent = 'SESI ADMIN';
       } else {
         pill.className = 'px-2 py-0.5 rounded bg-sky-300 text-slate-950 font-extrabold text-[10px] uppercase tracking-wider';
         pill.textContent = 'MODE KARYAWAN / OPERATOR';
-        desc.textContent = 'Akses operasional: input bongkar/muat harian, penempatan stok & update tumpukan, serta export laporan Excel.';
         accountLabel.textContent = 'SESI KARYAWAN';
       }
 
@@ -5697,24 +5728,24 @@
       if (mode === '2d') {
         pane2d.classList.remove('hidden');
         pane25d.classList.add('hidden');
-        stage.className = 'relative w-full h-[570px] bg-slate-900 overflow-hidden grid grid-cols-1';
+        stage.className = 'relative w-full h-[65vh] min-h-[440px] max-h-[820px] sm:h-[570px] bg-slate-900 overflow-hidden grid grid-cols-1';
         title.textContent = 'Visualisasi Denah 2D (Top-Down Berskala Meter)';
       } else if (mode === '2.5d') {
         pane2d.classList.add('hidden');
         pane25d.classList.remove('hidden');
-        stage.className = 'relative w-full h-[570px] bg-slate-900 overflow-hidden grid grid-cols-1';
+        stage.className = 'relative w-full h-[65vh] min-h-[440px] max-h-[820px] sm:h-[570px] bg-slate-900 overflow-hidden grid grid-cols-1';
         title.textContent = 'Visualisasi Spasial 2.5D Isometrik';
         paneTitle.textContent = 'VISUALISASI 2.5D ISOMETRIK';
       } else if (mode === '3d') {
         pane2d.classList.add('hidden');
         pane25d.classList.remove('hidden');
-        stage.className = 'relative w-full h-[570px] bg-slate-900 overflow-hidden grid grid-cols-1';
+        stage.className = 'relative w-full h-[65vh] min-h-[440px] max-h-[820px] sm:h-[570px] bg-slate-900 overflow-hidden grid grid-cols-1';
         title.textContent = 'Peta 3D Interaktif — seret area kosong untuk rotasi';
         paneTitle.textContent = 'PETA 3D • SERET AREA KOSONG UNTUK ROTASI';
       } else {
         pane2d.classList.remove('hidden');
         pane25d.classList.remove('hidden');
-        stage.className = 'relative w-full h-[570px] bg-slate-900 overflow-hidden grid grid-cols-1 md:grid-cols-2';
+        stage.className = 'relative w-full h-[65vh] min-h-[440px] max-h-[820px] sm:h-[570px] bg-slate-900 overflow-hidden grid grid-cols-1 md:grid-cols-2';
         title.textContent = 'Split View — Denah 2D + 2.5D Isometrik Tersinkron';
         paneTitle.textContent = 'VISUALISASI 2.5D ISOMETRIK';
       }
@@ -5786,14 +5817,16 @@
     function updateMapHelpText() {
       const help = document.getElementById('canvas-help-text');
       if (!help) return;
-      if (groupSelectMode) {
+      if (mapPanMode) {
+        help.textContent = 'Mode Geser Peta aktif • Seret dengan satu jari untuk navigasi • Cubit dua jari untuk Zoom';
+      } else if (groupSelectMode) {
         help.textContent = 'Klik beberapa produk/pallet untuk memilih grup geraknya, lalu pilih Gabungkan Terpilih.';
       } else if (mapTool === 'move-zones') {
         help.textContent = 'Seret zona untuk memindahkan • Seret pegangan sudut kanan bawah untuk mengubah ukuran.';
       } else if (mapMode === '3d') {
-        help.textContent = 'Seret produk/pallet untuk memindahkan • Seret area kosong untuk rotasi • Zoom dekat mengaktifkan X-ray tumpukan.';
+        help.textContent = 'Roda mouse / pinch dua jari untuk Zoom • Seret produk/pallet untuk memindahkan • Seret area kosong untuk rotasi.';
       } else {
-        help.textContent = 'Scroll untuk Zoom • Seret produk/pallet untuk memindahkan • Seret lantai untuk geser peta.';
+        help.textContent = 'Roda mouse / pinch dua jari untuk Zoom • Seret produk/pallet untuk memindahkan • Seret lantai untuk geser peta.';
       }
     }
 
@@ -6453,10 +6486,86 @@
       showToast(`${memberIds.size} produk/pallet digabung sebagai satu grup gerak.`, 'success');
     }
 
-    function adjustMapZoom(delta) {
-      mapZoom = Math.min(3.0, Math.max(0.4, Number((mapZoom + delta).toFixed(2))));
+    function updateMapZoomLabel() {
       document.getElementById('map-zoom-label').textContent = `${Math.round(mapZoom * 100)}%`;
+    }
+
+    function getVisibleMapCanvases() {
+      const canvases = mapMode === '2d'
+        ? [[document.getElementById('canvas-2d'), false]]
+        : mapMode === 'split'
+          ? [[document.getElementById('canvas-2d'), false], [document.getElementById('canvas-25d'), true]]
+          : [[document.getElementById('canvas-25d'), true]];
+      return canvases.filter(([canvas]) => canvas && canvas.offsetParent !== null);
+    }
+
+    function getMapAnchor(canvas, is25d) {
+      const rect = canvas.getBoundingClientRect();
+      const screen = { x: canvas.clientWidth / 2, y: canvas.clientHeight / 2 };
+      const point = is25d
+        ? screenTo25DGrid(canvas, rect.left + screen.x, rect.top + screen.y)
+        : screenTo2DGrid(canvas, rect.left + screen.x, rect.top + screen.y);
+      return { canvas, is25d, point, screen };
+    }
+
+    function applyMapAnchor(anchor) {
+      const { canvas, is25d, point, screen } = anchor;
+      let projected;
+      if (is25d) {
+        const tileW = 22 * mapZoom;
+        const tileH = mapMode === '3d' ? tileW * Math.sin(map3DTilt) : 11 * mapZoom;
+        const zScale = mapMode === '3d' ? tileW * Math.cos(map3DTilt) * 0.8 : 14 * mapZoom;
+        const originX = canvas.width * 0.5 + pan25D.x;
+        const originY = (mapMode === '3d' ? canvas.height * 0.5 : 70) + pan25D.y;
+        projected = isoProject(point.gx, point.gy, 0, tileW, tileH, zScale, originX, originY);
+        pan25D.x += screen.x - projected.x;
+        pan25D.y += screen.y - projected.y;
+      } else {
+        const { scale, ox, oy } = get2DTransform(canvas);
+        projected = { x: ox + point.gx * scale, y: oy + point.gy * scale };
+        pan2D.x += screen.x - projected.x;
+        pan2D.y += screen.y - projected.y;
+      }
+    }
+
+    function adjustMapZoom(delta) {
+      const anchors = getVisibleMapCanvases().map(([canvas, is25d]) => getMapAnchor(canvas, is25d));
+      mapZoom = Math.min(8.0, Math.max(0.4, Number((mapZoom + delta).toFixed(2))));
+      updateMapZoomLabel();
+      anchors.forEach(applyMapAnchor);
       renderAllCanvases();
+    }
+
+    function adjustMapZoomAtPointer(canvas, is25d, clientX, clientY, delta) {
+      const rect = canvas.getBoundingClientRect();
+      const point = is25d
+        ? screenTo25DGrid(canvas, clientX, clientY)
+        : screenTo2DGrid(canvas, clientX, clientY);
+      mapZoom = Math.min(8.0, Math.max(0.4, Number((mapZoom + delta).toFixed(2))));
+      updateMapZoomLabel();
+      applyMapAnchor({
+        canvas,
+        is25d,
+        point,
+        screen: { x: clientX - rect.left, y: clientY - rect.top }
+      });
+      renderAllCanvases();
+    }
+
+    function toggleMapPanMode() {
+      mapPanMode = !mapPanMode;
+      renderMapPanModeButton();
+      updateMapHelpText();
+    }
+
+    function renderMapPanModeButton() {
+      const button = document.getElementById('btn-map-pan-mode');
+      if (!button) return;
+      button.setAttribute('aria-pressed', String(mapPanMode));
+      button.className = mapPanMode
+        ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 bg-[#0F2A4A] text-white'
+        : 'px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 bg-slate-100 text-slate-700 hover:bg-slate-200';
+      button.title = mapPanMode ? 'Matikan mode geser peta' : 'Aktifkan mode geser peta';
     }
 
     function resetMapCamera() {
@@ -6482,6 +6591,14 @@
       }
       draw2DCanvas();
       draw25DCanvas();
+    }
+
+    function scheduleCanvasRender() {
+      if (canvasRenderFrame) return;
+      canvasRenderFrame = requestAnimationFrame(() => {
+        canvasRenderFrame = 0;
+        renderAllCanvases();
+      });
     }
 
     function getZoneAt(x, y) {
@@ -6546,8 +6663,8 @@
     function draw2DCanvas() {
       const canvas = document.getElementById('canvas-2d');
       if (!canvas || canvas.offsetParent === null) return;
-      canvas.width = canvas.clientWidth;
-      canvas.height = canvas.clientHeight;
+      if (canvas.width !== canvas.clientWidth) canvas.width = canvas.clientWidth;
+      if (canvas.height !== canvas.clientHeight) canvas.height = canvas.clientHeight;
       const ctx = canvas.getContext('2d');
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -6746,8 +6863,8 @@
     function draw25DCanvas() {
       const canvas = document.getElementById('canvas-25d');
       if (!canvas || canvas.offsetParent === null) return;
-      canvas.width = canvas.clientWidth;
-      canvas.height = canvas.clientHeight;
+      if (canvas.width !== canvas.clientWidth) canvas.width = canvas.clientWidth;
+      if (canvas.height !== canvas.clientHeight) canvas.height = canvas.clientHeight;
       const ctx = canvas.getContext('2d');
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -6996,14 +7113,38 @@
 
       const attach = (canvas, is25d) => {
         if (!canvas) return;
+        const activePointers = new Map();
+        let pinchState = null;
+        const cameraPanMode = () => is25d && mapMode === '3d' ? '3d-orbit' : (is25d ? '25d' : '2d');
+        const getPinchMetrics = () => {
+          const points = Array.from(activePointers.values()).slice(0, 2);
+          if (points.length < 2) return null;
+          return {
+            distance: Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y),
+            midpoint: { x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2 }
+          };
+        };
+
         canvas.addEventListener('wheel', (e) => {
           e.preventDefault();
-          adjustMapZoom(e.deltaY < 0 ? 0.1 : -0.1);
+          adjustMapZoomAtPointer(canvas, is25d, e.clientX, e.clientY, e.deltaY < 0 ? 0.1 : -0.1);
         }, { passive: false });
 
         canvas.addEventListener('pointerdown', (e) => {
           canvas.setPointerCapture(e.pointerId);
+          activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (activePointers.size >= 2) {
+            draggingItem = null;
+            draggingZone = null;
+            pinchState = getPinchMetrics();
+            panningMode = 'pinch';
+            return;
+          }
           lastPointer = { x: e.clientX, y: e.clientY };
+          if (mapPanMode) {
+            panningMode = cameraPanMode();
+            return;
+          }
           const pt = is25d ? screenTo25DGrid(canvas, e.clientX, e.clientY) : screenTo2DGrid(canvas, e.clientX, e.clientY);
           if (mapTool === 'move-zones') {
             const zone = getZoneAt(pt.gx, pt.gy);
@@ -7011,7 +7152,7 @@
               beginZoneDrag(zone, pt, canvas, is25d);
               renderAllCanvases();
             } else {
-              panningMode = is25d && mapMode === '3d' ? '3d-orbit' : (is25d ? '25d' : '2d');
+              panningMode = cameraPanMode();
             }
             return;
           }
@@ -7044,11 +7185,32 @@
             renderPlacementSidebar();
             renderAllCanvases();
           } else {
-            panningMode = is25d && mapMode === '3d' ? '3d-orbit' : (is25d ? '25d' : '2d');
+            panningMode = cameraPanMode();
           }
         });
 
         canvas.addEventListener('pointermove', (e) => {
+          if (activePointers.has(e.pointerId)) activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (activePointers.size >= 2) {
+            const metrics = getPinchMetrics();
+            if (metrics && pinchState && metrics.distance > 0 && pinchState.distance > 0) {
+              const rect = canvas.getBoundingClientRect();
+              const point = is25d
+                ? screenTo25DGrid(canvas, pinchState.midpoint.x, pinchState.midpoint.y)
+                : screenTo2DGrid(canvas, pinchState.midpoint.x, pinchState.midpoint.y);
+              mapZoom = Math.min(8.0, Math.max(0.4, Number((mapZoom * metrics.distance / pinchState.distance).toFixed(3))));
+              updateMapZoomLabel();
+              applyMapAnchor({
+                canvas,
+                is25d,
+                point,
+                screen: { x: metrics.midpoint.x - rect.left, y: metrics.midpoint.y - rect.top }
+              });
+              pinchState = metrics;
+              scheduleCanvasRender();
+            }
+            return;
+          }
           const pt = is25d ? screenTo25DGrid(canvas, e.clientX, e.clientY) : screenTo2DGrid(canvas, e.clientX, e.clientY);
           const readout = document.getElementById('cursor-coord-readout');
           if (readout) readout.textContent = `X: ${Math.max(0, pt.gx).toFixed(1)}m, Y: ${Math.max(0, pt.gy).toFixed(1)}m`;
@@ -7070,7 +7232,7 @@
               draggingZone.candW,
               draggingZone.candH
             );
-            renderAllCanvases();
+            scheduleCanvasRender();
           } else if (draggingItem) {
             const item = state.placements.find(x => x.id === draggingItem.id);
             if (!item) return;
@@ -7091,7 +7253,7 @@
                 draggingItem.moveGroupId
               )
             );
-            renderAllCanvases();
+            scheduleCanvasRender();
           } else if (panningMode) {
             const dx = e.clientX - lastPointer.x;
             const dy = e.clientY - lastPointer.y;
@@ -7106,11 +7268,21 @@
               pan2D.x += dx;
               pan2D.y += dy;
             }
-            renderAllCanvases();
+            scheduleCanvasRender();
           }
         });
 
-        const endDrag = () => {
+        const endDrag = (e) => {
+          if (e && activePointers.has(e.pointerId)) activePointers.delete(e.pointerId);
+          if (panningMode === 'pinch') {
+            pinchState = null;
+            if (activePointers.size > 0) {
+              const remaining = activePointers.values().next().value;
+              lastPointer = { x: remaining.x, y: remaining.y };
+              panningMode = cameraPanMode();
+              return;
+            }
+          }
           if (draggingZone) {
             const zone = state.zones.find(item => item.id === draggingZone.zoneId);
             if (zone && !draggingZone.colliding) {
@@ -7854,6 +8026,7 @@
         });
       }
       XLSX.utils.book_append_sheet(wb, ws, 'Stock_Opname_Adjustment');
+      autoFitWorkbookSheets(wb);
       XLSX.writeFile(wb, `ARTALOG_Stock_Opname_Adjustment_${TODAY_STR}.xlsx`);
       showToast('Export Excel Stock Opname, Adjustment & Utilization berhasil.', 'success');
     }
@@ -7885,6 +8058,7 @@
         });
       }
       XLSX.utils.book_append_sheet(wb, ws, 'Inventory_History');
+      autoFitWorkbookSheets(wb);
       XLSX.writeFile(wb, `ARTALOG_Inventory_History_${TODAY_STR}.xlsx`);
       showToast('Export Excel Inventory History berhasil.', 'success');
     }
@@ -7977,6 +8151,95 @@
           };
         }
       }
+    }
+
+    function countWrappedLines(value, width) {
+      let totalLines = 0;
+      String(value).split(/\r?\n/).forEach(paragraph => {
+        let lineLength = 0;
+        const words = paragraph.split(/\s+/).filter(Boolean);
+        if (!words.length) {
+          totalLines++;
+          return;
+        }
+        words.forEach(word => {
+          const segments = word.match(new RegExp(`.{1,${width}}`, 'g')) || [''];
+          segments.forEach((segment, index) => {
+            if (index > 0 || (lineLength && lineLength + 1 + segment.length > width)) {
+              totalLines++;
+              lineLength = 0;
+            }
+            lineLength += (lineLength ? 1 : 0) + segment.length;
+          });
+        });
+        totalLines++;
+      });
+      return totalLines;
+    }
+
+    function autoFitWorkbookSheets(workbook) {
+      workbook.SheetNames.forEach(sheetName => {
+        const ws = workbook.Sheets[sheetName];
+        if (!ws || !ws['!ref']) return;
+        const range = XLSX.utils.decode_range(ws['!ref']);
+        const merges = ws['!merges'] || [];
+        const textAt = (cell) => {
+          if (!cell || cell.v === null || cell.v === undefined) return '';
+          return String(cell.w !== undefined ? cell.w : cell.v);
+        };
+        const getMergeAt = (r, c) => merges.find(merge =>
+          r >= merge.s.r && r <= merge.e.r && c >= merge.s.c && c <= merge.e.c
+        );
+        const widths = [];
+
+        for (let c = range.s.c; c <= range.e.c; c++) {
+          let longest = 0;
+          for (let r = range.s.r; r <= range.e.r; r++) {
+            const merge = getMergeAt(r, c);
+            if (merge && (merge.s.r !== merge.e.r || merge.s.c !== merge.e.c)) continue;
+            const text = textAt(ws[XLSX.utils.encode_cell({ r, c })]);
+            if (text) {
+              text.split(/\r?\n/).forEach(line => {
+                longest = Math.max(longest, line.length);
+              });
+            }
+          }
+          widths[c] = { wch: Math.max(8, Math.min(34, longest + 2)) };
+        }
+        ws['!cols'] = widths;
+
+        ws['!rows'] = ws['!rows'] || [];
+        for (let r = range.s.r; r <= range.e.r; r++) {
+          let rowLines = 0;
+          for (let c = range.s.c; c <= range.e.c; c++) {
+            const ref = XLSX.utils.encode_cell({ r, c });
+            const cell = ws[ref];
+            if (!cell) continue;
+            const style = cell.s || {};
+            cell.s = {
+              ...style,
+              alignment: { vertical: 'center', ...(style.alignment || {}), wrapText: true }
+            };
+            const text = textAt(cell);
+            if (!text) continue;
+            const merge = getMergeAt(r, c);
+            if (merge && (merge.s.r !== merge.e.r || merge.s.c !== merge.e.c) &&
+                (merge.s.r !== r || merge.s.c !== c)) continue;
+            let width = widths[c]?.wch || 8;
+            if (merge && merge.s.r === r && merge.s.c === c) {
+              width = 0;
+              for (let mergeCol = merge.s.c; mergeCol <= merge.e.c; mergeCol++) {
+                width += widths[mergeCol]?.wch || 8;
+              }
+            }
+            rowLines = Math.max(rowLines, countWrappedLines(text, Math.max(1, width - 2)));
+          }
+          if (rowLines) {
+            const currentHeight = ws['!rows'][r]?.hpt || 0;
+            ws['!rows'][r] = { ...(ws['!rows'][r] || {}), hpt: Math.max(currentHeight, rowLines * 13 + 4) };
+          }
+        }
+      });
     }
 
     const BORDER_THIN = {
@@ -8105,8 +8368,47 @@
       const wb = XLSX.utils.book_new();
       const ws = buildStyledStockSheet(rows, rangeText);
       XLSX.utils.book_append_sheet(wb, ws, 'Daftar_Stok_Terfilter');
+      autoFitWorkbookSheets(wb);
       XLSX.writeFile(wb, `ARTALOG_Stok_Gudang_${TODAY_STR}.xlsx`);
       showToast(`Export Excel (${rows.length} SKU terfilter) berhasil diunduh.`, 'success');
+    }
+
+    function getGateTripReportEntries(logs) {
+      return groupGateLogsByTrip(logs).map(trip => {
+        const first = trip.logs[0];
+        const flow = first.flowType || (first.type === 'Bongkar' ? 'Inbound' : 'Outbound');
+        const uniqueValues = field => Array.from(new Set(
+          trip.logs.map(log => String(log[field] || '').trim()).filter(Boolean)
+        ));
+        const volumeValues = trip.logs.map(log => {
+          const value = Number(log.volumeM3);
+          return log.volumeM3 !== null && log.volumeM3 !== undefined && log.volumeM3 !== '' && Number.isFinite(value)
+            ? value
+            : null;
+        });
+        const allVolumesAvailable = volumeValues.length > 0 && volumeValues.every(value => value !== null);
+        const syncedCount = trip.logs.filter(log => log.syncedToStock).length;
+        const skuCount = new Set(trip.logs.map(log => log.sku || log.itemName).filter(Boolean)).size;
+
+        return {
+          logs: trip.logs,
+          first,
+          flow,
+          doNumbers: uniqueValues('doNumber'),
+          zones: uniqueValues('zoneId'),
+          notes: uniqueValues('notes'),
+          skuCount,
+          qty: trip.logs.reduce((total, log) => total + getGateLogQty(log), 0),
+          weightKg: trip.logs.reduce((total, log) => total + (Number(log.weightKg) || 0), 0),
+          volumeM3: allVolumesAvailable ? volumeValues.reduce((total, value) => total + value, 0) : null,
+          allVolumesAvailable,
+          syncStatus: syncedCount === trip.logs.length
+            ? 'Tersinkron Stok'
+            : syncedCount
+              ? `Sebagian tersinkron (${syncedCount}/${trip.logs.length})`
+              : 'Belum Sinkron'
+        };
+      });
     }
 
     function buildClientInboundOutboundSheet(filteredLogs) {
@@ -8115,31 +8417,33 @@
       const clientDisplay = clientFilter === 'all' ? 'Seluruh Perusahaan Klien' : clientFilter;
       const periodDisplay = getDateRangeLabel(dateRange, 'Semua Periode Tercatat');
       const printedAt = `${TODAY_STR} ${getCurrentTimeHHMM()} WIB`;
+      const trips = getGateTripReportEntries(filteredLogs);
 
-      let inDocs = 0, inQty = 0, inWeight = 0, inVolume = 0, inVolumeRecords = 0;
-      let outDocs = 0, outQty = 0, outWeight = 0, outVolume = 0, outVolumeRecords = 0;
+      let inDocs = 0, inQty = 0, inWeight = 0, inVolume = 0, inVolumeTrips = 0;
+      let outDocs = 0, outQty = 0, outWeight = 0, outVolume = 0, outVolumeTrips = 0;
       let volumeRecords = 0;
 
-      filteredLogs.forEach(t => {
-        const flow = t.flowType || (t.type === 'Bongkar' ? 'Inbound' : 'Outbound');
-        const volume = Number(t.volumeM3);
-        const hasVolume = t.volumeM3 !== null && t.volumeM3 !== undefined && t.volumeM3 !== '' && Number.isFinite(volume);
-        if (hasVolume) volumeRecords++;
-        if (flow === 'Inbound') {
+      trips.forEach(trip => {
+        trip.logs.forEach(log => {
+          if (log.volumeM3 !== null && log.volumeM3 !== undefined && log.volumeM3 !== '' && Number.isFinite(Number(log.volumeM3))) {
+            volumeRecords++;
+          }
+        });
+        if (trip.flow === 'Inbound') {
           inDocs++;
-          inQty += getGateLogQty(t);
-          inWeight += Number(t.weightKg) || 0;
-          if (hasVolume) {
-            inVolume += volume;
-            inVolumeRecords++;
+          inQty += trip.qty;
+          inWeight += trip.weightKg;
+          if (trip.allVolumesAvailable) {
+            inVolume += trip.volumeM3;
+            inVolumeTrips++;
           }
         } else {
           outDocs++;
-          outQty += getGateLogQty(t);
-          outWeight += Number(t.weightKg) || 0;
-          if (hasVolume) {
-            outVolume += volume;
-            outVolumeRecords++;
+          outQty += trip.qty;
+          outWeight += trip.weightKg;
+          if (trip.allVolumesAvailable) {
+            outVolume += trip.volumeM3;
+            outVolumeTrips++;
           }
         }
       });
@@ -8147,64 +8451,65 @@
       const netQty = inQty - outQty;
       const netWeight = inWeight - outWeight;
       const totalVolume = inVolume + outVolume;
-      const inboundVolumeSummary = inDocs === 0 ? 0 : inVolumeRecords === inDocs ? inVolume : '-';
-      const outboundVolumeSummary = outDocs === 0 ? 0 : outVolumeRecords === outDocs ? outVolume : '-';
+      const inboundVolumeSummary = inDocs === 0 ? 0 : inVolumeTrips === inDocs ? inVolume : '-';
+      const outboundVolumeSummary = outDocs === 0 ? 0 : outVolumeTrips === outDocs ? outVolume : '-';
       const netVolumeSummary = filteredLogs.length > 0 && volumeRecords === filteredLogs.length ? inVolume - outVolume : '-';
       const totalVolumeSummary = filteredLogs.length > 0 && volumeRecords === filteredLogs.length ? totalVolume : '-';
 
-      // FORMAT A: LAPORAN MUTASI INBOUND & OUTBOUND PRODUK (Fokus Saldo Barang Klien, Qty Masuk vs Qty Keluar)
+      // FORMAT A: LAPORAN MUTASI INBOUND & OUTBOUND PER MOBIL
       const aoa = [
         ['PT ARTHA TAMA LOGISTIK (ARTALOG)'],
-        ['LAPORAN MUTASI INBOUND & OUTBOUND PRODUK (LAPORAN KLIEN)'],
+        ['LAPORAN MUTASI INBOUND & OUTBOUND PER MOBIL (LAPORAN KLIEN)'],
         [],
         ['Perusahaan Klien:', clientDisplay, '', '', 'Lokasi Gudang:', state.warehouse.name],
         ['Periode Laporan:', periodDisplay, '', '', 'Waktu Cetak:', printedAt],
         ['Alamat Hub:', 'Jl. Raya Kedep No. 02, Gunung Putri, Bogor', '', '', 'Disiapkan Oleh:', state.role === 'admin' ? 'Admin Gudang ARTALOG' : 'Operator Gudang ARTALOG'],
         [],
-        ['IKHTISAR MUTASI INBOUND VS OUTBOUND PRODUK'],
-        ['Kategori Mutasi', 'Jumlah Dokumen', 'Total Qty Produk (Unit)', 'Total Berat (kg)', 'Total Kubikasi (m³)', 'Keterangan Mutasi'],
+        ['IKHTISAR MUTASI INBOUND VS OUTBOUND PER MOBIL'],
+        ['Kategori Mutasi', 'Jumlah Mobil', 'Total Qty Produk (Unit)', 'Total Berat (kg)', 'Total Kubikasi (m³)', 'Keterangan Mutasi'],
         ['INBOUND (Barang Masuk)', inDocs, inQty, inWeight, inboundVolumeSummary, 'Penambahan stok produk masuk ke penyimpanan gudang'],
         ['OUTBOUND (Barang Keluar)', outDocs, outQty, outWeight, outboundVolumeSummary, 'Pengeluaran stok produk dari gudang menuju distribusi'],
         ['SELISIH BERSIH (NET MUTASI)', inDocs + outDocs, netQty, netWeight, netVolumeSummary, 'Selisih bersih arus masuk dikurangi arus keluar'],
         [],
-        ['RINCIAN MUTASI BARANG INBOUND & OUTBOUND HARIAN'],
+        ['RINCIAN MUTASI BONGKAR & MUAT PER MOBIL'],
         [
-          'No', 'Tanggal', 'No. DO / Surat Jalan', 'Perusahaan Klien', 'Kode SKU',
-          'Nama Barang / Pallet', 'Kategori', 'Zona', 'Qty Masuk / Inbound (Unit)',
-          'Qty Keluar / Outbound (Unit)', 'Berat (kg)', 'Kubikasi (m³)', 'Ref. No. Polisi', 'Status Sinkron Stok', 'Catatan Mutasi'
+          'No', 'Tanggal', 'No. DO / Surat Jalan', 'Perusahaan Klien', 'Nomor Polisi',
+          'Nama Supir', 'Vendor / Ekspedisi', 'Kegiatan', 'Jumlah Jenis Barang',
+          'Qty Masuk / Inbound (Unit)', 'Qty Keluar / Outbound (Unit)', 'Berat Total (kg)',
+          'Kubikasi Total (m³)', 'Zona', 'Status Sinkron Stok', 'Catatan Mutasi'
         ]
       ];
 
       const dataStartRow = aoa.length;
 
-      filteredLogs.forEach((t, idx) => {
-        const flow = t.flowType || (t.type === 'Bongkar' ? 'Inbound' : 'Outbound');
-        const isIn = flow === 'Inbound';
-        const q = getGateLogQty(t);
+      trips.forEach((trip, idx) => {
+        const t = trip.first;
+        const isIn = trip.flow === 'Inbound';
         aoa.push([
           idx + 1,
           t.date,
-          t.doNumber || '-',
+          trip.doNumbers.join(', ') || '-',
           t.clientName || '-',
-          t.sku || '-',
-          t.itemName || '-',
-          t.mainType || 'Produk',
-          t.zoneId || 'Z-A',
-          isIn ? q : 0,
-          !isIn ? q : 0,
-          Number(t.weightKg) || 0,
-          t.volumeM3 == null || t.volumeM3 === '' || !Number.isFinite(Number(t.volumeM3)) ? '-' : Number(t.volumeM3),
-          t.plate,
-          t.syncedToStock ? 'Tersinkron Stok' : 'Belum Sinkron',
-          t.notes || '-'
+          t.plate || '-',
+          t.driver || '-',
+          t.vendor || '-',
+          isIn ? 'Bongkar (Inbound)' : 'Muat (Outbound)',
+          trip.skuCount,
+          isIn ? trip.qty : 0,
+          !isIn ? trip.qty : 0,
+          trip.weightKg,
+          trip.volumeM3 === null ? '-' : trip.volumeM3,
+          trip.zones.join(', ') || t.zoneId || 'Z-A',
+          trip.syncStatus,
+          trip.notes.join(' | ') || '-'
         ]);
       });
 
       const totalRowIdx = aoa.length;
       aoa.push([
-        '', 'TOTAL MUTASI PRODUK', `${filteredLogs.length} Dokumen`, '', '',
-        '', '', '', inQty, outQty, inWeight + outWeight,
-        totalVolumeSummary, '', '', `Net Mutasi: ${netQty >= 0 ? '+' : ''}${netQty} Unit`
+        '', 'TOTAL MUTASI', `${trips.length} Mobil`, '', '', '', '', '',
+        '', inQty, outQty, inWeight + outWeight, totalVolumeSummary, '', '',
+        `Net Mutasi: ${netQty >= 0 ? '+' : ''}${netQty} Unit`
       ]);
 
       aoa.push([]);
@@ -8217,19 +8522,20 @@
 
       const ws = XLSX.utils.aoa_to_sheet(aoa);
       ws['!merges'] = [
-        { s: { r: 0, c: 0 }, e: { r: 0, c: 14 } },
-        { s: { r: 1, c: 0 }, e: { r: 1, c: 14 } },
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 15 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: 15 } },
         { s: { r: 7, c: 0 }, e: { r: 7, c: 5 } },
-        { s: { r: 13, c: 0 }, e: { r: 13, c: 14 } }
+        { s: { r: 13, c: 0 }, e: { r: 13, c: 15 } }
       ];
       ws['!cols'] = [
-        { wch: 5 }, { wch: 12 }, { wch: 18 }, { wch: 30 }, { wch: 13 },
-        { wch: 28 }, { wch: 10 }, { wch: 8 }, { wch: 20 },
-        { wch: 20 }, { wch: 13 }, { wch: 16 }, { wch: 14 }, { wch: 16 }, { wch: 34 }
+        { wch: 5 }, { wch: 12 }, { wch: 18 }, { wch: 30 }, { wch: 14 },
+        { wch: 20 }, { wch: 26 }, { wch: 20 }, { wch: 18 }, { wch: 16 },
+        { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 12 }, { wch: 20 },
+        { wch: 34 }
       ];
 
-      styleRange(ws, 0, 0, 0, 14, STYLE_BANNER);
-      styleRange(ws, 1, 1, 0, 14, STYLE_SUBBANNER);
+      styleRange(ws, 0, 0, 0, 15, STYLE_BANNER);
+      styleRange(ws, 1, 1, 0, 15, STYLE_SUBBANNER);
       styleRange(ws, 3, 5, 0, 6, {
         font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: '0F2A4A' } },
         fill: { fgColor: { rgb: 'EFF6FF' } },
@@ -8242,13 +8548,13 @@
       styleRange(ws, 10, 10, 0, 5, { font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: '92400E' } }, fill: { fgColor: { rgb: 'FFFBEB' } }, border: BORDER_THIN, alignment: { vertical: 'center', wrapText: true } });
       styleRange(ws, 11, 11, 0, 5, { font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: '0F2A4A' } }, fill: { fgColor: { rgb: 'E2E8F0' } }, border: BORDER_THIN, alignment: { vertical: 'center', wrapText: true } });
 
-      styleRange(ws, 13, 13, 0, 14, STYLE_BANNER);
-      styleRange(ws, 14, 14, 0, 14, STYLE_THEAD);
+      styleRange(ws, 13, 13, 0, 15, STYLE_BANNER);
+      styleRange(ws, 14, 14, 0, 15, STYLE_THEAD);
 
       for (let r = dataStartRow; r < totalRowIdx; r++) {
-        const isInRow = Number(aoa[r][8]) > 0;
+        const isInRow = String(aoa[r][7]).startsWith('Bongkar');
         const rowBg = isInRow ? 'F0FDF4' : 'FFFBEB';
-        styleRange(ws, r, r, 0, 14, {
+        styleRange(ws, r, r, 0, 15, {
           font: { name: 'Calibri', sz: 10, color: { rgb: '1E293B' } },
           fill: { fgColor: { rgb: rowBg } },
           border: BORDER_THIN,
@@ -8256,7 +8562,7 @@
         });
       }
 
-      styleRange(ws, totalRowIdx, totalRowIdx, 0, 14, STYLE_TOTAL);
+      styleRange(ws, totalRowIdx, totalRowIdx, 0, 15, STYLE_TOTAL);
       styleRange(ws, signHeaderRow, signHeaderRow, 0, 6, { font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: '0F2A4A' } }, alignment: { vertical: 'center', wrapText: true } });
       styleRange(ws, signFooterRow, signFooterRow, 0, 6, { font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: '334155' } }, alignment: { vertical: 'center', wrapText: true } });
 
@@ -8268,10 +8574,13 @@
       const dateRange = getDateRangeFilter('gate-date-from', 'gate-date-to');
       const periodDisplay = getDateRangeLabel(dateRange, 'Semua Tanggal Tercatat');
       const printedAt = `${TODAY_STR} ${getCurrentTimeHHMM()} WIB`;
+      const trips = getGateTripReportEntries(filteredLogs);
 
-      const bongkarCount = filteredLogs.filter(x => (x.flowType || (x.type === 'Bongkar' ? 'Inbound' : 'Outbound')) === 'Inbound').length;
-      const muatCount = filteredLogs.length - bongkarCount;
-      const doneCount = filteredLogs.filter(x => x.status === 'Selesai' || x.status === 'Selesai / Keluar').length;
+      const bongkarCount = trips.filter(trip => trip.flow === 'Inbound').length;
+      const muatCount = trips.length - bongkarCount;
+      const doneCount = trips.filter(trip =>
+        trip.logs.every(log => log.status === 'Selesai' || log.status === 'Selesai / Keluar')
+      ).length;
 
       const aoa = [
         ['PT ARTHA TAMA LOGISTIK (ARTALOG) — LOG GATE & DOCK OPERASIONAL'],
@@ -8286,10 +8595,13 @@
       ];
 
       const dataStart = aoa.length;
-      filteredLogs.forEach((t, idx) => {
-        const flow = t.flowType || (t.type === 'Bongkar' ? 'Inbound' : 'Outbound');
-        const kegiatan = flow === 'Inbound' ? 'Bongkar (Inbound)' : 'Muat (Outbound)';
-        const startWork = t.timeStartWork || (t.status !== 'Menunggu Antrian' ? t.timeIn : '');
+      trips.forEach((trip, idx) => {
+        const t = trip.first;
+        const kegiatan = trip.flow === 'Inbound' ? 'Bongkar (Inbound)' : 'Muat (Outbound)';
+        const startWork = getSharedGateLogValue(trip.logs, 'timeStartWork') || (t.status !== 'Menunggu Antrian' ? t.timeIn : '');
+        const timeOut = getSharedGateLogValue(trip.logs, 'timeOut') || '';
+        const docks = Array.from(new Set(trip.logs.map(log => String(log.dock || '').trim()).filter(Boolean)));
+        const statuses = Array.from(new Set(trip.logs.map(log => String(log.status || '').trim()).filter(Boolean)));
         aoa.push([
           idx + 1,
           t.date,
@@ -8297,23 +8609,23 @@
           t.driver,
           t.vendor,
           kegiatan,
-          t.dock,
+          docks.join(', ') || '-',
           t.timeIn || '-',
           startWork || 'Belum Mulai',
-          t.timeOut || 'Belum Selesai',
-          parseMinutesDiff(startWork, t.timeOut),
-          parseMinutesDiff(t.timeIn, t.timeOut),
+          timeOut || 'Belum Selesai',
+          parseMinutesDiff(startWork, timeOut),
+          parseMinutesDiff(t.timeIn, timeOut),
           t.clientName || '-',
-          t.status,
-          t.notes || '-'
+          statuses.join(', ') || '-',
+          `${trip.skuCount} jenis barang${trip.notes.length ? ` | ${trip.notes.join(' | ')}` : ''}`
         ]);
       });
 
       const totalRow = aoa.length;
       aoa.push([
-        '', 'REKAP ARMADA', `${filteredLogs.length} Mobil`, '', '',
+        '', 'REKAP ARMADA', `${trips.length} Mobil`, '', '',
         `Bongkar: ${bongkarCount} | Muat: ${muatCount}`, '', '', '', '', '',
-        `Selesai: ${doneCount} | Aktif: ${filteredLogs.length - doneCount}`, '', '', ''
+        `Selesai: ${doneCount} | Aktif: ${trips.length - doneCount}`, '', '', ''
       ]);
 
       const ws = XLSX.utils.aoa_to_sheet(aoa);
@@ -8362,9 +8674,10 @@
       const filteredLogs = getFilteredGateLogs();
       const wb = XLSX.utils.book_new();
       const ws = buildClientInboundOutboundSheet(filteredLogs);
-      XLSX.utils.book_append_sheet(wb, ws, 'Lap_Inbound_Outbound_Produk');
+      XLSX.utils.book_append_sheet(wb, ws, 'Lap_Inbound_Outbound_Mobil');
+      autoFitWorkbookSheets(wb);
       XLSX.writeFile(wb, `ARTALOG_Lap_Inbound_Outbound_${TODAY_STR}.xlsx`);
-      showToast(`Export Laporan Inbound/Outbound Produk (${filteredLogs.length} baris) berhasil.`, 'success');
+      showToast(`Export Laporan Inbound/Outbound per mobil (${groupGateLogsByTrip(filteredLogs).length} mobil) berhasil.`, 'success');
     }
 
     function exportFleetGateLogReport() {
@@ -8372,8 +8685,9 @@
       const wb = XLSX.utils.book_new();
       const ws = buildFleetGateLogSheet(filteredLogs);
       XLSX.utils.book_append_sheet(wb, ws, 'Lap_Mobil_Bongkar_Muat');
+      autoFitWorkbookSheets(wb);
       XLSX.writeFile(wb, `ARTALOG_Lap_Mobil_Bongkar_Muat_${TODAY_STR}.xlsx`);
-      showToast(`Export Laporan Mobil Bongkar Muat (${filteredLogs.length} armada) berhasil.`, 'success');
+      showToast(`Export Laporan Mobil Bongkar Muat (${groupGateLogsByTrip(filteredLogs).length} mobil) berhasil.`, 'success');
     }
 
     function exportAllToExcel() {
@@ -8385,7 +8699,7 @@
       const rangeText = document.getElementById('stock-period-badge')?.textContent || 'Semua';
       XLSX.utils.book_append_sheet(wb, buildStyledStockSheet(stockLedgerRows, rangeText), 'Stok_Gudang_Terfilter');
 
-      // Sheet 2: Format 1 — Laporan Mutasi Inbound & Outbound Produk (Klien)
+      // Sheet 2: Format 1 — Laporan Mutasi Inbound & Outbound per Mobil
       const filteredLogs = getFilteredGateLogs();
       XLSX.utils.book_append_sheet(wb, buildClientInboundOutboundSheet(filteredLogs), 'Lap_Inbound_Outbound');
 
@@ -8464,6 +8778,7 @@
       }
       XLSX.utils.book_append_sheet(wb, wsBalance, 'Saldo_Belum_Lokasi');
 
+      autoFitWorkbookSheets(wb);
       XLSX.writeFile(wb, `ARTALOG_WMS_Laporan_Terpadu_${TODAY_STR}.xlsx`);
       showToast('Laporan Excel Terpadu (6 Sheet termasuk master dan saldo belum di lokasi) berhasil diunduh.', 'success');
     }
@@ -8519,7 +8834,61 @@
       if (el) el.textContent = `${getCurrentTimeHHMM()} WIB`;
     }
 
+    const WMS_DISPLAY_ZOOM_KEY = 'artalog.wms.mobileDisplayZoom';
+    const WMS_DISPLAY_ZOOM_LEVELS = [0.6, 0.7, 0.8, 0.9, 1];
+    let wmsDisplayZoom = 0.8;
+
+    function applyWmsDisplayZoom() {
+      const main = document.querySelector('main');
+      const label = document.getElementById('wms-display-zoom-label');
+      if (!main || !label) return;
+
+      const isMobile = window.matchMedia('(max-width: 639px)').matches;
+      const scale = isMobile ? wmsDisplayZoom : 1;
+      main.style.zoom = String(scale);
+      label.textContent = `${Math.round(scale * 100)}%`;
+
+      const currentIndex = WMS_DISPLAY_ZOOM_LEVELS.indexOf(wmsDisplayZoom);
+      const zoomOutButton = document.querySelector('[aria-label="Perkecil tampilan data"]');
+      const zoomInButton = document.querySelector('[aria-label="Perbesar tampilan data"]');
+      if (zoomOutButton) zoomOutButton.disabled = currentIndex === 0;
+      if (zoomInButton) zoomInButton.disabled = currentIndex === WMS_DISPLAY_ZOOM_LEVELS.length - 1;
+    }
+
+    function setWmsDisplayZoom(index) {
+      const boundedIndex = Math.max(0, Math.min(WMS_DISPLAY_ZOOM_LEVELS.length - 1, index));
+      wmsDisplayZoom = WMS_DISPLAY_ZOOM_LEVELS[boundedIndex];
+      applyWmsDisplayZoom();
+      try {
+        localStorage.setItem(WMS_DISPLAY_ZOOM_KEY, String(wmsDisplayZoom));
+      } catch (error) {
+        console.error('Preferensi zoom tampilan WMS tidak dapat disimpan:', error);
+        showToast('Tampilan berubah, tetapi preferensi zoom tidak dapat disimpan di perangkat ini.', 'error');
+      }
+    }
+
+    function adjustWmsDisplayZoom(direction) {
+      const currentIndex = WMS_DISPLAY_ZOOM_LEVELS.indexOf(wmsDisplayZoom);
+      setWmsDisplayZoom(currentIndex + direction);
+    }
+
+    function resetWmsDisplayZoom() {
+      setWmsDisplayZoom(WMS_DISPLAY_ZOOM_LEVELS.length - 1);
+    }
+
+    window.adjustWmsDisplayZoom = adjustWmsDisplayZoom;
+    window.resetWmsDisplayZoom = resetWmsDisplayZoom;
+
     window.onload = async function () {
+      try {
+        const savedZoom = Number(localStorage.getItem(WMS_DISPLAY_ZOOM_KEY));
+        if (WMS_DISPLAY_ZOOM_LEVELS.includes(savedZoom)) wmsDisplayZoom = savedZoom;
+      } catch (error) {
+        console.error('Preferensi zoom tampilan WMS tidak dapat dibaca:', error);
+      }
+      applyWmsDisplayZoom();
+      window.addEventListener('resize', applyWmsDisplayZoom);
+
       try {
         const connected = await window.wmsCloudReady;
         if (!connected) return;
@@ -8527,6 +8896,9 @@
         return;
       }
       lucide.createIcons();
+      if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) mapPanMode = true;
+      renderMapPanModeButton();
+      updateMapHelpText();
       bindMapFullscreenControls();
       bindCanvasInteractions();
       setGateDatePreset('today');
