@@ -621,16 +621,16 @@
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-xl font-extrabold text-slate-900">Daftar Produk & Stok Gudang (Filter Multi-Dimensi & Sync Excel)</h2>
-          <p class="text-xs text-slate-500">Saldo hanya berubah melalui transaksi Inbound/Outbound atau Adjustment. Daftar menampilkan mutasi per SKU dan perusahaan; hasil filter tersinkron ke Export Excel (.xlsx).</p>
+          <p class="text-xs text-slate-500">Saldo hanya berubah melalui transaksi Inbound/Outbound atau Adjustment. Ekspor laporan WMS lengkap berisi 16 sheet dengan data stok, mutasi, kubikasi, master, dan utilisasi gudang.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="switchTab('gate')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition">
             <i data-lucide="plus" class="w-4 h-4"></i>
             <span>Input Inbound</span>
           </button>
-          <button onclick="exportStockListOnly()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-md transition">
+          <button onclick="exportAllToExcel()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-md transition">
             <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-            <span>Export Data Terfilter (.xlsx)</span>
+            <span>Ekspor Laporan WMS Lengkap (.xlsx)</span>
           </button>
         </div>
       </div>
@@ -783,7 +783,11 @@
                     <span>Adjustment</span><span id="stock-sort-adjustment-indicator" class="text-slate-400">↕</span>
                   </button>
                 </th>
-                <th class="py-3.5 px-3 text-right">Stok Akhir</th>
+                <th id="stock-ending-sort-header" aria-sort="none" class="py-3.5 px-3 text-right">
+                  <button type="button" onclick="toggleStockSort('ending')" aria-label="Urutkan stok akhir dari paling sedikit atau paling banyak" class="inline-flex items-center gap-1.5 hover:text-[#0F2A4A]">
+                    <span>Stok Akhir</span><span id="stock-sort-ending-indicator" class="text-slate-400">↕</span>
+                  </button>
+                </th>
                 <th class="py-3.5 px-3 text-right">m³ Satuan</th>
                 <th id="stock-volume-sort-header" aria-sort="none" class="py-3.5 px-3 text-right">
                   <button type="button" onclick="toggleStockSort('volume')" aria-label="Urutkan volume total dari terbesar atau terkecil" class="inline-flex items-center gap-1.5 hover:text-[#0F2A4A]">
@@ -2632,7 +2636,7 @@
     }
 
     function toggleStockSort(field) {
-      const sortableFields = ['date', 'name', 'inbound', 'outbound', 'adjustment', 'volume'];
+      const sortableFields = ['date', 'name', 'inbound', 'outbound', 'adjustment', 'ending', 'volume'];
       if (!sortableFields.includes(field)) return;
       if (stockSortField === field) {
         stockSortDirection = stockSortDirection === 'asc' ? 'desc' : 'asc';
@@ -2650,6 +2654,7 @@
         ['inbound', 'stock-inbound-sort-header', 'stock-sort-inbound-indicator'],
         ['outbound', 'stock-outbound-sort-header', 'stock-sort-outbound-indicator'],
         ['adjustment', 'stock-adjustment-sort-header', 'stock-sort-adjustment-indicator'],
+        ['ending', 'stock-ending-sort-header', 'stock-sort-ending-indicator'],
         ['volume', 'stock-volume-sort-header', 'stock-sort-volume-indicator']
       ];
       columns.forEach(([field, headerId, indicatorId]) => {
@@ -3008,7 +3013,9 @@
         } else if (stockSortField === 'name') {
           primary = collator.compare(a.name || a.sku, b.name || b.sku);
         } else {
-          const valueField = stockSortField === 'volume' ? 'totalVolumeM3' : stockSortField;
+          const valueField = stockSortField === 'volume'
+            ? 'totalVolumeM3'
+            : stockSortField === 'ending' ? 'endingQty' : stockSortField;
           const aValue = a[valueField];
           const bValue = b[valueField];
           const aMissing = aValue === null || aValue === undefined || !Number.isFinite(Number(aValue));
@@ -9154,21 +9161,6 @@
       return ws;
     }
 
-    function exportStockListOnly() {
-      const filters = getStockListFilters();
-      const rows = getFilteredStockLedgerRows(filters);
-      const rangeText = document.getElementById('stock-period-badge')?.textContent || 'Semua';
-      const wb = XLSX.utils.book_new();
-      const ws = buildStyledStockSheet(rows, rangeText);
-      XLSX.utils.book_append_sheet(wb, ws, 'Daftar_Stok_Terfilter');
-      autoFitWorkbookSheets(wb);
-      writeWorkbookFile(
-        wb,
-        `ARTALOG_Stok_Gudang_${TODAY_STR}.xlsx`,
-        `Export Excel (${rows.length} SKU terfilter) berhasil diunduh.`
-      );
-    }
-
     function getGateLogReportNote(log) {
       const note = String(log.notes || '').trim();
       if (!note) return '';
@@ -9693,6 +9685,279 @@
       );
     }
 
+    function buildWmsDataSheet(title, headers, rows, columnWidths) {
+      const lastColumn = headers.length - 1;
+      const aoa = [
+        [title],
+        [`Sumber: WMS | Dicetak: ${TODAY_STR} ${getCurrentTimeHHMM()} WIB`],
+        headers,
+        ...rows
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws['!merges'] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: lastColumn } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: lastColumn } }
+      ];
+      ws['!cols'] = columnWidths.map(wch => ({ wch }));
+      ws['!autofilter'] = {
+        ref: `A3:${XLSX.utils.encode_col(lastColumn)}${Math.max(3, aoa.length)}`
+      };
+      styleRange(ws, 0, 0, 0, lastColumn, STYLE_BANNER);
+      styleRange(ws, 1, 1, 0, lastColumn, STYLE_SUBBANNER);
+      styleRange(ws, 2, 2, 0, lastColumn, STYLE_THEAD);
+      for (let row = 3; row < aoa.length; row++) {
+        styleRange(ws, row, row, 0, lastColumn, {
+          font: { name: 'Calibri', sz: 10, color: { rgb: '1E293B' } },
+          fill: { fgColor: { rgb: row % 2 ? 'FFFFFF' : 'F8FAFC' } },
+          border: BORDER_THIN,
+          alignment: { vertical: 'center', wrapText: true }
+        });
+      }
+      ws['!rows'] = [{ hpt: 26 }, { hpt: 20 }, { hpt: 30 }];
+      return ws;
+    }
+
+    function getAllStockLedgerRows() {
+      return getFilteredStockLedgerRows({
+        range: makeDateRange('', ''),
+        clientVal: 'all',
+        catVal: 'all',
+        statusVal: 'all',
+        activityVal: 'all',
+        q: ''
+      });
+    }
+
+    function buildStockClientSummarySheet(rows) {
+      const grouped = new Map();
+      rows.forEach(row => {
+        const clientName = row.clientName || 'Umum';
+        if (!grouped.has(clientName)) {
+          grouped.set(clientName, {
+            clientName, skuCount: 0, opening: 0, inbound: 0, outbound: 0,
+            adjustment: 0, ending: 0, volume: 0
+          });
+        }
+        const summary = grouped.get(clientName);
+        summary.skuCount++;
+        summary.opening += row.openingQty;
+        summary.inbound += row.inbound;
+        summary.outbound += row.outbound;
+        summary.adjustment += row.adjustment;
+        summary.ending += row.endingQty;
+        summary.volume += Number(row.totalVolumeM3) || 0;
+      });
+      const data = Array.from(grouped.values())
+        .sort((a, b) => a.clientName.localeCompare(b.clientName, 'id'))
+        .map(row => [
+          row.clientName, row.skuCount, row.opening, row.inbound, row.outbound,
+          row.adjustment, row.ending, Number(row.volume.toFixed(4))
+        ]);
+      return buildWmsDataSheet(
+        'REKAP SALDO DAN MUTASI STOK PERUSAHAAN',
+        ['Perusahaan Klien', 'Jumlah SKU', 'Stok Awal', 'Inbound', 'Outbound', 'Adjustment', 'Stok Akhir', 'Total Volume (m³)'],
+        data,
+        [32, 14, 16, 16, 16, 16, 16, 22]
+      );
+    }
+
+    function buildStockVolumeSheet(rows) {
+      const data = rows.map((row, index) => {
+        const master = findStockMaster(row.sku, row.clientName);
+        const dimensionSource = row.items.find(item => item.lengthM && item.widthM && item.heightM) || master || {};
+        const dimensions = [dimensionSource.lengthM, dimensionSource.widthM, dimensionSource.heightM].map(Number);
+        const dimensionsText = dimensions.every(value => Number.isFinite(value) && value > 0)
+          ? dimensions.join(' × ')
+          : '';
+        const unitWeight = Number(master && master.weightKg) ||
+          Number(row.items.find(item => Number(item.unitWeightKg) > 0)?.unitWeightKg) || 0;
+        return [
+          index + 1, row.clientName, row.sku || '-', row.name || row.sku || '-',
+          dimensionsText, row.endingQty,
+          row.unitVolumeM3 > 0 ? Number(row.unitVolumeM3.toFixed(6)) : '',
+          row.totalVolumeM3 === null ? '' : Number(row.totalVolumeM3.toFixed(4)),
+          unitWeight > 0 ? unitWeight : '',
+          unitWeight > 0 ? unitWeight * Math.max(0, row.endingQty) : ''
+        ];
+      });
+      return buildWmsDataSheet(
+        'KUBIKASI DAN BERAT STOK AKHIR WMS',
+        ['No', 'Perusahaan Klien', 'Kode SKU', 'Nama Barang', 'Dimensi (P × L × T m)', 'Stok Akhir', 'm³ Satuan', 'm³ Total', 'Berat/Unit (kg)', 'Berat Total (kg)'],
+        data,
+        [7, 30, 18, 30, 24, 16, 16, 16, 20, 20]
+      );
+    }
+
+    function buildMovementDetailsSheet(logs, flow) {
+      const isInbound = flow === 'Inbound';
+      const filtered = logs.filter(log =>
+        (log.flowType || (log.type === 'Bongkar' ? 'Inbound' : 'Outbound')) === flow
+      );
+      const data = filtered.map((log, index) => {
+        const master = state.masterCatalog.find(item =>
+          (log.masterId && item.id === log.masterId) ||
+          (item.sku === log.sku && (!log.clientName || !item.defaultClient || item.defaultClient === log.clientName))
+        );
+        const hasVolume = log.volumeM3 !== null && log.volumeM3 !== undefined &&
+          log.volumeM3 !== '' && Number.isFinite(Number(log.volumeM3));
+        const hasWeight = log.weightKg !== null && log.weightKg !== undefined &&
+          log.weightKg !== '' && Number.isFinite(Number(log.weightKg));
+        return [
+          index + 1, log.date || '-', log.doNumber || log.id || '-',
+          log.vendor || '-', log.clientName || '-', getGateReportSku(log),
+          log.itemName || master?.name || log.sku || 'Tanpa nama',
+          getGateLogQty(log),
+          hasVolume ? Number(log.volumeM3) : '',
+          hasWeight ? Number(log.weightKg) : '',
+          log.status || '-', log.plate || '-', log.driver || '-',
+          getGateLogReportNote(log) || '-'
+        ];
+      });
+      return buildWmsDataSheet(
+        `DETAIL TRANSAKSI ${isInbound ? 'INBOUND' : 'OUTBOUND'} WMS`,
+        ['No', 'Tanggal', 'No. Dokumen / Referensi', 'Vendor', 'Perusahaan Klien', 'Kode SKU', 'Nama Barang', 'Qty (unit)', 'Volume (m³)', 'Berat (kg)', 'Status', 'No. Polisi', 'Driver', 'Catatan'],
+        data,
+        [7, 14, 26, 28, 30, 18, 30, 14, 16, 16, 20, 16, 22, 42]
+      );
+    }
+
+    function buildMovementSummarySheet(logs, flow) {
+      const isInbound = flow === 'Inbound';
+      const groups = new Map();
+      logs.forEach(log => {
+        const logFlow = log.flowType || (log.type === 'Bongkar' ? 'Inbound' : 'Outbound');
+        if (logFlow !== flow) return;
+        const date = String(log.date || '');
+        const party = isInbound
+          ? (log.vendor || log.clientName || 'Tanpa vendor')
+          : (log.clientName || log.vendor || 'Tanpa perusahaan');
+        const sku = getGateReportSku(log);
+        const reference = log.doNumber || log.id || '-';
+        const key = JSON.stringify([date, party, reference, sku]);
+        if (!groups.has(key)) {
+          groups.set(key, {
+            date, party, reference, sku, name: log.itemName || sku,
+            qty: 0, volume: 0, hasVolume: false, transactions: 0
+          });
+        }
+        const summary = groups.get(key);
+        summary.qty += getGateLogQty(log);
+        summary.transactions++;
+        const volume = Number(log.volumeM3);
+        if (log.volumeM3 !== null && log.volumeM3 !== undefined && log.volumeM3 !== '' && Number.isFinite(volume)) {
+          summary.volume += volume;
+          summary.hasVolume = true;
+        }
+      });
+      const data = Array.from(groups.values())
+        .sort((a, b) => a.date.localeCompare(b.date) || a.party.localeCompare(b.party, 'id') || a.sku.localeCompare(b.sku, 'id'))
+        .map((row, index) => [
+          index + 1, row.date || '-', row.party, row.reference, row.sku, row.name,
+          row.transactions, row.qty, row.hasVolume ? Number(row.volume.toFixed(4)) : ''
+        ]);
+      return buildWmsDataSheet(
+        `REKAP TRANSAKSI ${isInbound ? 'INBOUND' : 'OUTBOUND'} WMS`,
+        ['No', 'Tanggal', isInbound ? 'Supplier / Vendor' : 'Perusahaan Klien', 'No. Dokumen / Referensi', 'Kode SKU', 'Nama Barang', 'Jumlah Baris', 'Total Qty (unit)', 'Total Volume (m³)'],
+        data,
+        [7, 14, 32, 28, 18, 30, 16, 18, 22]
+      );
+    }
+
+    function buildWarehouseUtilizationSheet() {
+      const zones = state.zones.map(zone => ({
+        zone, area: 0, volume: 0, quantity: 0, stackGroups: new Set(), itemCount: 0
+      }));
+      const usageByZone = new Map(zones.map(item => [item.zone.id, item]));
+      let totalUsedArea = 0;
+      let totalUsedVolume = 0;
+      const stackGroups = new Map();
+      state.placements.forEach(item => {
+        const groupId = getPlacementStackGroupId(item);
+        if (!stackGroups.has(groupId)) stackGroups.set(groupId, []);
+        stackGroups.get(groupId).push(item);
+      });
+      stackGroups.forEach(items => {
+        const first = items[0];
+        const zone = findZoneAt(Number(first.x) + 0.1, Number(first.y) + 0.1);
+        const usage = zone && usageByZone.get(zone.id);
+        const area = (Number(first.lengthM) || 0) * (Number(first.widthM) || 0);
+        const volume = items.reduce((sum, item) => sum + (Number(getPlacementVolumeM3(item)) || 0), 0);
+        const quantity = items.reduce((sum, item) => sum + getPlacementQty(item), 0);
+        totalUsedArea += area;
+        totalUsedVolume += volume;
+        if (!usage) return;
+        usage.area += area;
+        usage.volume += volume;
+        usage.quantity += quantity;
+        usage.stackGroups.add(getPlacementStackGroupId(first));
+        usage.itemCount += items.length;
+      });
+      const data = zones.map(({ zone, area, volume, quantity, stackGroups: groups, itemCount }) => {
+        const zoneArea = (Number(zone.w) || 0) * (Number(zone.h) || 0);
+        const zoneVolume = zoneArea * (Number(zone.maxHeightM) || 0);
+        return [
+          zone.id, zone.name, zoneArea, zoneVolume, groups.size, itemCount,
+          quantity, Number(area.toFixed(2)), Number(volume.toFixed(4)),
+          zoneArea ? Number((area / zoneArea * 100).toFixed(2)) : '',
+          zoneVolume ? Number((volume / zoneVolume * 100).toFixed(2)) : ''
+        ];
+      });
+      const warehouseArea = (Number(state.warehouse.lengthM) || 0) * (Number(state.warehouse.widthM) || 0);
+      const warehouseVolume = warehouseArea * (Number(state.warehouse.heightM) || 0);
+      data.push([
+        'TOTAL GUDANG', state.warehouse.name, warehouseArea, warehouseVolume,
+        stackGroups.size, state.placements.length,
+        state.placements.reduce((sum, item) => sum + getPlacementQty(item), 0),
+        Number(totalUsedArea.toFixed(2)), Number(totalUsedVolume.toFixed(4)),
+        warehouseArea ? Number((totalUsedArea / warehouseArea * 100).toFixed(2)) : '',
+        warehouseVolume ? Number((totalUsedVolume / warehouseVolume * 100).toFixed(2)) : ''
+      ]);
+      const unlocatedQty = state.unlocatedStocks.reduce((sum, item) =>
+        sum + Math.max(0, Number(item.qtyRemaining) || 0), 0);
+      data.push([
+        'BELUM BERLOKASI', '-', '', '', '', state.unlocatedStocks.length, unlocatedQty,
+        '', Number(state.unlocatedStocks.reduce((sum, item) =>
+          sum + getUnlocatedStockVolumeM3(item, Math.max(0, Number(item.qtyRemaining) || 0)), 0).toFixed(4)),
+        '', ''
+      ]);
+      return buildWmsDataSheet(
+        'UTILISASI AREA DAN KUBIKASI GUDANG',
+        ['Zona', 'Nama Zona', 'Kapasitas Area (m²)', 'Kapasitas Volume (m³)', 'Kelompok Tumpukan', 'Baris Penempatan', 'Qty (unit)', 'Area Terpakai (m²)', 'Volume Terpakai (m³)', 'Utilisasi Area (%)', 'Utilisasi Volume (%)'],
+        data,
+        [18, 34, 20, 24, 20, 20, 16, 22, 24, 22, 24]
+      );
+    }
+
+    function buildPlacementDetailsSheet() {
+      const data = state.placements.map((item, index) => {
+        const zone = findZoneAt(Number(item.x) + 0.1, Number(item.y) + 0.1);
+        return [
+          index + 1, 'Berlokasi', item.clientName || 'Umum', item.sku || '-',
+          item.name || item.sku || '-', zone?.name || 'Di luar zona',
+          item.x, item.y, item.lengthM, item.widthM, item.heightM,
+          getPlacementQty(item), Number(getPlacementVolumeM3(item)) || 0,
+          item.status || '-', item.entryDate || ''
+        ];
+      });
+      state.unlocatedStocks.forEach(item => {
+        const qty = Math.max(0, Number(item.qtyRemaining) || 0);
+        if (!qty) return;
+        data.push([
+          data.length + 1, 'Belum berlokasi', item.clientName || 'Umum', item.sku || '-',
+          item.name || item.sku || '-', 'Belum ditempatkan',
+          '', '', '', '', '', qty,
+          Number(getUnlocatedStockVolumeM3(item, qty)) || 0, 'Belum ditempatkan',
+          item.snapshotDate || ''
+        ]);
+      });
+      return buildWmsDataSheet(
+        'DATA PENEMPATAN DAN SALDO BELUM BERLOKASI',
+        ['No', 'Status Lokasi', 'Perusahaan Klien', 'Kode SKU', 'Nama Barang', 'Zona / Lokasi', 'Koordinat X (m)', 'Koordinat Y (m)', 'Panjang (m)', 'Lebar (m)', 'Tinggi (m)', 'Qty (unit)', 'Volume (m³)', 'Status Stok', 'Tanggal'],
+        data,
+        [7, 20, 30, 18, 30, 32, 18, 18, 16, 16, 16, 16, 20, 22, 16]
+      );
+    }
+
     function exportAllToExcel() {
       const wb = XLSX.utils.book_new();
 
@@ -9782,11 +10047,23 @@
       }
       XLSX.utils.book_append_sheet(wb, wsBalance, 'Saldo_Belum_Lokasi');
 
+      const allStockRows = getAllStockLedgerRows();
+      const allStockFiltersLabel = 'Snapshot seluruh stok WMS tanpa filter daftar';
+      XLSX.utils.book_append_sheet(wb, buildStyledStockSheet(allStockRows, allStockFiltersLabel), 'Stok_Akhir_WMS');
+      XLSX.utils.book_append_sheet(wb, buildStockClientSummarySheet(allStockRows), 'Stok_Per_Klien');
+      XLSX.utils.book_append_sheet(wb, buildStockVolumeSheet(allStockRows), 'Kubikasi_Stok');
+      XLSX.utils.book_append_sheet(wb, buildMovementSummarySheet(filteredLogs, 'Inbound'), 'Rekap_Inbound');
+      XLSX.utils.book_append_sheet(wb, buildMovementSummarySheet(filteredLogs, 'Outbound'), 'Rekap_Outbound');
+      XLSX.utils.book_append_sheet(wb, buildMovementDetailsSheet(filteredLogs, 'Inbound'), 'Detail_Inbound');
+      XLSX.utils.book_append_sheet(wb, buildMovementDetailsSheet(filteredLogs, 'Outbound'), 'Detail_Outbound');
+      XLSX.utils.book_append_sheet(wb, buildWarehouseUtilizationSheet(), 'Utilisasi_Gudang');
+      XLSX.utils.book_append_sheet(wb, buildPlacementDetailsSheet(), 'Data_Penempatan');
+
       autoFitWorkbookSheets(wb);
       writeWorkbookFile(
         wb,
         `ARTALOG_WMS_Laporan_Terpadu_${TODAY_STR}.xlsx`,
-        'Laporan Excel Terpadu (6 Sheet termasuk master dan saldo belum di lokasi) berhasil diunduh.'
+        `Laporan Excel Terpadu (${wb.SheetNames.length} sheet) berhasil diunduh.`
       );
     }
 
