@@ -731,6 +731,19 @@
           </div>
         </div>
 
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center">
+          <div class="lg:col-span-3">
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">SKU / Produk</label>
+            <select id="stock-filter-product" onchange="renderStockListTable()" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold text-slate-800 bg-white">
+              <option value="all">Semua SKU & Produk</option>
+              <option value="sku-product">SKU dengan Produk</option>
+              <option value="sku-no-product">SKU tanpa Produk</option>
+              <option value="product-no-sku">Produk tanpa SKU</option>
+            </select>
+          </div>
+          <p class="sm:col-span-1 lg:col-span-9 text-[10px] text-slate-500">Produk dan SKU bersaldo nol tetap ditampilkan. Gunakan filter ini untuk membatasi hasil tabel dan ekspor.</p>
+        </div>
+
         <!-- Baris 3: Ringkasan Dinamis Hasil Filter -->
         <div class="bg-[#0F2A4A] text-white rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2">
@@ -2814,9 +2827,10 @@
       const catVal = document.getElementById('stock-filter-cat')?.value || 'all';
       const statusVal = document.getElementById('stock-filter-status')?.value || 'all';
       const activityVal = document.getElementById('stock-filter-activity')?.value || 'all';
+      const productVal = document.getElementById('stock-filter-product')?.value || 'all';
       const q = (document.getElementById('stock-search')?.value || '').trim().toLowerCase();
 
-      return { range, clientVal, catVal, statusVal, activityVal, q };
+      return { range, clientVal, catVal, statusVal, activityVal, productVal, q };
     }
 
     function getStockBalanceMaster(balance) {
@@ -2845,6 +2859,12 @@
       return state.masterCatalog.find(master =>
         master.sku === sku && (!master.defaultClient || master.defaultClient === clientName)
       ) || null;
+    }
+
+    function getStockLedgerMaster(row) {
+      return row.masterId
+        ? state.masterCatalog.find(master => master.id === row.masterId) || null
+        : findStockMaster(row.sku, row.clientName);
     }
 
     function getStockUnitVolumeM3(item, master = findStockMaster(item.sku, item.clientName)) {
@@ -2880,6 +2900,7 @@
         if (!row) {
           row = {
             key,
+            masterId: '',
             sku: String(item.sku || '').trim(),
             clientName: item.clientName || 'Umum',
             name: item.name || '',
@@ -2926,9 +2947,27 @@
         row.history.push(item);
       });
 
+      const representedSkus = new Set(
+        Array.from(rowsByKey.values(), row => row.sku).filter(Boolean)
+      );
+      state.masterCatalog.forEach(master => {
+        if (master.sku && !master.defaultClient && representedSkus.has(master.sku)) return;
+        const row = ensureRow({
+          ...master,
+          clientName: master.defaultClient || 'Umum',
+          picName: master.defaultPic || ''
+        }, master.id);
+        row.masterId = master.id;
+        if (master.sku) representedSkus.add(master.sku);
+      });
+
       const rows = [];
       rowsByKey.forEach(row => {
-        const master = findStockMaster(row.sku, row.clientName);
+        const master = getStockLedgerMaster(row);
+        if (master) row.masterId = master.id;
+        const masterProductName = String(master?.name || '').trim();
+        const rowProductName = String(row.name || '').trim();
+        row.hasProduct = Boolean(masterProductName || (rowProductName && rowProductName !== row.sku));
         if (master) {
           row.name = row.name || master.name || row.sku;
           row.mainType = master.mainType || row.mainType;
@@ -2995,10 +3034,13 @@
           : null;
 
         const hasPeriodMovement = row.inbound > 0 || row.outbound > 0 || row.adjustment !== 0;
-        if (row.currentQty <= 0 && row.endingQty <= 0 && !hasPeriodMovement) return;
+        if (row.currentQty <= 0 && row.endingQty <= 0 && !hasPeriodMovement && !master) return;
         if (filters.clientVal !== 'all' && row.clientName !== filters.clientVal) return;
         if (filters.catVal !== 'all' && row.mainType !== filters.catVal) return;
         if (filters.statusVal !== 'all' && row.status !== filters.statusVal) return;
+        if (filters.productVal === 'sku-product' && (!row.sku || !row.hasProduct)) return;
+        if (filters.productVal === 'sku-no-product' && (!row.sku || row.hasProduct)) return;
+        if (filters.productVal === 'product-no-sku' && (row.sku || !row.hasProduct)) return;
         if (filters.activityVal === 'inout' && row.inbound <= 0 && row.outbound <= 0) return;
         if (filters.q) {
           const hay = `${row.sku} ${row.name} ${row.subType} ${row.clientName} ${row.picName} ${row.latestReference}`.toLowerCase();
@@ -3052,6 +3094,7 @@
       if (zoneFilter) zoneFilter.value = 'all';
       document.getElementById('stock-filter-status').value = 'all';
       document.getElementById('stock-filter-activity').value = 'all';
+      document.getElementById('stock-filter-product').value = 'all';
       document.getElementById('stock-search').value = '';
       stockSortField = 'date';
       stockSortDirection = 'desc';
@@ -3090,7 +3133,15 @@
       const filters = getStockListFilters();
       updateStockSortHeaders();
       const rows = getFilteredStockLedgerRows(filters);
-      const allStockRows = getDashboardInventory().filter(stock => stock.quantity > 0).length;
+      const allStockRows = getFilteredStockLedgerRows({
+        ...filters,
+        clientVal: 'all',
+        catVal: 'all',
+        statusVal: 'all',
+        activityVal: 'all',
+        productVal: 'all',
+        q: ''
+      }).length;
       document.getElementById('stock-filter-count').textContent =
         `Menampilkan ${rows.length} dari ${allStockRows} SKU / perusahaan`;
 
@@ -3101,7 +3152,7 @@
         sum.adjustment += row.adjustment;
         sum.ending += row.endingQty;
         if (row.totalVolumeM3 !== null) sum.volume += row.totalVolumeM3;
-        const master = findStockMaster(row.sku, row.clientName);
+        const master = getStockLedgerMaster(row);
         const unitWeight = Number(master && master.weightKg) ||
           Number(row.items.find(item => Number(item.unitWeightKg) > 0)?.unitWeightKg) ||
           Number(row.items.find(item => Number(item.weightKg) > 0)?.weightKg) || 0;
@@ -3124,7 +3175,7 @@
       }
 
       tbody.innerHTML = rows.map((row, index) => {
-        const master = findStockMaster(row.sku, row.clientName);
+        const master = getStockLedgerMaster(row);
         const dimensionSource = row.items.find(item => item.lengthM && item.widthM && item.heightM) || master || {};
         const dimensions = [dimensionSource.lengthM, dimensionSource.widthM, dimensionSource.heightM]
           .map(Number);
@@ -9094,7 +9145,7 @@
       let totalOpening = 0, totalInbound = 0, totalOutbound = 0, totalAdjustment = 0;
       let totalEnding = 0, totalVolume = 0;
       rows.forEach((row, index) => {
-        const master = findStockMaster(row.sku, row.clientName);
+        const master = getStockLedgerMaster(row);
         const dimensionSource = row.items.find(item => item.lengthM && item.widthM && item.heightM) || master || {};
         const dimensions = [dimensionSource.lengthM, dimensionSource.widthM, dimensionSource.heightM]
           .map(Number);
@@ -9115,7 +9166,7 @@
           row.picName || '-',
           row.mainType,
           row.subType || '-',
-          row.sku || '-',
+          row.sku || 'Tanpa SKU',
           row.name || row.sku || '-',
           dimensionText,
           row.openingQty,
@@ -9252,6 +9303,7 @@
         catVal: 'all',
         statusVal: 'all',
         activityVal: 'all',
+        productVal: 'all',
         q: ''
       });
       stockRows.forEach(stockRow => {
@@ -9728,6 +9780,7 @@
         catVal: 'all',
         statusVal: 'all',
         activityVal: 'all',
+        productVal: 'all',
         q: ''
       });
     }
@@ -9767,7 +9820,7 @@
 
     function buildStockVolumeSheet(rows) {
       const data = rows.map((row, index) => {
-        const master = findStockMaster(row.sku, row.clientName);
+        const master = getStockLedgerMaster(row);
         const dimensionSource = row.items.find(item => item.lengthM && item.widthM && item.heightM) || master || {};
         const dimensions = [dimensionSource.lengthM, dimensionSource.widthM, dimensionSource.heightM].map(Number);
         const dimensionsText = dimensions.every(value => Number.isFinite(value) && value > 0)
@@ -9776,7 +9829,7 @@
         const unitWeight = Number(master && master.weightKg) ||
           Number(row.items.find(item => Number(item.unitWeightKg) > 0)?.unitWeightKg) || 0;
         return [
-          index + 1, row.clientName, row.sku || '-', row.name || row.sku || '-',
+          index + 1, row.clientName, row.sku || 'Tanpa SKU', row.name || row.sku || '-',
           dimensionsText, row.endingQty,
           row.unitVolumeM3 > 0 ? Number(row.unitVolumeM3.toFixed(6)) : '',
           row.totalVolumeM3 === null ? '' : Number(row.totalVolumeM3.toFixed(4)),
@@ -10069,14 +10122,14 @@
     function buildDailyStockTemplateWorkbook(rows, logs, range) {
       const workbook = XLSX.utils.book_new();
       const stockData = rows.map((row, index) => [
-        index + 1, row.sku || '-', row.openingQty, row.inbound, row.outbound,
+        index + 1, row.sku || row.name || 'Produk tanpa SKU', row.openingQty, row.inbound, row.outbound,
         row.endingQty, row.unitVolumeM3 > 0 ? Number(row.unitVolumeM3.toFixed(6)) : '',
         row.totalVolumeM3 === null ? '' : Number(row.totalVolumeM3.toFixed(4))
       ]);
       const openingStockData = rows.map((row, index) => {
         const openingQty = getDailyStockOpeningQty(row, range);
         return [
-          index + 1, row.sku || '-', 0, 0, 0, openingQty,
+          index + 1, row.sku || row.name || 'Produk tanpa SKU', 0, 0, 0, openingQty,
           row.unitVolumeM3 > 0 ? Number(row.unitVolumeM3.toFixed(6)) : '',
           row.unitVolumeM3 > 0 ? Number((row.unitVolumeM3 * openingQty).toFixed(4)) : ''
         ];
@@ -10092,7 +10145,7 @@
       });
 
       const simpleStockRows = rows.map((row, index) => [
-        index + 1, row.sku || '-', row.endingQty,
+        index + 1, row.sku || row.name || 'Produk tanpa SKU', row.endingQty,
         row.unitVolumeM3 > 0 ? Number(row.unitVolumeM3.toFixed(6)) : '',
         row.totalVolumeM3 === null ? '' : Number(row.totalVolumeM3.toFixed(4))
       ]);
@@ -10103,12 +10156,12 @@
       });
 
       const stockMasterRows = rows.map((row, index) => {
-        const master = findStockMaster(row.sku, row.clientName);
+        const master = getStockLedgerMaster(row);
         const dimensions = [master?.lengthM, master?.widthM, master?.heightM].map(Number);
         const unitWeight = Number(master?.weightKg) ||
           Number(row.items.find(item => Number(item.unitWeightKg) > 0)?.unitWeightKg) || 0;
         return [
-          row.sku || '-', row.name || master?.name || '-', ...dimensions.map(value =>
+          row.sku || row.name || 'Produk tanpa SKU', row.name || master?.name || '-', ...dimensions.map(value =>
             Number.isFinite(value) && value > 0 ? Number((value * 100).toFixed(2)) : ''
           ),
           row.unitVolumeM3 > 0 ? Number(row.unitVolumeM3.toFixed(6)) : '',
