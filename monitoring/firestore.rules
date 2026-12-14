@@ -118,7 +118,8 @@ service cloud.firestore {
         && (isAdmin() || isWmsEmployee())
         && request.resource.data.kind in [
           "warehouse", "kpiConfig", "zones", "masterCompanies", "masterVendors",
-          "masterCatalog", "unlocatedStocks", "placements", "gateLogs", "opnameRecords", "inventoryHistory"
+          "masterCatalog", "unlocatedStocks", "placements", "gateLogs", "opnameRecords", "inventoryHistory",
+          "autoFitUndo"
         ]
         && (isAdmin() || request.resource.data.kind in [
           "unlocatedStocks", "placements", "gateLogs", "opnameRecords", "inventoryHistory"
