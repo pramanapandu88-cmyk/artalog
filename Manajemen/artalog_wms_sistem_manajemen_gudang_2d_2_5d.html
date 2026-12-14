@@ -621,12 +621,16 @@
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-xl font-extrabold text-slate-900">Daftar Produk & Stok Gudang (Filter Multi-Dimensi & Sync Excel)</h2>
-          <p class="text-xs text-slate-500">Saldo hanya berubah melalui transaksi Inbound/Outbound atau Adjustment. Ekspor laporan WMS lengkap berisi 16 sheet dengan data stok, mutasi, kubikasi, master, dan utilisasi gudang.</p>
+          <p class="text-xs text-slate-500">Saldo hanya berubah melalui transaksi Inbound/Outbound atau Adjustment. Ekspor Daily Stok mengikuti filter tanggal dan format 16 sheet workbook contoh; ekspor laporan WMS lengkap tetap tersedia terpisah.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="switchTab('gate')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition">
             <i data-lucide="plus" class="w-4 h-4"></i>
             <span>Input Inbound</span>
+          </button>
+          <button onclick="exportDailyStockToExcel()" class="px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs flex items-center gap-1.5 shadow-md transition">
+            <i data-lucide="calendar-days" class="w-4 h-4"></i>
+            <span>Ekspor Daily Stok (.xlsx)</span>
           </button>
           <button onclick="exportAllToExcel()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-md transition">
             <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
@@ -9955,6 +9959,410 @@
         ['No', 'Status Lokasi', 'Perusahaan Klien', 'Kode SKU', 'Nama Barang', 'Zona / Lokasi', 'Koordinat X (m)', 'Koordinat Y (m)', 'Panjang (m)', 'Lebar (m)', 'Tinggi (m)', 'Qty (unit)', 'Volume (m³)', 'Status Stok', 'Tanggal'],
         data,
         [7, 20, 30, 18, 30, 32, 18, 18, 16, 16, 16, 16, 20, 22, 16]
+      );
+    }
+
+    function buildDailyStockTemplateSheet({
+      title = '',
+      titleRow = 0,
+      headerRow,
+      startColumn = 0,
+      headers,
+      rows,
+      widths
+    }) {
+      const ws = {};
+      const lastColumn = startColumn + headers.length - 1;
+      if (title) {
+        XLSX.utils.sheet_add_aoa(ws, [[title]], { origin: { r: titleRow, c: startColumn } });
+        ws['!merges'] = [{
+          s: { r: titleRow, c: startColumn },
+          e: { r: titleRow, c: lastColumn }
+        }];
+        styleRange(ws, titleRow, titleRow, startColumn, lastColumn, STYLE_BANNER);
+      }
+      XLSX.utils.sheet_add_aoa(ws, [headers], { origin: { r: headerRow, c: startColumn } });
+      if (rows.length) {
+        XLSX.utils.sheet_add_aoa(ws, rows, { origin: { r: headerRow + 1, c: startColumn } });
+      }
+
+      const lastRow = headerRow + rows.length;
+      styleRange(ws, headerRow, headerRow, startColumn, lastColumn, STYLE_THEAD);
+      if (rows.length) {
+        for (let row = headerRow + 1; row <= lastRow; row++) {
+          styleRange(ws, row, row, startColumn, lastColumn, {
+            font: { name: 'Calibri', sz: 10, color: { rgb: '1E293B' } },
+            fill: { fgColor: { rgb: row % 2 ? 'FFFFFF' : 'F8FAFC' } },
+            border: BORDER_THIN,
+            alignment: { vertical: 'center', wrapText: true }
+          });
+        }
+      }
+
+      ws['!cols'] = [
+        ...Array.from({ length: startColumn }, () => ({ wch: 3 })),
+        ...widths.map(wch => ({ wch }))
+      ];
+      ws['!rows'] = [];
+      if (title) ws['!rows'][titleRow] = { hpt: 26 };
+      ws['!rows'][headerRow] = { hpt: 30 };
+      ws['!autofilter'] = {
+        ref: `${XLSX.utils.encode_cell({ r: headerRow, c: startColumn })}:${XLSX.utils.encode_cell({ r: lastRow, c: lastColumn })}`
+      };
+      return ws;
+    }
+
+    function formatDailyStockDate(dateValue) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateValue || ''));
+      if (!match) return String(dateValue || '');
+      const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+      return date.toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      }).toLocaleUpperCase('id-ID');
+    }
+
+    function getDailyStockExportDateLabel(range) {
+      const fallbackDate = document.getElementById('stock-ref-date')?.value || TODAY_STR;
+      const start = range.start;
+      const end = range.end;
+      if (start && end && start !== end) {
+        return `${formatDailyStockDate(start)} - ${formatDailyStockDate(end)}`;
+      }
+      return formatDailyStockDate(end || start || fallbackDate);
+    }
+
+    function getDailyStockSheetName(range) {
+      const fallbackDate = document.getElementById('stock-ref-date')?.value || TODAY_STR;
+      if (range.start && range.end && range.start !== range.end) {
+        const compactDate = value => value.split('-').reverse().join('-');
+        return `STOCK ${compactDate(range.start)} - ${compactDate(range.end)}`.slice(0, 31);
+      }
+      return `STOCK ${formatDailyStockDate(range.end || range.start || fallbackDate)}`.slice(0, 31);
+    }
+
+    function getDailyStockOpeningSheetName(range) {
+      const baseDate = range.start || range.end ||
+        document.getElementById('stock-ref-date')?.value || TODAY_STR;
+      const openingDate = new Date(`${baseDate}T00:00:00`);
+      openingDate.setDate(openingDate.getDate() - 1);
+      const dateString = `${openingDate.getFullYear()}-${String(openingDate.getMonth() + 1).padStart(2, '0')}-${String(openingDate.getDate()).padStart(2, '0')}`;
+      return `STOCK ${formatDailyStockDate(dateString)}`.slice(0, 31);
+    }
+
+    function getDailyStockOpeningQty(row, range) {
+      if (range.start || range.end) return row.openingQty;
+      const snapshotDate = document.getElementById('stock-ref-date')?.value || TODAY_STR;
+      const laterMovements = (row.history || [])
+        .filter(event => event.date && event.date >= snapshotDate)
+        .reduce((total, event) => total + (Number(event.deltaQty) || 0), 0);
+      return Math.max(0, (Number(row.currentQty) || 0) - laterMovements);
+    }
+
+    function getDailyStockTemplateLogRows(logs, flow) {
+      return logs.filter(log =>
+        (log.flowType || (log.type === 'Bongkar' ? 'Inbound' : 'Outbound')) === flow
+      );
+    }
+
+    function buildDailyStockTemplateWorkbook(rows, logs, range) {
+      const workbook = XLSX.utils.book_new();
+      const stockData = rows.map((row, index) => [
+        index + 1, row.sku || '-', row.openingQty, row.inbound, row.outbound,
+        row.endingQty, row.unitVolumeM3 > 0 ? Number(row.unitVolumeM3.toFixed(6)) : '',
+        row.totalVolumeM3 === null ? '' : Number(row.totalVolumeM3.toFixed(4))
+      ]);
+      const openingStockData = rows.map((row, index) => {
+        const openingQty = getDailyStockOpeningQty(row, range);
+        return [
+          index + 1, row.sku || '-', 0, 0, 0, openingQty,
+          row.unitVolumeM3 > 0 ? Number(row.unitVolumeM3.toFixed(6)) : '',
+          row.unitVolumeM3 > 0 ? Number((row.unitVolumeM3 * openingQty).toFixed(4)) : ''
+        ];
+      });
+      const stockHeaders = ['NO', 'TYPE', 'STOCK AWAL', 'IN', 'OUT', 'STOCK AKHIR', 'M3 SATUAN', 'M3'];
+      const stockWidths = [8, 24, 16, 14, 14, 16, 16, 16];
+      const addSheet = (name, options) => {
+        XLSX.utils.book_append_sheet(workbook, buildDailyStockTemplateSheet(options), name);
+      };
+
+      addSheet(getDailyStockOpeningSheetName(range), {
+        headerRow: 1, startColumn: 1, headers: stockHeaders, rows: openingStockData, widths: stockWidths
+      });
+
+      const simpleStockRows = rows.map((row, index) => [
+        index + 1, row.sku || '-', row.endingQty,
+        row.unitVolumeM3 > 0 ? Number(row.unitVolumeM3.toFixed(6)) : '',
+        row.totalVolumeM3 === null ? '' : Number(row.totalVolumeM3.toFixed(4))
+      ]);
+      addSheet('Sheet1', {
+        headerRow: 2, startColumn: 1,
+        headers: ['NO', 'TYPE', 'STOCK AKHIR', 'M3 SATUAN', 'TOTAL M3'],
+        rows: simpleStockRows, widths: [8, 24, 16, 16, 16]
+      });
+
+      const stockMasterRows = rows.map((row, index) => {
+        const master = findStockMaster(row.sku, row.clientName);
+        const dimensions = [master?.lengthM, master?.widthM, master?.heightM].map(Number);
+        const unitWeight = Number(master?.weightKg) ||
+          Number(row.items.find(item => Number(item.unitWeightKg) > 0)?.unitWeightKg) || 0;
+        return [
+          row.sku || '-', row.name || master?.name || '-', ...dimensions.map(value =>
+            Number.isFinite(value) && value > 0 ? Number((value * 100).toFixed(2)) : ''
+          ),
+          row.unitVolumeM3 > 0 ? Number(row.unitVolumeM3.toFixed(6)) : '',
+          row.endingQty,
+          row.totalVolumeM3 === null ? '' : Number(row.totalVolumeM3.toFixed(4)),
+          unitWeight || ''
+        ];
+      });
+      addSheet('KUBIKASI', {
+        title: 'PENGUKURAN KUBIKASI BARANG', headerRow: 2, startColumn: 1,
+        headers: ['TYPE', 'DESCRIPTION', 'P', 'L', 'T', 'M3 SATUAN', 'STOCK  AKHIR', 'M3', 'KG SATUAN'],
+        rows: stockMasterRows,
+        widths: [24, 32, 12, 12, 12, 16, 16, 16, 16]
+      });
+
+      const inboundLogs = getDailyStockTemplateLogRows(logs, 'Inbound');
+      const outboundLogs = getDailyStockTemplateLogRows(logs, 'Outbound');
+      const aggregateLogsBySku = sourceLogs => {
+        const grouped = new Map();
+        sourceLogs.forEach(log => {
+          const sku = getGateReportSku(log);
+          const current = grouped.get(sku) || { sku, qty: 0, volume: 0 };
+          current.qty += getGateLogQty(log);
+          current.volume += Number(log.volumeM3) || 0;
+          grouped.set(sku, current);
+        });
+        return Array.from(grouped.values()).sort((a, b) => a.sku.localeCompare(b.sku, 'id'));
+      };
+      addSheet('M3 GOTRANS', {
+        headerRow: 1, startColumn: 1,
+        headers: ['TYPE', 'QTY', 'M3 GTR'],
+        rows: aggregateLogsBySku(inboundLogs).map(item => [item.sku, item.qty, Number(item.volume.toFixed(4))]),
+        widths: [24, 16, 16]
+      });
+
+      const masterRows = state.masterCatalog.slice().sort((a, b) => a.sku.localeCompare(b.sku, 'id'));
+      addSheet('M3 GNP', {
+        headerRow: 0, startColumn: 1,
+        headers: ['TYPE', 'TYPE', 'KDK', 'ADJ LOCAL', 'm3'],
+        rows: masterRows.map(master => {
+          const unitVolume = Number(master.unitVolumeM3) ||
+            [master.lengthM, master.widthM, master.heightM].map(Number)
+              .reduce((product, dimension) => product * dimension, 1);
+          return ['', master.sku || '', unitVolume || '', '', unitVolume || ''];
+        }),
+        widths: [8, 24, 16, 16, 16]
+      });
+      addSheet('M3 Gn putri', {
+        headerRow: 1, startColumn: 1,
+        headers: ['TYPE', 'DESCRIPTION', 'M3 SATUAN', 'KG'],
+        rows: masterRows.map(master => {
+          const unitVolume = Number(master.unitVolumeM3) ||
+            [master.lengthM, master.widthM, master.heightM].map(Number)
+              .reduce((product, dimension) => product * dimension, 1);
+          return [master.sku || '', master.name || '', unitVolume || '', Number(master.weightKg) || ''];
+        }),
+        widths: [24, 34, 18, 16]
+      });
+
+      addSheet(getDailyStockSheetName(range), {
+        headerRow: 2, startColumn: 1, headers: stockHeaders, rows: stockData, widths: stockWidths
+      });
+
+      const inboundSummary = new Map();
+      inboundLogs.forEach(log => {
+        const key = JSON.stringify([log.vendor || '', log.doNumber || log.id || '', log.date || '', getGateReportSku(log)]);
+        const item = inboundSummary.get(key) || {
+          vendor: log.vendor || '', reference: log.doNumber || log.id || '',
+          date: log.date || '', sku: getGateReportSku(log), qty: 0, volume: 0
+        };
+        item.qty += getGateLogQty(log);
+        item.volume += Number(log.volumeM3) || 0;
+        inboundSummary.set(key, item);
+      });
+      addSheet('PVT IN', {
+        headerRow: 2,
+        headers: ['SUPPLIER CODE', 'BPB NO', 'SJT/BPB NO', 'PO NO', 'Years', 'Quarters', 'TRANSACTION DATE', 'PRODUCT CODE', 'Sum of QTY', 'Sum of M3'],
+        rows: Array.from(inboundSummary.values()).map(item => {
+          const date = item.date.split('-');
+          return [
+            item.vendor, item.reference, item.date, '', date[0] || '', date[1] || '',
+            item.date, item.sku, item.qty, Number(item.volume.toFixed(4))
+          ];
+        }),
+        widths: [20, 26, 22, 16, 12, 14, 20, 24, 16, 16]
+      });
+
+      const kgBySku = new Map();
+      state.masterCatalog.forEach(master => {
+        if (master.sku && Number(master.weightKg) > 0) kgBySku.set(master.sku, Number(master.weightKg));
+      });
+      addSheet('Sheet3', {
+        headerRow: 2,
+        headers: ['Row Labels', 'Average of KG SATUAN'],
+        rows: Array.from(kgBySku, ([sku, weight]) => [sku, weight]).sort((a, b) => a[0].localeCompare(b[0], 'id')),
+        widths: [28, 24]
+      });
+
+      const inboundDetailRows = inboundLogs.map((log, index) => {
+        const qty = getGateLogQty(log);
+        const volume = Number(log.volumeM3);
+        const weight = Number(log.weightKg);
+        const dateParts = String(log.date || '').split('-');
+        const month = dateParts[1] ? new Date(Number(dateParts[0]), Number(dateParts[1]) - 1, 1)
+          .toLocaleDateString('en-US', { month: 'long' }) : '';
+        return [
+          'WH KDK', 'WH KDK', log.date || '', log.doNumber || log.id || '',
+          log.date || '', log.vendor || '', log.vendor || '', 'Goods Inward - WMS',
+          log.date || '', log.doNumber || '', '', '', log.mainType || '',
+          getGateReportSku(log), log.itemName || '', log.subType || '', log.status || '',
+          qty, qty ? (Number.isFinite(volume) ? volume / qty : '') : '',
+          qty ? (Number.isFinite(weight) ? weight / qty : '') : '',
+          Number.isFinite(volume) ? volume : '', Number.isFinite(weight) ? weight : '',
+          '', log.vendor || '', log.plate || '', log.driver || '', log.containerNo || '',
+          log.sealNo || '', log.checker || '', log.actor || '', getGateLogReportNote(log),
+          '', month, dateParts[0] || '', index + 1
+        ];
+      });
+      addSheet('INBOUND', {
+        headerRow: 0,
+        headers: ['WHS CODE', 'WHS NAME', 'TRANSACTION DATE', 'BPB NO', 'ARRIVAL DATE', 'SUPPLIER CODE', 'SUPPLIER NAME', 'DOC TRANS CODE', 'DOC DATE', 'SJT/BPB NO', 'PO NO', 'D/O NUMBER', 'PRODUCT CATEGORY', 'PRODUCT CODE', 'DESCRIPTION(1)', 'DESCRIPTION(2)', 'INV STATUS', 'QTY', 'M3 SATUAN', 'KG SATUAN', 'M3', 'KG', 'NOMOR BA', 'TRANSPORTER', 'NOPOL', 'DRIVER', 'CONTAINER NO', 'SEAL NO', 'CHECKER', 'USER ID', 'REMARK', 'REMARKS2', 'Month', 'Tahun', 'NO'],
+        rows: inboundDetailRows,
+        widths: Array(35).fill(18)
+      });
+
+      const periodDate = range.end || range.start || TODAY_STR;
+      const periodParts = periodDate.split('-');
+      const periodYear = periodParts[0] || '';
+      const periodMonth = periodParts[1] || '';
+      const in30Rows = aggregateLogsBySku(inboundLogs).map(item => [item.sku, item.qty]);
+      addSheet('IN30', {
+        headerRow: 3, titleRow: 0,
+        title: '', headers: ['PRODUCT CODE', 'Sum of QTY'], rows: in30Rows,
+        widths: [28, 16]
+      });
+      XLSX.utils.sheet_add_aoa(workbook.Sheets.IN30, [
+        ['Tahun', periodYear],
+        ['Month', periodMonth]
+      ], { origin: { r: 0, c: 0 } });
+      const in30 = workbook.Sheets.IN30;
+      const in30TotalRow = 3 + in30Rows.length + 1;
+      XLSX.utils.sheet_add_aoa(in30, [['Grand Total', in30Rows.reduce((sum, item) => sum + item[1], 0)]], {
+        origin: { r: in30TotalRow, c: 0 }
+      });
+      styleRange(in30, in30TotalRow, in30TotalRow, 0, 1, STYLE_TOTAL);
+
+      const outboundSummary = new Map();
+      outboundLogs.forEach(log => {
+        const key = JSON.stringify([log.clientName || '', log.doNumber || log.id || '', log.date || '', getGateReportSku(log)]);
+        const item = outboundSummary.get(key) || {
+          client: log.clientName || '', reference: log.doNumber || log.id || '',
+          date: log.date || '', sku: getGateReportSku(log), qty: 0, volume: 0
+        };
+        item.qty += getGateLogQty(log);
+        item.volume += Number(log.volumeM3) || 0;
+        outboundSummary.set(key, item);
+      });
+      const outboundRows = Array.from(outboundSummary.values());
+      addSheet('PVT OUT', {
+        headerRow: 2,
+        headers: ['CUSTOMER NAME', 'DO NUMBER', 'TRANSACTION DATE', 'PRODUCT CODE', 'Sum of QTY', 'Sum of M3'],
+        rows: outboundRows.map(item => [
+          item.client, item.reference, item.date, item.sku, item.qty, Number(item.volume.toFixed(4))
+        ]),
+        widths: [30, 30, 20, 24, 16, 16]
+      });
+
+      addSheet('OUT30', {
+        headerRow: 2,
+        headers: ['TRANSACTION DATE', 'PRODUCT CODE', 'Sum of QTY'],
+        rows: outboundRows.map(item => [item.date, item.sku, item.qty]),
+        widths: [20, 28, 16]
+      });
+
+      const outboundDetailRows = outboundLogs.map((log, index) => {
+        const qty = getGateLogQty(log);
+        const volume = Number(log.volumeM3);
+        const weight = Number(log.weightKg);
+        return [
+          log.date || '', log.doNumber || log.id || '', log.clientCode || '',
+          log.clientName || '', log.customerCategory || '', 'WH KDK', 'WH KDK',
+          'Goods Outward - WMS', log.date || '', log.doNumber || '', log.customerPo || '',
+          log.oracleSoNumber || '', log.expiryDate || '', log.shipTo || '',
+          log.address || '', log.mainType || '', getGateReportSku(log),
+          log.itemName || '', log.subType || '', log.status || '', qty,
+          qty ? (Number.isFinite(volume) ? volume / qty : '') : '',
+          Number.isFinite(volume) ? volume : '',
+          qty ? (Number.isFinite(weight) ? weight / qty : '') : '',
+          Number.isFinite(weight) ? weight : '', log.transporterCode || '',
+          log.vendor || '', log.vehicleType || '', log.plate || '', log.loadNo || '',
+          log.driver || '', log.containerNo || '', log.sealNo || '', log.checker || '',
+          log.actor || '', getGateLogReportNote(log), log.city || ''
+        ];
+      });
+      addSheet('OUTBOND', {
+        headerRow: 0,
+        headers: ['TRANSACTION DATE', 'BPB NO', 'CUSTOMER CODE', 'CUSTOMER NAME', 'CUSTOMER CATEGORY', 'WHS CODE', 'WHS NAME', 'TRANS CODE', 'DOC DATE', 'DO NUMBER', 'CUSTOMER PO', 'ORACLE SO NUMBER', 'DO EXPIRY DATE', 'SHIP TO', 'ADDRESS', 'PRODUCT CATEGORY', 'PRODUCT CODE', 'DESCRIPTION(1)', 'DESCRIPTION(2)', 'INV STATUS', 'QTY', 'M3 SATUAN', 'M3', 'KG SATUAN', 'KG', 'TRANSPORTER CODE', 'TRANSPORTER NAME', 'VEHICLE TYPE', 'NOPOL', 'LOAD NO', 'DRIVER', 'CONTAINER NO', 'SEAL NO', 'CHECKER', 'USER ID', 'REMARK', 'CITY'],
+        rows: outboundDetailRows,
+        widths: Array(37).fill(18)
+      });
+
+      const warehouseArea = (Number(state.warehouse.lengthM) || 0) * (Number(state.warehouse.widthM) || 0);
+      const warehouseCapacity = warehouseArea * (Number(state.warehouse.heightM) || 0);
+      const usedArea = state.placements.reduce((sum, item) =>
+        sum + ((Number(item.lengthM) || 0) * (Number(item.widthM) || 0)), 0);
+      const usedVolume = state.placements.reduce((sum, item) =>
+        sum + (Number(getPlacementVolumeM3(item)) || 0), 0);
+      const endingQty = rows.reduce((sum, row) => sum + row.endingQty, 0);
+      const utilizationRows = [[
+        periodDate, Number(warehouseArea.toFixed(2)), Number(warehouseCapacity.toFixed(2)),
+        endingQty, warehouseCapacity ? Number((usedVolume / warehouseCapacity).toFixed(6)) : 0
+      ]];
+      addSheet('UTILISASII', {
+        headerRow: 2,
+        headers: ['Row Labels', 'Sum of Luas (M2)', 'Sum of Kapasitas (M3)', 'Sum of Stock On hand', 'Sum of Percent'],
+        rows: utilizationRows, widths: [20, 22, 26, 24, 20]
+      });
+
+      addSheet('ROW DATA', {
+        title: 'ROW ISIAN DATA', headerRow: 3,
+        headers: ['No', 'Date', 'Luas (M2)', 'Kapasitas (M3)', 'Stock On hand', 'Percent'],
+        rows: [[
+          1, periodDate, Number(warehouseArea.toFixed(2)), Number(warehouseCapacity.toFixed(2)),
+          endingQty, warehouseCapacity ? Number((usedVolume / warehouseCapacity).toFixed(6)) : 0
+        ]],
+        widths: [8, 20, 18, 22, 20, 16]
+      });
+      const rowData = workbook.Sheets['ROW DATA'];
+      styleRange(rowData, 0, 0, 0, 5, STYLE_BANNER);
+
+      return workbook;
+    }
+
+    function exportDailyStockToExcel() {
+      const stockFilters = getStockListFilters();
+      if (!stockFilters.range.valid) {
+        showToast('Rentang tanggal Daily Stok tidak valid.', 'error');
+        return;
+      }
+
+      const rows = getFilteredStockLedgerRows(stockFilters);
+      const logs = state.gateLogs.filter(log =>
+        isDateInRange(log.date, stockFilters.range) &&
+        (stockFilters.clientVal === 'all' || log.clientName === stockFilters.clientVal) &&
+        (!stockFilters.q || `${log.sku || ''} ${log.itemName || ''} ${log.clientName || ''}`.toLowerCase().includes(stockFilters.q))
+      );
+      const dateLabel = getDailyStockExportDateLabel(stockFilters.range);
+      const filename = `DAILY STOK ${dateLabel}.xlsx`.replace(/[<>:"/\\|?*]/g, '-');
+      const workbook = buildDailyStockTemplateWorkbook(rows, logs, stockFilters.range);
+      autoFitWorkbookSheets(workbook);
+      writeWorkbookFile(
+        workbook,
+        filename,
+        `Daily Stok periode ${dateLabel} (${workbook.SheetNames.length} sheet) berhasil diunduh.`
       );
     }
 

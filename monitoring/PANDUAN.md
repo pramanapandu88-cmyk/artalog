@@ -27,6 +27,8 @@ Saldo hasil impor yang belum memiliki lokasi fisik disimpan terpisah dari penemp
 
 Dashboard WMS memakai saldo inventaris sebagai sumber KPI: total unit, SKU dengan stok, volume, berat yang tercatat, unit belum berlokasi, dan SKU bersaldo nol. Stok dari saldo impor dihitung satu kali meskipun sebagian sudah dialokasikan ke peta; penempatan manual yang tidak terkait saldo impor juga ikut dihitung. Grafik status SKU berasal dari saldo tersebut, sedangkan arus inbound/outbound dan antrean armada tetap berasal dari log transaksi. Peta hanya menunjukkan lokasi fisik dan tidak menentukan total stok dashboard.
 
+Pada tab **Daftar Produk & Stok Gudang**, tombol **Ekspor Daily Stok** menghasilkan workbook terpisah dari **Ekspor Laporan WMS Lengkap**. Ekspor Daily Stok memakai filter tanggal daftar stok, membuat nama file dan nama sheet stok dari tanggal/periode aktif, serta menyusun 16 sheet sesuai struktur workbook Daily Stok contoh. Untuk filter **Semua Waktu**, tanggal snapshot ekspor memakai tanggal hari ini.
+
 ## Formulir dan dokumen A4
 
 Di Fleet Command, pilih **Dokumen A4** untuk membuka generator formulir. Template yang tersedia: PO, DO, Surat Jalan, Invoice, Berita Acara Serah Terima (BAST), dan Tanda Terima Barang. Semua template memakai logo ARTALOG dan menempatkan blok tanda tangan di bagian bawah. Isi kolom template, tambahkan sampai 8 kolom custom, lalu periksa pratinjau A4 yang diperbarui otomatis. Tombol **Cetak / Simpan PDF** membuka dialog cetak browser; pilih printer atau **Save as PDF / Simpan sebagai PDF**. Generator ini tidak menyimpan formulir ke Firestore, jadi simpan atau cetak dokumen sebelum menutupnya.
