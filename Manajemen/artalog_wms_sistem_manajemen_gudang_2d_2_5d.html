@@ -529,6 +529,7 @@
           <button onclick="setMapTool('move-zones')" id="btn-tool-zones" class="px-2.5 py-1.5 rounded-lg font-bold bg-slate-100 text-slate-600">Atur Zona</button>
           <button onclick="toggleGroupSelectionMode()" id="btn-group-select" class="px-2.5 py-1.5 rounded-lg font-bold bg-slate-100 text-slate-600">Pilih Grup</button>
           <button onclick="mergeSelectedMapGroups()" id="btn-group-merge" class="px-2.5 py-1.5 rounded-lg font-bold bg-indigo-600 text-white disabled:opacity-40 disabled:cursor-not-allowed" disabled>Gabungkan Terpilih</button>
+          <button onclick="splitSelectedMapGroups()" id="btn-group-split" class="px-2.5 py-1.5 rounded-lg font-bold bg-amber-600 text-white disabled:opacity-40 disabled:cursor-not-allowed" disabled title="Pilih satu tumpukan dalam grup, atau gunakan Pilih Grup">Pecah Grup Terpilih</button>
         </div>
 
         <!-- Legenda Visual Produk vs Pallet -->
@@ -1933,6 +1934,20 @@
               <option value="all">Semua jenis</option><option value="Produk">Produk</option><option value="Pallet">Pallet</option>
             </select>
           </label>
+          <label class="font-bold text-slate-700">Maksimum layer ke atas per posisi
+            <select id="auto-fit-max-layers" onchange="invalidateAutoFitPreview()" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 bg-white">
+              <option value="master">Ikuti batas Master Produk</option>
+            </select>
+          </label>
+          <label class="font-bold text-slate-700">Posisi produk di lantai per grup
+            <input id="auto-fit-group-size" type="number" min="1" max="100" step="1" value="16" onchange="invalidateAutoFitPreview()" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+          </label>
+          <label class="font-bold text-slate-700">Jarak antargrup
+            <select id="auto-fit-group-gap" onchange="invalidateAutoFitPreview()" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 bg-white">
+              <option value="0">Tanpa jarak</option>
+              <option value="0.1">Jarak kecil (10 cm)</option>
+            </select>
+          </label>
           <label class="font-bold text-slate-700 sm:col-span-2">Filter SKU / nama
             <input id="auto-fit-search" type="search" oninput="invalidateAutoFitPreview()" placeholder="Kosongkan untuk semua SKU" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 bg-white" />
           </label>
@@ -1945,8 +1960,8 @@
           </label>
         </div>
         <div class="rounded-xl border border-blue-200 bg-blue-50 p-3 space-y-2 text-slate-700">
-          <label class="flex items-start gap-2 font-semibold"><input id="auto-fit-group" type="checkbox" checked onchange="invalidateAutoFitPreview()" class="mt-0.5 rounded border-slate-300" /><span>Gabungkan SKU + perusahaan + dimensi yang sama dalam satu lokasi dan grup gerak.</span></label>
-          <p class="text-[11px]">Footprint produk disusun tanpa celah dan tidak boleh saling tumpang tindih. Celah vertikal visual antar-layer bertambah 1–5% dari tinggi produk seiring naiknya tumpukan; tidak mengubah tinggi fisik maupun batas plafon, zona, dan maxStack. Stok tanpa dimensi master yang valid akan dilewati dan dilaporkan.</p>
+          <label class="flex items-start gap-2 font-semibold"><input id="auto-fit-group" type="checkbox" checked onchange="invalidateAutoFitPreview()" class="mt-0.5 rounded border-slate-300" /><span>Gabungkan SKU + perusahaan + dimensi yang sama dalam satu lokasi/tumpukan jika batas layer memungkinkan.</span></label>
+          <p class="text-[11px]">Setiap posisi lantai adalah satu produk yang divisualisasikan; jumlah di atas menentukan banyak posisi (16 = 4×4). Setiap posisi dapat ditumpuk ke atas hingga batas layer yang dipilih, berdasarkan jumlah stok. Contoh 112 unit dengan batas 7 layer menghasilkan 16 posisi × 7 layer dalam satu grup. Batas Master Produk, plafon, dan tinggi zona tetap berlaku.</p>
         </div>
         <div id="auto-fit-preview" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-3 text-slate-700"></div>
         <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
@@ -5901,6 +5916,16 @@
       }, 0);
     }
 
+    function buildPlacementStackGroups(placements = state.placements) {
+      const groups = new Map();
+      placements.forEach(item => {
+        const groupId = getPlacementStackGroupId(item);
+        if (!groups.has(groupId)) groups.set(groupId, []);
+        groups.get(groupId).push(item);
+      });
+      return groups;
+    }
+
     function getStackLayerGapM(placement, lowerLayerIndex) {
       const heightM = Number(placement.heightM) || 0;
       // Visual spacing grows by stack level without changing physical stack limits.
@@ -5917,19 +5942,23 @@
       return totalHeight;
     }
 
-    function getPlacementStackPosition(placement) {
-      const groupId = getPlacementStackGroupId(placement);
-      let baseHeight = 0;
-      let layerIndex = 0;
-      for (const item of state.placements) {
-        if (item.id === placement.id) break;
-        if (getPlacementStackGroupId(item) === groupId) {
-          baseHeight += getPlacementVisualStackHeight(item, layerIndex);
-          layerIndex += Math.max(1, Math.floor(Number(item.stacks) || 1));
-          baseHeight += getStackLayerGapM(item, layerIndex - 1);
-        }
-      }
-      return { baseHeight, layerIndex };
+    function buildPlacementStackPositions(placements = state.placements) {
+      const positions = new Map();
+      const groupHeights = new Map();
+      placements.forEach(item => {
+        const groupId = getPlacementStackGroupId(item);
+        const group = groupHeights.get(groupId) || { baseHeight: 0, layerIndex: 0 };
+        const position = {
+          ...group,
+          visualHeight: getPlacementVisualStackHeight(item, group.layerIndex)
+        };
+        positions.set(item.id, position);
+        group.baseHeight += position.visualHeight;
+        group.layerIndex += Math.max(1, Math.floor(Number(item.stacks) || 1));
+        group.baseHeight += getStackLayerGapM(item, group.layerIndex - 1);
+        groupHeights.set(groupId, group);
+      });
+      return positions;
     }
 
     function checkItemCollision(x, y, lengthM, widthM, ignoreId = null, allowedGroupId = null, ignoredMoveGroupId = null) {
@@ -6614,6 +6643,8 @@
     function renderMapToolControls() {
       const selectButton = document.getElementById('btn-group-select');
       const mergeButton = document.getElementById('btn-group-merge');
+      const splitButton = document.getElementById('btn-group-split');
+      const selectedStackGroupIds = getSplitTargetStackGroupIds();
       if (selectButton) {
         selectButton.className = groupSelectMode
           ? 'px-2.5 py-1.5 rounded-lg font-bold bg-indigo-100 text-indigo-800 ring-1 ring-indigo-300'
@@ -6623,8 +6654,20 @@
           : 'Pilih Grup';
       }
       if (mergeButton) mergeButton.disabled = selectedMoveGroupIds.size < 2;
+      if (splitButton) splitButton.disabled = selectedStackGroupIds.size < 2;
       const zoneButton = document.getElementById('btn-tool-zones');
       if (zoneButton) zoneButton.classList.toggle('hidden', state.role !== 'admin');
+    }
+
+    function getSplitTargetStackGroupIds() {
+      const moveGroupIds = groupSelectMode
+        ? selectedMoveGroupIds
+        : new Set(state.placements
+          .filter(item => item.id === selectedPlacementId)
+          .map(getMoveGroupId));
+      return new Set(state.placements
+        .filter(item => moveGroupIds.has(getMoveGroupId(item)))
+        .map(getPlacementStackGroupId));
     }
 
     function renderAutoFitControls() {
@@ -6647,13 +6690,13 @@
       if (mapPanMode) {
         help.textContent = 'Mode Geser Peta aktif • Seret dengan satu jari untuk navigasi • Cubit dua jari untuk Zoom';
       } else if (groupSelectMode) {
-        help.textContent = 'Klik beberapa produk/pallet untuk memilih grup geraknya, lalu pilih Gabungkan Terpilih.';
+        help.textContent = 'Klik produk/pallet untuk memilih grup gerak, lalu gabungkan atau pecah grup terpilih.';
       } else if (mapTool === 'move-zones') {
         help.textContent = 'Seret zona untuk memindahkan • Seret pegangan sudut kanan bawah untuk mengubah ukuran.';
       } else if (mapMode === '3d') {
         help.textContent = 'Roda mouse / pinch dua jari untuk Zoom • Seret produk/pallet untuk memindahkan • Seret area kosong untuk rotasi.';
       } else {
-        help.textContent = 'Roda mouse / pinch dua jari untuk Zoom • Seret produk/pallet untuk memindahkan • Seret lantai untuk geser peta.';
+        help.textContent = 'Roda mouse / pinch dua jari untuk Zoom • Seret produk/pallet untuk memindahkan • Seret lantai untuk geser peta. Klik produk lalu Pecah Grup untuk memisahkan tumpukan.';
       }
     }
 
@@ -6671,8 +6714,16 @@
       const zoneSelect = document.getElementById('auto-fit-zone');
       zoneSelect.replaceChildren(new Option('Otomatis — zona paling sesuai', 'all'));
       state.zones.forEach(zone => zoneSelect.add(new Option(`${zone.id} — ${zone.name}`, zone.id)));
+      const maxLayersSelect = document.getElementById('auto-fit-max-layers');
+      maxLayersSelect.replaceChildren(new Option('Ikuti batas Master Produk', 'master'));
+      for (let layers = 1; layers <= 25; layers++) {
+        maxLayersSelect.add(new Option(`${layers} layer maksimum`, String(layers)));
+      }
       document.getElementById('auto-fit-scope').value = 'both';
       document.getElementById('auto-fit-type').value = 'all';
+      document.getElementById('auto-fit-max-layers').value = 'master';
+      document.getElementById('auto-fit-group-size').value = '16';
+      document.getElementById('auto-fit-group-gap').value = '0';
       document.getElementById('auto-fit-search').value = '';
       document.getElementById('auto-fit-order').value = 'efficient';
       document.getElementById('auto-fit-group').checked = true;
@@ -6712,6 +6763,11 @@
         zoneId: document.getElementById('auto-fit-zone').value,
         clientName: document.getElementById('auto-fit-client').value,
         mainType: document.getElementById('auto-fit-type').value,
+        maxLayers: document.getElementById('auto-fit-max-layers').value === 'master'
+          ? null
+          : Number(document.getElementById('auto-fit-max-layers').value),
+        groupSize: Number(document.getElementById('auto-fit-group-size').value),
+        groupGapM: Number(document.getElementById('auto-fit-group-gap').value),
         search: document.getElementById('auto-fit-search').value.trim().toLowerCase(),
         order: document.getElementById('auto-fit-order').value,
         groupSimilar: document.getElementById('auto-fit-group').checked
@@ -6750,6 +6806,18 @@
       );
     }
 
+    function getAutoFitMaxStack(master, itemHeightM, safeHeight, customMaxLayers) {
+      const customLimit = Number.isInteger(customMaxLayers) && customMaxLayers > 0
+        ? customMaxLayers
+        : 25;
+      return Math.min(
+        25,
+        customLimit,
+        Math.max(1, Math.floor(Number(master && master.maxStack) || 25)),
+        Math.floor(safeHeight / itemHeightM)
+      );
+    }
+
     function makeAutoFitCandidate(item, details) {
       return {
         item,
@@ -6777,8 +6845,11 @@
     }
 
     function splitAutoFitPlacement(item, maxLayers, preferredZoneId) {
-      const totalLayers = Math.max(1, Math.floor(Number(item.stacks) || 1));
-      const totalQty = Math.max(0, getPlacementQty(item));
+      const rawQty = Number(item.qty);
+      const totalQty = Number.isFinite(rawQty)
+        ? Math.max(0, rawQty)
+        : getPlacementQty(item);
+      const totalLayers = Math.max(1, Math.ceil(totalQty));
       const parts = Math.ceil(totalLayers / maxLayers);
       const candidates = [];
       let remainingLayers = totalLayers;
@@ -6786,9 +6857,7 @@
 
       for (let index = 0; index < parts; index++) {
         const layers = Math.min(maxLayers, remainingLayers);
-        const qty = index === parts - 1
-          ? remainingQty
-          : Math.floor(totalQty * layers / totalLayers);
+        const qty = Math.min(remainingQty, layers);
         const split = {
           ...item,
           id: index === 0 ? item.id : `SPLIT-${item.id}-${index}`,
@@ -6826,11 +6895,7 @@
             affectedExistingIds.delete(item.id);
             return;
           }
-          const maxStack = Math.min(
-            25,
-            Math.max(1, Math.floor(Number(master && master.maxStack) || 25)),
-            Math.floor(safeHeight / heightM)
-          );
+          const maxStack = getAutoFitMaxStack(master, heightM, safeHeight, options.maxLayers);
           if (maxStack < 1) {
             skipped.tooTall++;
             affectedExistingIds.delete(item.id);
@@ -6869,21 +6934,16 @@
             skipped.invalidQuantity++;
             return;
           }
-          const maxStack = Math.min(
-            25,
-            Math.max(1, Math.floor(Number(master.maxStack) || 25)),
-            Math.floor(safeHeight / heightM)
-          );
+          const maxStack = getAutoFitMaxStack(master, heightM, safeHeight, options.maxLayers);
           if (maxStack < 1) {
             skipped.tooTall++;
             return;
           }
-          const unitsPerLayer = item.mainType === 'Pallet' ? 1 : 25;
           let unitsLeft = remainingQty;
           let index = 0;
           while (unitsLeft > 0) {
-            const qty = Math.min(unitsLeft, maxStack * unitsPerLayer);
-            const layers = Math.ceil(qty / unitsPerLayer);
+            const qty = Math.min(unitsLeft, maxStack);
+            const layers = qty;
             const placement = {
               id: `BALANCE-${balance.id}-${index}`,
               stackGroupId: '',
@@ -6968,6 +7028,44 @@
       return bins;
     }
 
+    function buildAutoFitGroups(bins, groupSize) {
+      const binsBySku = new Map();
+      bins.forEach(bin => {
+        if (!binsBySku.has(bin.skuKey)) binsBySku.set(bin.skuKey, []);
+        binsBySku.get(bin.skuKey).push(bin);
+      });
+
+      const groups = [];
+      binsBySku.forEach((skuBins, skuKey) => {
+        for (let start = 0; start < skuBins.length; start += groupSize) {
+          const groupBins = skuBins.slice(start, start + groupSize);
+          const preferredZones = new Map();
+          groupBins.forEach(bin => {
+            if (bin.preferredZoneId) {
+              preferredZones.set(bin.preferredZoneId, (preferredZones.get(bin.preferredZoneId) || 0) + 1);
+            }
+          });
+          const preferredZoneId = [...preferredZones.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+          const moveGroupKey = `${skuKey}:autofit:${groups.length}`;
+          groupBins.forEach(bin => {
+            bin.moveGroupKey = moveGroupKey;
+          });
+          const columns = Math.ceil(Math.sqrt(groupBins.length));
+          groups.push({
+            skuKey,
+            moveGroupKey,
+            bins: groupBins,
+            columns,
+            rows: Math.ceil(groupBins.length / columns),
+            lengthM: Number(groupBins[0].lengthM),
+            widthM: Number(groupBins[0].widthM),
+            preferredZoneId
+          });
+        }
+      });
+      return groups;
+    }
+
     function autoFitRectanglesOverlap(a, b) {
       const epsilon = 1e-9;
       return a.x < b.x + b.w - epsilon &&
@@ -6976,53 +7074,61 @@
         a.y + a.h > b.y + epsilon;
     }
 
-    function findAutoFitPosition(bin, zoneStates, preferredZoneId) {
+    function findAutoFitGroupPosition(group, zoneStates, groupGapM) {
       const orderedZones = [...zoneStates].sort((a, b) => {
-        if (a.zone.id === preferredZoneId) return -1;
-        if (b.zone.id === preferredZoneId) return 1;
+        if (a.zone.id === group.preferredZoneId) return -1;
+        if (b.zone.id === group.preferredZoneId) return 1;
         return getAutoFitZoneHeight(b.zone) * b.zone.w * b.zone.h -
           getAutoFitZoneHeight(a.zone) * a.zone.w * a.zone.h;
       });
 
       for (const zoneState of orderedZones) {
         const zone = zoneState.zone;
-        const zoneHeight = getAutoFitZoneHeight(zone);
-        const layerLimit = Math.min(bin.maxLayers, Math.floor(zoneHeight / bin.heightM));
-        if (bin.layers > layerLimit) continue;
         const orientations = [
-          { w: bin.lengthM, h: bin.widthM, rotated: false },
-          { w: bin.widthM, h: bin.lengthM, rotated: true }
+          { w: group.lengthM, h: group.widthM, rotated: false },
+          { w: group.widthM, h: group.lengthM, rotated: true }
         ];
         for (const orientation of orientations) {
-          if (orientation.rotated && bin.lengthM === bin.widthM) continue;
+          if (orientation.rotated && group.lengthM === group.widthM) continue;
+          const groupWidth = orientation.w * group.columns;
+          const groupHeight = orientation.h * group.rows;
+          if (groupWidth > zone.w + 1e-9 || groupHeight > zone.h + 1e-9) continue;
+
           let x = zoneState.cursorX;
           let y = zoneState.cursorY;
           let rowHeight = zoneState.rowHeight;
           let attempts = 0;
-          while (y + orientation.h <= zone.y + zone.h + 1e-9 &&
+          while (y + groupHeight <= zone.y + zone.h + 1e-9 &&
                  attempts <= zoneState.occupied.length + 2) {
-            if (x + orientation.w > zone.x + zone.w + 1e-9) {
+            if (x + groupWidth > zone.x + zone.w + 1e-9) {
               if (rowHeight <= 0) break;
               x = zone.x;
-              y += rowHeight;
+              y += rowHeight + groupGapM;
               rowHeight = 0;
               continue;
             }
-            const rect = {
-              x,
-              y,
-              w: orientation.w,
-              h: orientation.h
-            };
-            const collisions = zoneState.occupied.filter(other => autoFitRectanglesOverlap(rect, other));
+            const groupRect = { x, y, w: groupWidth, h: groupHeight };
+            const collisions = zoneState.occupied.filter(other =>
+              autoFitRectanglesOverlap(groupRect, other)
+            );
             if (!collisions.length) {
-              zoneState.cursorX = rect.x + rect.w;
-              zoneState.cursorY = rect.y;
-              zoneState.rowHeight = Math.max(rowHeight, rect.h);
-              zoneState.occupied.push(rect);
-              return { ...rect, rotated: orientation.rotated, zoneId: zone.id };
+              zoneState.occupied.push(groupRect);
+              zoneState.cursorX = groupRect.x + groupRect.w + groupGapM;
+              zoneState.cursorY = groupRect.y;
+              zoneState.rowHeight = Math.max(rowHeight, groupRect.h);
+              return group.bins.map((bin, index) => ({
+                ...bin,
+                x: x + (index % group.columns) * orientation.w,
+                y: y + Math.floor(index / group.columns) * orientation.h,
+                w: orientation.w,
+                h: orientation.h,
+                rotated: orientation.rotated,
+                zoneId: zone.id
+              }));
             }
-            x = Math.max(...collisions.map(other => other.x + other.w));
+            const nextX = Math.max(...collisions.map(other => other.x + other.w));
+            if (nextX <= x + 1e-9) break;
+            x = nextX;
             attempts++;
           }
         }
@@ -7033,15 +7139,30 @@
     function previewAutoFit() {
       if (state.role !== 'admin') return;
       const options = getAutoFitOptions();
+      if (!Number.isInteger(options.groupSize) || options.groupSize < 1 || options.groupSize > 100) {
+        showToast('Jumlah tumpukan per grup harus berupa bilangan bulat antara 1 dan 100.', 'error');
+        return;
+      }
+      if (![0, 0.1].includes(options.groupGapM)) {
+        showToast('Pilih jarak antargrup yang tersedia.', 'error');
+        return;
+      }
       const zones = getAutoFitEligibleZones(options);
       const { candidates, affectedExistingIds, skipped } = buildAutoFitCandidates(options, zones);
       const bins = buildAutoFitBins(candidates, options.groupSimilar);
+      const groups = buildAutoFitGroups(bins, options.groupSize);
       if (options.order === 'sku') {
-        bins.sort((a, b) => a.skuKey.localeCompare(b.skuKey) || b.layers - a.layers);
+        groups.sort((a, b) => a.skuKey.localeCompare(b.skuKey));
       } else if (options.order === 'height') {
-        bins.sort((a, b) => b.layers * b.heightM - a.layers * a.heightM);
+        groups.sort((a, b) =>
+          b.bins.reduce((sum, bin) => sum + bin.layers * bin.heightM, 0) -
+          a.bins.reduce((sum, bin) => sum + bin.layers * bin.heightM, 0)
+        );
       } else {
-        bins.sort((a, b) => b.lengthM * b.widthM - a.lengthM * a.widthM || b.layers - a.layers);
+        groups.sort((a, b) =>
+          b.lengthM * b.columns * b.widthM * b.rows -
+          a.lengthM * a.columns * a.widthM * a.rows
+        );
       }
 
       const fixed = state.placements.filter(item => !affectedExistingIds.has(item.id));
@@ -7069,25 +7190,28 @@
           }))
         }));
         placedBins = [];
-        const failedBins = [];
+        const failedGroups = [];
         let keptBinsNoSpace = 0;
-        bins.forEach(bin => {
-          if (bin.members.some(member => member.existing && keptExistingIds.has(member.originalId))) {
-            keptBinsNoSpace++;
+        groups.forEach(group => {
+          if (group.bins.some(bin =>
+            bin.members.some(member => member.existing && keptExistingIds.has(member.originalId))
+          )) {
+            keptBinsNoSpace += group.bins.length;
             return;
           }
-          const position = findAutoFitPosition(bin, zoneStates, bin.preferredZoneId);
-          if (!position) {
-            failedBins.push(bin);
+          const positionedBins = findAutoFitGroupPosition(group, zoneStates, options.groupGapM);
+          if (!positionedBins) {
+            failedGroups.push(group);
             return;
           }
-          placedBins.push({ ...bin, ...position });
+          placedBins.push(...positionedBins);
         });
-        const newlyKeptIds = failedBins.flatMap(bin =>
+        const newlyKeptIds = failedGroups.flatMap(group => group.bins.flatMap(bin =>
           bin.members.filter(member => member.existing).map(member => member.originalId)
+        )
         ).filter(id => !keptExistingIds.has(id));
         if (!newlyKeptIds.length) {
-          skippedNoSpace = keptBinsNoSpace + failedBins.length;
+          skippedNoSpace = keptBinsNoSpace + failedGroups.reduce((sum, group) => sum + group.bins.length, 0);
           break;
         }
         newlyKeptIds.forEach(id => keptExistingIds.add(id));
@@ -7099,6 +7223,17 @@
         sum + bin.members.filter(member => member.existing).length, 0);
       const unlocatedQty = placedBins.reduce((sum, bin) =>
         sum + bin.members.filter(member => !member.existing).reduce((qty, member) => qty + member.item.qty, 0), 0);
+      const placedGroupCount = new Set(placedBins.map(bin => bin.moveGroupKey)).size;
+      const layerLimitLabel = options.maxLayers
+        ? `${options.maxLayers} layer maksimum`
+        : 'mengikuti Master Produk';
+      const groupGapLabel = `${Math.round(options.groupGapM * 100)} cm`;
+      const constrainedStackCount = options.maxLayers
+        ? candidates.filter(candidate => candidate.maxStack < options.maxLayers).length
+        : 0;
+      const layerConstraintNote = constrainedStackCount
+        ? `${constrainedStackCount} kandidat tumpukan dibatasi Max Tumpuk master atau tinggi aman.`
+        : '';
 
       pendingAutoFitPlan = {
         options,
@@ -7114,9 +7249,11 @@
       const preview = document.getElementById('auto-fit-preview');
       preview.innerHTML = `
         <strong class="block text-slate-900 mb-1">Pratinjau hasil</strong>
-        <div>${placedBins.length} lokasi/tumpukan • ${existingCount} item peta ditata ulang • ${newPlacementCount} penempatan baru • ${unlocatedQty.toLocaleString('id-ID')} unit dari saldo belum berlokasi.</div>
+        <div>${placedBins.length} lokasi/tumpukan dalam ${placedGroupCount} grup gerak • ${existingCount} item peta ditata ulang • ${newPlacementCount} penempatan baru • ${unlocatedQty.toLocaleString('id-ID')} unit dari saldo belum berlokasi.</div>
+        <div class="mt-1">Maksimal ${options.groupSize} posisi produk di lantai per grup (disusun mendekati persegi); jarak antargrup ${groupGapLabel}.</div>
+        <div class="mt-1">Batas layer ke atas: ${escapeHtml(layerLimitLabel)}; setiap unit stok menjadi satu produk visual. ${escapeHtml(layerConstraintNote)}</div>
         <div class="mt-1 text-amber-800">Dilewati: ${skipped.missingDimensions} tanpa dimensi master, ${skipped.tooTall} melebihi tinggi aman, ${skipped.invalidQuantity} dengan qty tidak valid, ${skippedNoSpace} tidak muat di zona tujuan.</div>
-        <div class="mt-1 text-[10px] text-slate-500">Gap antar-footprint: 0 m. Batas tumpuk mengikuti plafon, tinggi zona, dan maxStack. Gunakan Undo Perubahan Peta untuk membatalkan hasil.</div>`;
+        <div class="mt-1 text-[10px] text-slate-500">Footprint di dalam grup tanpa celah dan tidak saling tumpang tindih. Gunakan Undo Perubahan Peta untuk membatalkan hasil.</div>`;
       preview.classList.remove('hidden');
       document.getElementById('btn-auto-fit-apply').disabled = placedBins.length === 0;
     }
@@ -7322,6 +7459,26 @@
       renderMapToolControls();
       updateMapHelpText();
       showToast(`${memberIds.size} produk/pallet digabung sebagai satu grup gerak.`, 'success');
+    }
+
+    function splitSelectedMapGroups() {
+      const selectedStackGroupIds = getSplitTargetStackGroupIds();
+      if (selectedStackGroupIds.size < 2) return;
+
+      const moveGroupIds = new Map([...selectedStackGroupIds].map(stackGroupId =>
+        [stackGroupId, makeEntityId('MOVE')]
+      ));
+      state.placements.forEach(item => {
+        const moveGroupId = moveGroupIds.get(getPlacementStackGroupId(item));
+        if (moveGroupId) item.moveGroupId = moveGroupId;
+      });
+      selectedMoveGroupIds.clear();
+      groupSelectMode = false;
+      saveState();
+      refreshAllUI();
+      renderMapToolControls();
+      updateMapHelpText();
+      showToast(`${selectedStackGroupIds.size} tumpukan dipecah menjadi grup gerak terpisah.`, 'success');
     }
 
     function updateMapZoomLabel() {
@@ -7556,12 +7713,18 @@
       ctx.strokeRect(ox, oy, whW, whH);
 
       // Item Produk & Pallet
-      const drawnStackGroups = new Set();
-      state.placements.forEach(p => {
-        const groupId = getPlacementStackGroupId(p);
-        if (drawnStackGroups.has(groupId)) return;
-        drawnStackGroups.add(groupId);
-        const groupItems = getStackGroupMembers(groupId);
+      const minGX = -ox / scale;
+      const maxGX = (canvas.width - ox) / scale;
+      const minGY = -oy / scale;
+      const maxGY = (canvas.height - oy) / scale;
+      const visibleStackGroups = [...buildPlacementStackGroups().values()].filter(groupItems => {
+        const item = groupItems[0];
+        return item.x + item.lengthM >= minGX && item.x <= maxGX &&
+          item.y + item.widthM >= minGY && item.y <= maxGY;
+      });
+      const showStackLabels = visibleStackGroups.length <= 500;
+      visibleStackGroups.forEach(groupItems => {
+        const p = groupItems[0];
         const isDrag = draggingItem && groupItems.some(item => getMoveGroupId(item) === draggingItem.moveGroupId);
         const dragX = isDrag ? draggingItem.candX - draggingItem.startX : 0;
         const dragY = isDrag ? draggingItem.candY - draggingItem.startY : 0;
@@ -7603,11 +7766,15 @@
         ctx.lineWidth = selected || isDrag ? 2.5 : 1.2;
         ctx.strokeRect(px, py, pw, ph);
 
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = 'bold 10px JetBrains Mono, monospace';
-        const skuLabel = groupItems.map(item => item.sku).join('+');
-        const totalLayers = groupItems.reduce((sum, item) => sum + (Number(item.stacks) || 0), 0);
-        ctx.fillText(`${skuLabel} (${totalLayers}L)`.slice(0, 24), px + 4, py + 13);
+        if (showStackLabels) {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = 'bold 10px JetBrains Mono, monospace';
+          const skuLabel = groupItems.length > 2
+            ? `${groupItems[0].sku}+${groupItems.length - 1}`
+            : groupItems.map(item => item.sku).join('+');
+          const totalLayers = groupItems.reduce((sum, item) => sum + (Number(item.stacks) || 0), 0);
+          ctx.fillText(`${skuLabel} (${totalLayers}L)`.slice(0, 24), px + 4, py + 13);
+        }
         if (isDrag && draggingItem.colliding) {
           ctx.fillStyle = '#FEF2F2';
           ctx.fillText('TABRAK!', px + 4, py + 25);
@@ -7665,6 +7832,8 @@
         };
       });
 
+      // Avoid the quadratic overlap pass on dense 3D maps.
+      if (groups.length > 400) return hidden;
       groups.sort((a, b) => a.minX - b.minX);
       for (let i = 0; i < groups.length; i++) {
         for (let j = i + 1; j < groups.length && groups[j].minX < groups[i].maxX; j++) {
@@ -7775,6 +7944,11 @@
       const hiddenGroups = getOccludedStackGroups(canvas, tileW, tileH, zScale, originX, originY);
       const xrayStatus = document.getElementById('map-xray-status');
       if (xrayStatus) xrayStatus.classList.toggle('hidden', hiddenGroups.size === 0);
+      const stackPositions = buildPlacementStackPositions();
+      const totalLayerCount = state.placements.reduce((sum, item) =>
+        sum + Math.max(1, Math.floor(Number(item.stacks) || 1)), 0);
+      const simplifyStackDrawing = totalLayerCount > 3000 ||
+        (totalLayerCount > 1000 && mapZoom < 1.35);
       const sorted = [...state.placements].sort((a, b) => {
         const depthA = mapMode === '3d'
           ? (a.x + a.lengthM / 2 - L / 2) * Math.sin(map3DYaw) + (a.y + a.widthM / 2 - W / 2) * Math.cos(map3DYaw)
@@ -7795,13 +7969,34 @@
         const baseColor = (isDrag && draggingItem.colliding) ? '#EF4444' : p.color;
         const selected = p.id === selectedPlacementId ||
           (groupSelectMode && selectedMoveGroupIds.has(getMoveGroupId(p)));
-        const layers = Math.max(1, p.stacks);
-        const { baseHeight: groupBaseHeight, layerIndex: firstLayerIndex } = getPlacementStackPosition(p);
+        const layers = Math.max(1, Math.floor(Number(p.stacks) || 1));
+        const stackPosition = stackPositions.get(p.id) ||
+          { baseHeight: 0, layerIndex: 0, visualHeight: getPlacementVisualStackHeight(p) };
+        const { baseHeight: groupBaseHeight, layerIndex: firstLayerIndex } = stackPosition;
+        const stackVisualHeight = stackPosition.visualHeight;
+        const floorCorners = [
+          isoProject(gx, gy, 0, tileW, tileH, zScale, originX, originY),
+          isoProject(gx + p.lengthM, gy, 0, tileW, tileH, zScale, originX, originY),
+          isoProject(gx + p.lengthM, gy + p.widthM, 0, tileW, tileH, zScale, originX, originY),
+          isoProject(gx, gy + p.widthM, 0, tileW, tileH, zScale, originX, originY)
+        ];
+        const minX = Math.min(...floorCorners.map(point => point.x));
+        const maxX = Math.max(...floorCorners.map(point => point.x));
+        const minY = Math.min(...floorCorners.map(point => point.y)) -
+          (groupBaseHeight + stackVisualHeight) * zScale;
+        const maxY = Math.max(...floorCorners.map(point => point.y));
+        if (maxX < 0 || minX > canvas.width || maxY < 0 || minY > canvas.height) return;
+
+        const drawnLayers = simplifyStackDrawing ? 1 : layers;
         let layerGapOffset = 0;
 
-        for (let l = 0; l < layers; l++) {
-          const z0 = groupBaseHeight + l * p.heightM + layerGapOffset;
-          const z1 = z0 + p.heightM;
+        for (let l = 0; l < drawnLayers; l++) {
+          const z0 = simplifyStackDrawing
+            ? groupBaseHeight
+            : groupBaseHeight + l * p.heightM + layerGapOffset;
+          const z1 = simplifyStackDrawing
+            ? groupBaseHeight + stackVisualHeight
+            : z0 + p.heightM;
 
           const b0 = isoProject(gx, gy, z0, tileW, tileH, zScale, originX, originY);
           const b1 = isoProject(gx + p.lengthM, gy, z0, tileW, tileH, zScale, originX, originY);
@@ -7838,10 +8033,10 @@
           ctx.fillStyle = shadeHex(baseColor, 12);
           ctx.fill();
           ctx.strokeStyle = selected ? '#FACC15' : 'rgba(255,255,255,0.35)';
-          ctx.lineWidth = selected && l === layers - 1 ? 2 : 0.8;
+          ctx.lineWidth = selected && l === drawnLayers - 1 ? 2 : 0.8;
           ctx.stroke();
 
-          if (l === layers - 1) {
+          if (l === drawnLayers - 1) {
             ctx.fillStyle = '#FFFFFF';
             ctx.font = 'bold 10px JetBrains Mono, monospace';
             ctx.fillText(`${p.sku} (${p.stacks}L)`, t0.x - 16, t0.y - 6);
@@ -7850,7 +8045,7 @@
               ctx.fillText('TABRAK!', t0.x - 16, t0.y - 18);
             }
           }
-          if (l < layers - 1) {
+          if (!simplifyStackDrawing && l < layers - 1) {
             layerGapOffset += getStackLayerGapM(p, firstLayerIndex + l);
           }
         }
@@ -7926,6 +8121,7 @@
         hiddenGroups = mapMode === '3d'
           ? getOccludedStackGroups(canvas, tileW, tileH, zScale, originX, originY)
           : new Set();
+        const stackPositions = buildPlacementStackPositions();
         const sorted = [...state.placements].sort((a, b) => {
           const depth = item => mapMode === '3d'
             ? (item.x + item.lengthM / 2 - state.warehouse.lengthM / 2) * Math.sin(map3DYaw) +
@@ -7935,9 +8131,9 @@
         });
         for (const item of sorted) {
           if (hiddenGroups.has(getPlacementStackGroupId(item))) continue;
-          const stackPosition = getPlacementStackPosition(item);
+          const stackPosition = stackPositions.get(item.id) || { baseHeight: 0, layerIndex: 0 };
           const top = stackPosition.baseHeight +
-            getPlacementVisualStackHeight(item, stackPosition.layerIndex);
+            (stackPosition.visualHeight || getPlacementVisualStackHeight(item, stackPosition.layerIndex));
           const points = [
             isoProject(item.x, item.y, top, tileW, tileH, zScale, originX, originY),
             isoProject(item.x + item.lengthM, item.y, top, tileW, tileH, zScale, originX, originY),
@@ -8231,6 +8427,7 @@
       const container = document.getElementById('inspector-content');
       const badge = document.getElementById('inspector-id-badge');
       if (!container) return;
+      renderMapToolControls();
 
       const p = state.placements.find(x => x.id === selectedPlacementId);
       if (!p) {
@@ -8243,6 +8440,8 @@
       const z = findZoneAt(p.x + 0.1, p.y + 0.1);
       const groupId = getPlacementStackGroupId(p);
       const groupItems = getStackGroupMembers(groupId);
+      const groupLayerTotal = groupItems.reduce((sum, item) =>
+        sum + Math.max(1, Math.floor(Number(item.stacks) || 1)), 0);
       const hTot = getStackGroupHeight(groupId);
       const volTot = getPlacementVolumeM3(p);
       const wTot = getPlacementWeightKg(p);
@@ -8296,8 +8495,8 @@
           </div>
 
           <div class="flex items-center justify-between bg-amber-50 border border-amber-200 p-2.5 rounded-xl">
-            <span class="font-bold text-amber-950">Tumpukan (Layer):</span>
-            <span class="font-mono font-extrabold text-sm text-[#0F2A4A]">${p.stacks} Layer</span>
+            <span class="font-bold text-amber-950">Total layer tumpukan:</span>
+            <span class="font-mono font-extrabold text-sm text-[#0F2A4A]">${groupLayerTotal} Layer</span>
           </div>
 
           <div class="flex gap-2 pt-1">
