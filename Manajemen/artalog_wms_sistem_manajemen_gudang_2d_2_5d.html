@@ -7172,7 +7172,10 @@
     }
 
     function clearWarehouseMap() {
-      if (state.role !== 'admin') return;
+      if (state.role !== 'admin') {
+        showToast('Hanya admin yang dapat membersihkan peta.', 'error');
+        return;
+      }
       if (!state.placements.length) {
         showToast('Peta sudah kosong.', 'info');
         return;
@@ -7184,11 +7187,13 @@
 
       const undoSnapshot = createAutoFitUndoSnapshot('clear-map');
       const undoBytes = getAutoFitUndoDocumentBytes(undoSnapshot);
-      if (undoBytes > 850000) {
-        showToast(`Data Undo terlalu besar untuk satu dokumen server (${undoBytes.toLocaleString('id-ID')} byte). Kosongkan peta dalam cakupan yang lebih kecil.`, 'error');
+      const canUndo = undoBytes <= 850000;
+      if (!canUndo && !window.confirm(
+        `Snapshot Undo peta terlalu besar untuk disimpan (${undoBytes.toLocaleString('id-ID')} byte). Tetap bersihkan peta tanpa opsi Undo? Stok tetap dipertahankan.`
+      )) {
         return;
       }
-      state.autoFitUndo = undoSnapshot;
+      state.autoFitUndo = canUndo ? undoSnapshot : null;
       state.placements.forEach(placement => {
         const qty = getPlacementQty(placement);
         const linkedBalance = state.unlocatedStocks.find(item => item.id === placement.sourceBalanceId);
@@ -7233,7 +7238,12 @@
       selectedPlacementId = null;
       saveState(true);
       refreshAllUI();
-      showToast('Peta dikosongkan. Stok tetap tersimpan dan dapat dikembalikan dengan Undo.', 'success');
+      showToast(
+        canUndo
+          ? 'Peta dikosongkan. Stok tetap tersimpan dan dapat dikembalikan dengan Undo.'
+          : 'Peta dikosongkan tanpa Undo karena ukuran snapshot. Stok tetap tersimpan.',
+        canUndo ? 'success' : 'info'
+      );
     }
 
     function undoAutoFitChange() {
