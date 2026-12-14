@@ -736,12 +736,12 @@
             <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">SKU / Produk</label>
             <select id="stock-filter-product" onchange="renderStockListTable()" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold text-slate-800 bg-white">
               <option value="all">Semua SKU & Produk</option>
-              <option value="sku-product">SKU dengan Produk</option>
-              <option value="sku-no-product">SKU tanpa Produk</option>
+              <option value="sku-with-stock">SKU dengan Stok</option>
+              <option value="sku-without-stock">SKU tanpa Stok</option>
               <option value="product-no-sku">Produk tanpa SKU</option>
             </select>
           </div>
-          <p class="sm:col-span-1 lg:col-span-9 text-[10px] text-slate-500">Produk dan SKU bersaldo nol tetap ditampilkan. Gunakan filter ini untuk membatasi hasil tabel dan ekspor.</p>
+          <p class="sm:col-span-1 lg:col-span-9 text-[10px] text-slate-500">Filter stok mengikuti nilai Stok Akhir pada periode terpilih. Produk tanpa SKU tampil pada Semua atau Produk tanpa SKU.</p>
         </div>
 
         <!-- Baris 3: Ringkasan Dinamis Hasil Filter -->
@@ -3038,8 +3038,8 @@
         if (filters.clientVal !== 'all' && row.clientName !== filters.clientVal) return;
         if (filters.catVal !== 'all' && row.mainType !== filters.catVal) return;
         if (filters.statusVal !== 'all' && row.status !== filters.statusVal) return;
-        if (filters.productVal === 'sku-product' && (!row.sku || !row.hasProduct)) return;
-        if (filters.productVal === 'sku-no-product' && (!row.sku || row.hasProduct)) return;
+        if (filters.productVal === 'sku-with-stock' && (!row.sku || row.endingQty <= 0)) return;
+        if (filters.productVal === 'sku-without-stock' && (!row.sku || row.endingQty > 0)) return;
         if (filters.productVal === 'product-no-sku' && (row.sku || !row.hasProduct)) return;
         if (filters.activityVal === 'inout' && row.inbound <= 0 && row.outbound <= 0) return;
         if (filters.q) {
