@@ -29,6 +29,8 @@ Dashboard WMS memakai saldo inventaris sebagai sumber KPI: total unit, SKU denga
 
 Pada tab **Daftar Produk & Stok Gudang**, tombol **Ekspor Daily Stok** menghasilkan workbook terpisah dari **Ekspor Laporan WMS Lengkap**. Ekspor Daily Stok memakai filter tanggal daftar stok, membuat nama file dan nama sheet stok dari tanggal/periode aktif, serta menyusun 16 sheet sesuai struktur workbook Daily Stok contoh. Untuk filter **Semua Waktu**, tanggal snapshot ekspor memakai tanggal hari ini.
 
+Pada tab **Stock Opname & Stock Adjustment**, pilih **Tanggal Input** sebelum membuat lembar; setiap tanggal menyimpan pencatatannya sendiri. Filter periode dan perusahaan menyaring tabel serta kedua sheet dalam tombol ekspor yang sama. Sheet **Stock_Opname** memuat seluruh SKU katalog untuk perusahaan terpilih, termasuk yang bersaldo nol atau belum diopname; sheet **Stock_Adjustment** hanya memuat baris yang memiliki selisih. Saldo historis yang tidak pernah diopname ditandai **Belum diopname** dan tidak ditebak dari saldo hari ini.
+
 ## Formulir dan dokumen A4
 
 Di Fleet Command, pilih **Dokumen A4** untuk membuka generator formulir. Template yang tersedia: PO, DO, Surat Jalan, Invoice, Berita Acara Serah Terima (BAST), dan Tanda Terima Barang. Semua template memakai logo ARTALOG dan menempatkan blok tanda tangan di bagian bawah. Isi kolom template, tambahkan sampai 8 kolom custom, lalu periksa pratinjau A4 yang diperbarui otomatis. Tombol **Cetak / Simpan PDF** membuka dialog cetak browser; pilih printer atau **Save as PDF / Simpan sebagai PDF**. Generator ini tidak menyimpan formulir ke Firestore, jadi simpan atau cetak dokumen sebelum menutupnya.

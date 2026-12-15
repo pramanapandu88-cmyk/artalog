@@ -1146,7 +1146,7 @@
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-xl font-extrabold text-slate-900">Stock Opname & Stock Adjustment</h2>
-          <p class="text-xs text-slate-500">Hitung stok fisik aktual, deteksi selisih (Variance), terapkan Adjustment ke stok & peta 2D/2.5D, serta pantau Utilization zona.</p>
+          <p class="text-xs text-slate-500">Buat lembar opname terpisah untuk setiap tanggal, catat selisih, lalu terapkan adjustment ke stok & peta. Filter tanggal dan perusahaan berlaku untuk tabel serta ekspor.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="createStockOpname()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition">
@@ -1167,9 +1167,13 @@
       <!-- Bar Filter Tanggal & Perusahaan Klien (Stock Opname & Adjustment) -->
       <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs">
         <div class="flex flex-wrap items-center gap-2.5">
+          <label class="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl font-bold text-emerald-900">
+            Tanggal Input:
+            <input type="date" id="opname-entry-date" onchange="setOpnameEntryDate()" class="bg-white border border-emerald-300 rounded-lg px-2 py-1 font-mono font-bold text-slate-900" />
+          </label>
           <div class="flex items-center gap-1.5 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-xl">
             <i data-lucide="calendar" class="w-4 h-4 text-[#0F2A4A]"></i>
-            <span class="font-bold text-[#0F2A4A]">Periode Opname:</span>
+            <span class="font-bold text-[#0F2A4A]">Filter Periode:</span>
             <label class="flex items-center gap-1 font-semibold text-slate-700">Dari
               <input type="date" id="opname-date-from" onchange="renderStockOpnameTab()" class="bg-white border border-blue-300 rounded-lg px-2 py-1 font-mono font-bold text-slate-900" />
             </label>
@@ -8686,10 +8690,10 @@
     // =====================================================================
     function syncOpnameSystemQty() {
       state.opnameRecords.forEach(rec => {
+        if (rec.applied || (rec.date && rec.date !== TODAY_STR)) return;
         const balance = rec.balanceId && state.unlocatedStocks.find(item => item.id === rec.balanceId);
         if (balance) {
           rec.systemQty = Math.max(0, Number(balance.qtyRemaining) || 0);
-          if (rec.applied) rec.physicalQty = rec.systemQty;
           rec.sku = balance.sku;
           rec.name = balance.name;
           rec.clientName = balance.clientName;
@@ -8701,7 +8705,6 @@
         if (p) {
           const curQty = getPlacementQty(p);
           rec.systemQty = curQty;
-          if (rec.applied) rec.physicalQty = curQty;
           const z = findZoneAt(p.x + 0.1, p.y + 0.1);
           rec.sku = p.sku;
           rec.name = p.name;
@@ -8717,10 +8720,11 @@
       updateDateRangeError('opname-date-range-error', dateRange);
       const clientVal = document.getElementById('opname-client-filter')?.value || 'all';
       return state.opnameRecords.filter(r => {
+        const isHistoricalRecord = r.applied || (r.date && r.date !== TODAY_STR);
         const recordExists = r.balanceId
           ? state.unlocatedStocks.some(item => item.id === r.balanceId)
           : state.placements.some(p => p.id === r.placementId);
-        if (!recordExists) return false;
+        if (!recordExists && !isHistoricalRecord) return false;
         if (!isDateInRange(r.date || TODAY_STR, dateRange)) return false;
         if (clientVal !== 'all' && r.clientName !== clientVal) return false;
         return true;
@@ -8734,6 +8738,16 @@
       if (startEl) startEl.value = '';
       if (endEl) endEl.value = '';
       if (cEl) cEl.value = 'all';
+      renderStockOpnameTab();
+    }
+
+    function setOpnameEntryDate() {
+      const entryDate = document.getElementById('opname-entry-date')?.value;
+      if (!entryDate) return;
+      const startInput = document.getElementById('opname-date-from');
+      const endInput = document.getElementById('opname-date-to');
+      if (startInput) startInput.value = entryDate;
+      if (endInput) endInput.value = entryDate;
       renderStockOpnameTab();
     }
 
@@ -8821,6 +8835,12 @@
         renderStockOpnameTab();
         return;
       }
+      if (rec.applied) {
+        const balance = rec.balanceId && state.unlocatedStocks.find(item => item.id === rec.balanceId);
+        const placement = state.placements.find(item => item.id === rec.placementId);
+        if (balance) rec.systemQty = Math.max(0, Number(balance.qtyRemaining) || 0);
+        else if (placement) rec.systemQty = getPlacementQty(placement);
+      }
       rec.physicalQty = newPhysQty;
       rec.applied = false;
       saveState();
@@ -8866,11 +8886,10 @@
         }
       }
 
-      rec.systemQty = physicalQty;
       rec.applied = true;
 
       recordInventoryHistory({
-        date: TODAY_STR,
+        date: rec.date || TODAY_STR,
         activityType: variance === 0 ? 'Stock Opname' : 'Adjustment',
         sku: rec.sku,
         itemName: rec.name,
@@ -8888,15 +8907,16 @@
     }
 
     function createStockOpname() {
+      const entryDate = document.getElementById('opname-entry-date')?.value || TODAY_STR;
       const unlocatedStocks = state.unlocatedStocks.filter(item => Number(item.qtyRemaining) > 0);
       if (!state.placements.length && !unlocatedStocks.length) {
         showToast('Belum ada saldo stok yang bisa dibuatkan lembar opname.', 'error');
         return;
       }
 
-      const todayRecords = state.opnameRecords.filter(record => record.date === TODAY_STR);
-      const existingPlacementIds = new Set(todayRecords.map(record => record.placementId).filter(Boolean));
-      const existingBalanceIds = new Set(todayRecords.map(record => record.balanceId).filter(Boolean));
+      const dateRecords = state.opnameRecords.filter(record => record.date === entryDate);
+      const existingPlacementIds = new Set(dateRecords.map(record => record.placementId).filter(Boolean));
+      const existingBalanceIds = new Set(dateRecords.map(record => record.balanceId).filter(Boolean));
       const placementRecords = state.placements
         .filter(item => !existingPlacementIds.has(item.id))
         .map(item => {
@@ -8904,7 +8924,7 @@
           const zone = findZoneAt(item.x + 0.1, item.y + 0.1);
           return {
             id: makeEntityId('OPN'),
-            date: TODAY_STR,
+            date: entryDate,
             placementId: item.id,
             sku: item.sku,
             name: item.name,
@@ -8922,7 +8942,7 @@
           const systemQty = Math.max(0, Number(item.qtyRemaining) || 0);
           return {
             id: makeEntityId('OPN'),
-            date: TODAY_STR,
+            date: entryDate,
             balanceId: item.id,
             sku: item.sku,
             name: item.name,
@@ -8937,20 +8957,24 @@
       const records = [...placementRecords, ...balanceRecords];
 
       if (!records.length) {
-        showToast('Semua saldo stok sudah masuk lembar opname hari ini.', 'info');
+        showToast(`Semua saldo stok sudah masuk lembar opname tanggal ${entryDate}.`, 'info');
         return;
       }
 
       state.opnameRecords.push(...records);
+      const startInput = document.getElementById('opname-date-from');
+      const endInput = document.getElementById('opname-date-to');
+      if (startInput) startInput.value = entryDate;
+      if (endInput) endInput.value = entryDate;
       saveState();
       refreshAllUI();
-      showToast(`${records.length} item ditambahkan ke lembar stock opname.`, 'success');
+      showToast(`${records.length} item ditambahkan ke lembar stock opname tanggal ${entryDate}.`, 'success');
     }
 
     function applyAllOpnameAdjustments() {
       let count = 0;
       let failed = 0;
-      state.opnameRecords.forEach(rec => {
+      getFilteredOpnameRecords().forEach(rec => {
         if (!rec.applied) {
           if (applySingleOpnameAdjustment(rec.id)) count++;
           else failed++;
@@ -9038,41 +9062,177 @@
       renderInventoryHistory();
     }
 
-    function exportStockOpnameExcel() {
-      const filteredRecords = getFilteredOpnameRecords();
-      const dateRange = getDateRangeFilter('opname-date-from', 'opname-date-to');
-      const wb = XLSX.utils.book_new();
+    function getOpnameReportRows(dateRange, clientFilter) {
+      const records = getFilteredOpnameRecords();
+      const inventory = getDashboardInventory();
+      const inventoryByKey = new Map(inventory.map(item => [
+        JSON.stringify([item.clientName || 'Umum', item.sku || '']),
+        item
+      ]));
+      const dates = Array.from(new Set(records.map(record => record.date || TODAY_STR))).sort();
+      if (dateRange.start && dateRange.start === dateRange.end) {
+        dates.splice(0, dates.length, dateRange.start);
+      } else if (!dates.length) {
+        dates.push(dateRange.end || dateRange.start || TODAY_STR);
+      }
+
+      const skuCompanies = new Map();
+      const addSkuCompany = (sku, clientName, master = null) => {
+        if (!sku) return;
+        const client = clientName || 'Umum';
+        if (clientFilter !== 'all' && client !== clientFilter) return;
+        const key = JSON.stringify([client, sku]);
+        const item = skuCompanies.get(key) || {
+          key, sku, clientName: client,
+          name: master?.name || sku,
+          master
+        };
+        if (!item.master && master) item.master = master;
+        if (item.name === sku && master?.name) item.name = master.name;
+        skuCompanies.set(key, item);
+      };
+
+      state.masterCatalog.forEach(master => {
+        if (clientFilter !== 'all') {
+          if (master.defaultClient && master.defaultClient !== clientFilter) return;
+          addSkuCompany(master.sku, clientFilter, master);
+          return;
+        }
+        if (master.defaultClient) {
+          addSkuCompany(master.sku, master.defaultClient, master);
+          return;
+        }
+        const clients = new Set([
+          ...inventory.filter(item => item.sku === master.sku).map(item => item.clientName),
+          ...records.filter(record => record.sku === master.sku).map(record => record.clientName)
+        ].filter(Boolean));
+        if (!clients.size) addSkuCompany(master.sku, 'Umum', master);
+        else clients.forEach(client => addSkuCompany(master.sku, client, master));
+      });
+      inventory.forEach(item => addSkuCompany(item.sku, item.clientName));
+      records.forEach(record => addSkuCompany(record.sku, record.clientName));
+
+      const collator = new Intl.Collator('id', { numeric: true, sensitivity: 'base' });
+      const sortedSkuCompanies = Array.from(skuCompanies.values()).sort((a, b) =>
+        collator.compare(a.clientName, b.clientName) || collator.compare(a.sku, b.sku)
+      );
+
+      return dates.flatMap(date => {
+        const recordsByKey = new Map();
+        records.filter(record => (record.date || TODAY_STR) === date).forEach(record => {
+          const key = JSON.stringify([record.clientName || 'Umum', record.sku || '']);
+          if (!recordsByKey.has(key)) recordsByKey.set(key, []);
+          recordsByKey.get(key).push(record);
+        });
+        return sortedSkuCompanies.map(item => {
+          const itemRecords = recordsByKey.get(item.key) || [];
+          const currentInventory = inventoryByKey.get(item.key);
+          const isCurrentDate = date === TODAY_STR;
+          const systemQty = itemRecords.length
+            ? itemRecords.reduce((sum, record) => sum + (Number(record.systemQty) || 0), 0)
+            : isCurrentDate ? Number(currentInventory?.quantity) || 0 : '';
+          const physicalQty = itemRecords.length
+            ? itemRecords.reduce((sum, record) => sum + (Number(record.physicalQty) || 0), 0)
+            : '';
+          const variance = itemRecords.length
+            ? Number(physicalQty) - Number(systemQty)
+            : '';
+          const placements = itemRecords
+            .map(record => state.placements.find(placement => placement.id === record.placementId))
+            .filter(Boolean);
+          const utilization = placements.length
+            ? Number((placements.reduce((sum, placement) => sum + computeItemUtilizationPct(placement), 0) / placements.length).toFixed(2))
+            : '';
+          return {
+            date,
+            sku: item.sku,
+            name: item.name || item.master?.name || item.sku,
+            clientName: item.clientName,
+            zone: Array.from(new Set(itemRecords.map(record => record.zoneId).filter(Boolean))).join(', ') || '',
+            systemQty,
+            physicalQty,
+            variance,
+            utilization,
+            reason: itemRecords.map(record => record.reason).filter(Boolean).join(' | '),
+            status: !itemRecords.length
+              ? 'Belum diopname'
+              : itemRecords.every(record => record.applied)
+                ? (variance === 0 ? 'Selesai' : 'Adjustment diterapkan')
+                : 'Menunggu adjustment',
+            opnameIds: itemRecords.map(record => record.id).join(', '),
+            hasRecord: itemRecords.length > 0
+          };
+        });
+      });
+    }
+
+    function getOpnameExportSheet(rows, title, subtitle) {
       const aoa = [
-        ['PT ARTHA TAMA LOGISTIK (ARTALOG) — LAPORAN STOCK OPNAME, ADJUSTMENT & UTILIZATION'],
-        [`Tanggal Cetak: ${TODAY_STR} ${getCurrentTimeHHMM()} WIB | Periode: ${getDateRangeLabel(dateRange)} | Total Baris Terfilter: ${filteredRecords.length}`],
+        [title],
+        [subtitle],
         [],
-        ['ID Opname', 'Tanggal', 'SKU', 'Nama Barang', 'Perusahaan Klien', 'Zona', 'Stok Sistem', 'Stok Fisik', 'Selisih / Adj', 'Utilization (%)', 'Alasan Adjustment', 'Status']
+        ['Tanggal', 'SKU', 'Nama Barang', 'Perusahaan Klien', 'Zona', 'Stok Sistem', 'Stok Fisik', 'Selisih / Adj', 'Utilization (%)', 'Alasan Adjustment', 'Status', 'ID Opname']
       ];
-      filteredRecords.forEach(r => {
-        const p = state.placements.find(item => item.id === r.placementId);
-        const utilPct = p ? computeItemUtilizationPct(p) : '-';
-        const diff = (Number(r.physicalQty) || 0) - (Number(r.systemQty) || 0);
-        aoa.push([r.id, r.date || TODAY_STR, r.sku, r.name, r.clientName, r.zoneId, r.systemQty, r.physicalQty, diff, utilPct, r.reason || '-', r.applied ? 'Applied' : 'Pending']);
+      rows.forEach(row => {
+        aoa.push([
+          row.date, row.sku, row.name, row.clientName, row.zone,
+          row.systemQty, row.physicalQty, row.variance, row.utilization,
+          row.reason || '-', row.status, row.opnameIds || '-'
+        ]);
       });
       const ws = XLSX.utils.aoa_to_sheet(aoa);
-      ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 11 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: 11 } }];
-      ws['!cols'] = [{ wch: 12 }, { wch: 12 }, { wch: 14 }, { wch: 28 }, { wch: 30 }, { wch: 8 }, { wch: 12 }, { wch: 12 }, { wch: 14 }, { wch: 16 }, { wch: 32 }, { wch: 12 }];
+      ws['!merges'] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 11 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: 11 } }
+      ];
+      ws['!cols'] = [
+        { wch: 13 }, { wch: 18 }, { wch: 30 }, { wch: 28 }, { wch: 20 },
+        { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 18 }, { wch: 34 },
+        { wch: 24 }, { wch: 32 }
+      ];
       styleRange(ws, 0, 0, 0, 11, STYLE_BANNER);
       styleRange(ws, 1, 1, 0, 11, STYLE_SUBBANNER);
       styleRange(ws, 3, 3, 0, 11, STYLE_THEAD);
-      for (let r = 4; r < aoa.length; r++) {
-        styleRange(ws, r, r, 0, 11, {
+      for (let row = 4; row < aoa.length; row++) {
+        styleRange(ws, row, row, 0, 11, {
           font: { name: 'Calibri', sz: 10 },
           border: BORDER_THIN,
           alignment: { vertical: 'center', wrapText: true }
         });
       }
-      XLSX.utils.book_append_sheet(wb, ws, 'Stock_Opname_Adjustment');
+      return ws;
+    }
+
+    function exportStockOpnameExcel() {
+      const dateRange = getDateRangeFilter('opname-date-from', 'opname-date-to');
+      if (!dateRange.valid) {
+        showToast('Rentang tanggal opname tidak valid.', 'error');
+        return;
+      }
+      const clientFilter = document.getElementById('opname-client-filter')?.value || 'all';
+      const reportRows = getOpnameReportRows(dateRange, clientFilter);
+      const adjustmentRows = reportRows.filter(row => row.hasRecord && row.variance !== 0);
+      const clientLabel = clientFilter === 'all' ? 'Semua_Perusahaan' : clientFilter;
+      const periodLabel = dateRange.start || dateRange.end
+        ? `${dateRange.start || 'awal'}_sd_${dateRange.end || 'akhir'}`
+        : 'Semua_Tanggal';
+      const subtitle = `Tanggal Cetak: ${TODAY_STR} ${getCurrentTimeHHMM()} WIB | Periode: ${getDateRangeLabel(dateRange)} | Perusahaan: ${clientFilter === 'all' ? 'Semua Perusahaan' : clientFilter}`;
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, getOpnameExportSheet(
+        reportRows,
+        'PT ARTHA TAMA LOGISTIK (ARTALOG) — LAPORAN STOCK OPNAME',
+        `${subtitle} | Total SKU: ${reportRows.length}`
+      ), 'Stock_Opname');
+      XLSX.utils.book_append_sheet(wb, getOpnameExportSheet(
+        adjustmentRows,
+        'PT ARTHA TAMA LOGISTIK (ARTALOG) — LAPORAN STOCK ADJUSTMENT',
+        `${subtitle} | Total Adjustment: ${adjustmentRows.length}`
+      ), 'Stock_Adjustment');
       autoFitWorkbookSheets(wb);
       writeWorkbookFile(
         wb,
-        `ARTALOG_Stock_Opname_Adjustment_${TODAY_STR}.xlsx`,
-        'Export Excel Stock Opname, Adjustment & Utilization berhasil.'
+        `ARTALOG_Stock_Opname_Adjustment_${clientLabel}_${periodLabel}.xlsx`.replace(/[<>:"/\\|?*]/g, '-'),
+        `Export Excel Opname dan Adjustment berhasil (${reportRows.length} SKU, ${adjustmentRows.length} adjustment).`
       );
     }
 
@@ -10905,6 +11065,7 @@
       const stockRefDateWrap = document.getElementById('stock-ref-date-wrap');
       if (stockRefDateWrap) stockRefDateWrap.classList.add('hidden');
       document.getElementById('stock-ref-date').value = TODAY_STR;
+      document.getElementById('opname-entry-date').value = TODAY_STR;
       updateLiveClock();
       refreshAllUI();
       window.wmsAppInitialized = true;
