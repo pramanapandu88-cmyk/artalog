@@ -1146,12 +1146,12 @@
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-xl font-extrabold text-slate-900">Stock Opname & Stock Adjustment</h2>
-          <p class="text-xs text-slate-500">Buat lembar opname terpisah untuk setiap tanggal, catat selisih, lalu terapkan adjustment ke stok & peta. Filter tanggal dan perusahaan berlaku untuk tabel serta ekspor.</p>
+          <p class="text-xs text-slate-500">Pilih Tanggal Input untuk membuka catatan hari itu. Jika belum ada lembar, klik Buat / Lengkapi Lembar Opname; isi Stok Fisik dan alasan, lalu terapkan selisih ke stok & peta.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="createStockOpname()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition">
             <i data-lucide="clipboard-check" class="w-4 h-4"></i>
-            <span>Buat Lembar Opname</span>
+            <span>Buat / Lengkapi Lembar Opname</span>
           </button>
           <button onclick="applyAllOpnameAdjustments()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition">
             <i data-lucide="check-check" class="w-4 h-4"></i>
@@ -1224,7 +1224,7 @@
       <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
           <span class="font-bold text-[#0F2A4A]">Lembar Kerja Stock Opname, Selisih & Adjustment Stok</span>
-          <span class="text-slate-500">Ubah nilai <strong>Stok Fisik</strong> atau <strong>Alasan Adjustment</strong> lalu klik <strong>Apply Adj</strong> untuk menyinkronkan ke stok & peta.</span>
+          <span class="text-slate-500">Pilih tanggal untuk menyiapkan lembar baru. Ubah <strong>Stok Fisik</strong> atau <strong>Alasan Adjustment</strong>; perubahan tersimpan, lalu klik <strong>Apply Adj</strong> untuk menerapkan selisih.</span>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
@@ -8781,10 +8781,16 @@
       document.getElementById('opname-kpi-util').textContent = `${overallUtil.toFixed(1)}%`;
 
       if (records.length === 0) {
-        const emptyMessage = state.opnameRecords.length === 0
-          ? 'Lembar belum dibuat. Klik "Buat Lembar Opname" untuk memuat saldo stok yang tersedia.'
-          : 'Tidak ada data Stock Opname & Adjustment untuk filter tanggal/perusahaan ini.';
-        tbody.innerHTML = `<tr><td colspan="9" class="py-10 text-center text-slate-400">${emptyMessage}</td></tr>`;
+        const selectedDate = document.getElementById('opname-entry-date')?.value || TODAY_STR;
+        const hasDateRecords = state.opnameRecords.some(record => record.date === selectedDate);
+        const emptyMessage = hasDateRecords
+          ? 'Tidak ada data opname untuk filter perusahaan ini.'
+          : `Belum ada lembar untuk ${selectedDate}.`;
+        const createButton = hasDateRecords ? '' : `
+          <button type="button" onclick="createStockOpname()" class="mt-3 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold">
+            Buat lembar opname ${selectedDate}
+          </button>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="py-10 text-center text-slate-500">${emptyMessage}${createButton}</td></tr>`;
         return;
       }
 
@@ -9166,41 +9172,69 @@
       });
     }
 
-    function getOpnameExportSheet(rows, title, subtitle) {
-      const aoa = [
-        [title],
-        [subtitle],
-        [],
-        ['Tanggal', 'SKU', 'Nama Barang', 'Perusahaan Klien', 'Zona', 'Stok Sistem', 'Stok Fisik', 'Selisih / Adj', 'Utilization (%)', 'Alasan Adjustment', 'Status', 'ID Opname']
-      ];
-      rows.forEach(row => {
-        aoa.push([
-          row.date, row.sku, row.name, row.clientName, row.zone,
-          row.systemQty, row.physicalQty, row.variance, row.utilization,
-          row.reason || '-', row.status, row.opnameIds || '-'
-        ]);
-      });
-      const ws = XLSX.utils.aoa_to_sheet(aoa);
+    function styleOpnameExportSheet(ws, aoa, columnWidths) {
+      const lastColumn = columnWidths.length - 1;
       ws['!merges'] = [
-        { s: { r: 0, c: 0 }, e: { r: 0, c: 11 } },
-        { s: { r: 1, c: 0 }, e: { r: 1, c: 11 } }
+        { s: { r: 0, c: 0 }, e: { r: 0, c: lastColumn } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: lastColumn } }
       ];
-      ws['!cols'] = [
-        { wch: 13 }, { wch: 18 }, { wch: 30 }, { wch: 28 }, { wch: 20 },
-        { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 18 }, { wch: 34 },
-        { wch: 24 }, { wch: 32 }
-      ];
-      styleRange(ws, 0, 0, 0, 11, STYLE_BANNER);
-      styleRange(ws, 1, 1, 0, 11, STYLE_SUBBANNER);
-      styleRange(ws, 3, 3, 0, 11, STYLE_THEAD);
+      ws['!cols'] = columnWidths.map(wch => ({ wch }));
+      styleRange(ws, 0, 0, 0, lastColumn, STYLE_BANNER);
+      styleRange(ws, 1, 1, 0, lastColumn, STYLE_SUBBANNER);
+      styleRange(ws, 3, 3, 0, lastColumn, STYLE_THEAD);
       for (let row = 4; row < aoa.length; row++) {
-        styleRange(ws, row, row, 0, 11, {
+        styleRange(ws, row, row, 0, lastColumn, {
           font: { name: 'Calibri', sz: 10 },
           border: BORDER_THIN,
           alignment: { vertical: 'center', wrapText: true }
         });
       }
       return ws;
+    }
+
+    function buildStockOpnameExportSheet(rows, subtitle) {
+      const aoa = [
+        ['PT ARTHA TAMA LOGISTIK (ARTALOG) — LAPORAN STOCK OPNAME'],
+        [subtitle],
+        [],
+        ['NO', 'TANGGAL OPNAME', 'SKU', 'NAMA BARANG', 'PERUSAHAAN KLIEN', 'STOK SISTEM', 'STOK FISIK', 'SELISIH', 'ZONA / LOKASI', 'UTILIZATION (%)', 'STATUS OPNAME', 'CATATAN', 'ID LEMBAR']
+      ];
+      rows.forEach((row, index) => aoa.push([
+        index + 1, row.date, row.sku, row.name, row.clientName,
+        row.systemQty, row.physicalQty, row.variance, row.zone || '-',
+        row.utilization, row.status, row.reason || '-', row.opnameIds || '-'
+      ]));
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      return styleOpnameExportSheet(ws, aoa, [
+        7, 16, 20, 30, 30, 16, 16, 14, 22, 18, 24, 34, 32
+      ]);
+    }
+
+    function buildStockAdjustmentExportSheet(rows, subtitle) {
+      const aoa = [
+        ['PT ARTHA TAMA LOGISTIK (ARTALOG) — LAPORAN STOCK ADJUSTMENT'],
+        [subtitle],
+        [],
+        ['NO', 'TANGGAL ADJUSTMENT', 'ID OPNAME', 'SKU', 'NAMA BARANG', 'PERUSAHAAN KLIEN', 'STOK SEBELUM', 'STOK FISIK / SETELAH', 'QTY ADJUSTMENT', 'ARAH ADJUSTMENT', 'STATUS', 'ALASAN']
+      ];
+      rows.forEach((row, index) => aoa.push([
+        index + 1,
+        row.date,
+        row.opnameIds || '-',
+        row.sku,
+        row.name,
+        row.clientName,
+        row.systemQty,
+        row.physicalQty,
+        row.variance,
+        row.variance > 0 ? 'Penambahan' : 'Pengurangan',
+        row.status,
+        row.reason || '-'
+      ]));
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      return styleOpnameExportSheet(ws, aoa, [
+        7, 18, 32, 20, 30, 30, 16, 20, 18, 20, 24, 36
+      ]);
     }
 
     function exportStockOpnameExcel() {
@@ -9218,14 +9252,12 @@
         : 'Semua_Tanggal';
       const subtitle = `Tanggal Cetak: ${TODAY_STR} ${getCurrentTimeHHMM()} WIB | Periode: ${getDateRangeLabel(dateRange)} | Perusahaan: ${clientFilter === 'all' ? 'Semua Perusahaan' : clientFilter}`;
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, getOpnameExportSheet(
+      XLSX.utils.book_append_sheet(wb, buildStockOpnameExportSheet(
         reportRows,
-        'PT ARTHA TAMA LOGISTIK (ARTALOG) — LAPORAN STOCK OPNAME',
         `${subtitle} | Total SKU: ${reportRows.length}`
       ), 'Stock_Opname');
-      XLSX.utils.book_append_sheet(wb, getOpnameExportSheet(
+      XLSX.utils.book_append_sheet(wb, buildStockAdjustmentExportSheet(
         adjustmentRows,
-        'PT ARTHA TAMA LOGISTIK (ARTALOG) — LAPORAN STOCK ADJUSTMENT',
         `${subtitle} | Total Adjustment: ${adjustmentRows.length}`
       ), 'Stock_Adjustment');
       autoFitWorkbookSheets(wb);
