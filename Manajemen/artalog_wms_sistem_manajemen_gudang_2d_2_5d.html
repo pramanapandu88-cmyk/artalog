@@ -1153,7 +1153,7 @@
             <i data-lucide="clipboard-check" class="w-4 h-4"></i>
             <span>Buat / Lengkapi Lembar Opname</span>
           </button>
-          <button onclick="applyAllOpnameAdjustments()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition">
+          <button id="opname-apply-all-button" onclick="applyAllOpnameAdjustments()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition">
             <i data-lucide="check-check" class="w-4 h-4"></i>
             <span>Terapkan Semua Selisih (Adjustment)</span>
           </button>
@@ -2190,6 +2190,7 @@
     let selectedMoveGroupIds = new Set();
     let selectedZoneId = null;
     let selectedPlacementId = state.placements[0]?.id || null;
+    let opnameBatchApplying = false;
     let pendingBalancePlacementId = null;
     let mapListFilter = 'all';
     let stockPeriodFilter = 'all';
@@ -8690,7 +8691,7 @@
     // =====================================================================
     function syncOpnameSystemQty() {
       state.opnameRecords.forEach(rec => {
-        if (rec.applied || (rec.date && rec.date !== TODAY_STR)) return;
+        if (rec.applied || !rec.date || rec.date !== TODAY_STR) return;
         const balance = rec.balanceId && state.unlocatedStocks.find(item => item.id === rec.balanceId);
         if (balance) {
           rec.systemQty = Math.max(0, Number(balance.qtyRemaining) || 0);
@@ -8725,7 +8726,7 @@
           ? state.unlocatedStocks.some(item => item.id === r.balanceId)
           : state.placements.some(p => p.id === r.placementId);
         if (!recordExists && !isHistoricalRecord) return false;
-        if (!isDateInRange(r.date || TODAY_STR, dateRange)) return false;
+        if (!isDateInRange(r.date || '', dateRange)) return false;
         if (clientVal !== 'all' && r.clientName !== clientVal) return false;
         return true;
       });
@@ -8735,8 +8736,9 @@
       const startEl = document.getElementById('opname-date-from');
       const endEl = document.getElementById('opname-date-to');
       const cEl = document.getElementById('opname-client-filter');
-      if (startEl) startEl.value = '';
-      if (endEl) endEl.value = '';
+      const selectedDate = document.getElementById('opname-entry-date')?.value || TODAY_STR;
+      if (startEl) startEl.value = selectedDate;
+      if (endEl) endEl.value = selectedDate;
       if (cEl) cEl.value = 'all';
       renderStockOpnameTab();
     }
@@ -8803,7 +8805,7 @@
 
         return `
           <tr class="hover:bg-slate-50 transition">
-            <td class="py-3 px-3 font-mono font-bold text-slate-700">${r.date || TODAY_STR}</td>
+            <td class="py-3 px-3 font-mono font-bold text-slate-700">${r.date || 'Tanggal tidak tercatat'}</td>
             <td class="py-3 px-3">
               <span class="font-bold text-slate-900 block">${r.name || '—'}</span>
               <span class="font-mono text-[10px] text-slate-500">${r.sku || '—'} • ${locationLabel}</span>
@@ -8814,19 +8816,19 @@
             </td>
             <td class="py-3 px-3 text-right font-mono font-bold text-slate-700">${Number(r.systemQty).toLocaleString('id-ID')}</td>
             <td class="py-3 px-3 text-right">
-              <input type="number" min="0" value="${r.physicalQty}" onchange="onOpnamePhysicalChange('${r.id}', Number(this.value))" class="w-20 px-2 py-1 rounded-lg border border-slate-300 font-mono font-extrabold text-right text-[#1D4ED8] bg-white" />
+              <input type="number" min="0" value="${r.physicalQty}" ${r.applied ? 'disabled' : ''} onchange="onOpnamePhysicalChange('${r.id}', Number(this.value))" class="w-20 px-2 py-1 rounded-lg border border-slate-300 font-mono font-extrabold text-right text-[#1D4ED8] bg-white disabled:bg-slate-100 disabled:text-slate-500" />
             </td>
             <td class="py-3 px-3 text-right font-mono font-extrabold ${variance === 0 ? 'text-slate-500' : (variance > 0 ? 'text-emerald-700' : 'text-red-600')}">
               ${variance > 0 ? '+' + variance : variance}
             </td>
             <td class="py-3 px-3 text-right font-mono font-bold text-slate-800">${utilPct === null ? '—' : `${utilPct.toFixed(1)}%`}</td>
             <td class="py-3 px-3">
-              <input type="text" value="${r.reason || ''}" onchange="onOpnameReasonChange('${r.id}', this.value)" class="w-full min-w-[170px] px-2 py-1 rounded-lg border border-slate-200 text-xs bg-white" />
+              <input type="text" value="${r.reason || ''}" ${r.applied ? 'disabled' : ''} onchange="onOpnameReasonChange('${r.id}', this.value)" class="w-full min-w-[170px] px-2 py-1 rounded-lg border border-slate-200 text-xs bg-white disabled:bg-slate-100 disabled:text-slate-500" />
             </td>
             <td class="py-3 px-3 text-right whitespace-nowrap">
-              <button onclick="applySingleOpnameAdjustment('${r.id}')" class="px-2.5 py-1.5 rounded-lg ${r.applied ? 'bg-slate-100 text-slate-600' : 'bg-emerald-600 hover:bg-emerald-700 text-white'} font-bold text-[11px]">
-                ${r.applied ? 'Tercatat' : 'Apply Adj'}
-              </button>
+              ${r.applied
+                ? `<button onclick="cancelOpnameAdjustment('${r.id}')" ${r.appliedSnapshot ? '' : 'disabled title="Adjustment lama ini tidak menyimpan snapshot stok, sehingga tidak dapat dibatalkan otomatis dengan aman."'} class="px-2.5 py-1.5 rounded-lg ${r.appliedSnapshot ? 'bg-rose-600 hover:bg-rose-700 text-white' : 'bg-slate-100 text-slate-500 cursor-not-allowed'} font-bold text-[11px]">${r.appliedSnapshot ? 'Batalkan Adj' : 'Tercatat (lama)'}</button>`
+                : `<button onclick="applySingleOpnameAdjustment('${r.id}')" ${opnameBatchApplying ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px]">Apply Adj</button>`}
             </td>
           </tr>
         `;
@@ -8836,19 +8838,17 @@
     function onOpnamePhysicalChange(opnameId, newPhysQty) {
       const rec = state.opnameRecords.find(r => r.id === opnameId);
       if (!rec) return;
+      if (opnameBatchApplying || rec.applied) {
+        showToast('Batalkan adjustment terlebih dahulu sebelum mengubah stok fisik.', 'error');
+        renderStockOpnameTab();
+        return;
+      }
       if (!Number.isInteger(newPhysQty) || newPhysQty < 0) {
         showToast('Jumlah fisik harus bilangan bulat nol atau lebih.', 'error');
         renderStockOpnameTab();
         return;
       }
-      if (rec.applied) {
-        const balance = rec.balanceId && state.unlocatedStocks.find(item => item.id === rec.balanceId);
-        const placement = state.placements.find(item => item.id === rec.placementId);
-        if (balance) rec.systemQty = Math.max(0, Number(balance.qtyRemaining) || 0);
-        else if (placement) rec.systemQty = getPlacementQty(placement);
-      }
       rec.physicalQty = newPhysQty;
-      rec.applied = false;
       saveState();
       renderStockOpnameTab();
     }
@@ -8856,30 +8856,55 @@
     function onOpnameReasonChange(opnameId, text) {
       const rec = state.opnameRecords.find(r => r.id === opnameId);
       if (!rec) return;
+      if (opnameBatchApplying || rec.applied) {
+        showToast('Batalkan adjustment terlebih dahulu sebelum mengubah alasan.', 'error');
+        renderStockOpnameTab();
+        return;
+      }
       rec.reason = text.trim();
       saveState();
     }
 
-    function applySingleOpnameAdjustment(opnameId) {
+    function applySingleOpnameAdjustment(opnameId, options = {}) {
+      const { deferSave = false, deferRefresh = false, notify = true } = options;
+      if (opnameBatchApplying && !deferRefresh) return false;
       const rec = state.opnameRecords.find(r => r.id === opnameId);
-      if (!rec) return false;
+      if (!rec || rec.applied) return false;
+      if (!rec.date) {
+        if (notify) showToast('Tanggal pada catatan lama ini tidak tercatat. Buat lembar opname dengan tanggal yang benar sebelum menerapkan adjustment.', 'error');
+        return false;
+      }
       const p = state.placements.find(item => item.id === rec.placementId);
       const balance = rec.balanceId && state.unlocatedStocks.find(item => item.id === rec.balanceId);
       if (!p && !balance) {
-        showToast('Saldo atau lokasi stok untuk opname ini sudah tidak tersedia.', 'error');
+        if (notify) showToast('Saldo atau lokasi stok untuk opname ini sudah tidak tersedia.', 'error');
         return false;
       }
       const physicalQty = Number(rec.physicalQty);
       if (!Number.isInteger(physicalQty) || physicalQty < 0) {
-        showToast('Jumlah fisik harus bilangan bulat nol atau lebih.', 'error');
+        if (notify) showToast('Jumlah fisik harus bilangan bulat nol atau lebih.', 'error');
         return false;
       }
       const variance = physicalQty - (Number(rec.systemQty) || 0);
+      const sourceBalance = p && p.sourceBalanceId
+        ? state.unlocatedStocks.find(item => item.id === p.sourceBalanceId)
+        : null;
+      const placementIndex = p ? state.placements.indexOf(p) : -1;
+      const appliedSnapshot = {
+        kind: balance ? 'balance' : 'placement',
+        balanceId: balance ? balance.id : (sourceBalance ? sourceBalance.id : null),
+        balanceBefore: balance
+          ? JSON.parse(JSON.stringify(balance))
+          : (sourceBalance ? JSON.parse(JSON.stringify(sourceBalance)) : null),
+        placementBefore: p ? JSON.parse(JSON.stringify(p)) : null,
+        placementIndex,
+        balanceAfter: null,
+        placementAfter: null
+      };
 
       if (balance) {
         adjustBalanceStock(balance, variance, variance);
       } else {
-        const sourceBalance = state.unlocatedStocks.find(item => item.id === p.sourceBalanceId);
         if (sourceBalance) adjustBalanceStock(sourceBalance, physicalQty - getPlacementQty(p));
         if (physicalQty > 0) {
           const unitsPerStack = p.mainType === 'Pallet' ? 1 : 25;
@@ -8892,7 +8917,22 @@
         }
       }
 
+      const affectedBalance = appliedSnapshot.balanceId
+        ? state.unlocatedStocks.find(item => item.id === appliedSnapshot.balanceId)
+        : null;
+      appliedSnapshot.balanceAfter = affectedBalance
+        ? JSON.parse(JSON.stringify(affectedBalance))
+        : null;
+      const affectedPlacement = p
+        ? state.placements.find(item => item.id === p.id)
+        : null;
+      appliedSnapshot.placementAfter = affectedPlacement
+        ? JSON.parse(JSON.stringify(affectedPlacement))
+        : null;
+      rec.appliedSnapshot = appliedSnapshot;
+      rec.appliedDeltaQty = variance;
       rec.applied = true;
+      delete rec.reversedAt;
 
       recordInventoryHistory({
         date: rec.date || TODAY_STR,
@@ -8906,9 +8946,71 @@
         refNote: `${rec.id} • ${rec.reason || 'Stock Opname & Adjustment'}`
       });
 
+      if (!deferSave) saveState();
+      if (!deferRefresh) refreshAllUI();
+      if (notify) showToast(`Opname/Adjustment ${rec.sku} (${variance >= 0 ? '+' : ''}${variance} unit) tersimpan ke Inventory History.`, 'success');
+      return true;
+    }
+
+    function cancelOpnameAdjustment(opnameId) {
+      if (opnameBatchApplying) return false;
+      const rec = state.opnameRecords.find(item => item.id === opnameId);
+      const snapshot = rec && rec.appliedSnapshot;
+      if (!rec || !rec.applied) return false;
+      if (!snapshot) {
+        showToast('Adjustment lama tidak memiliki snapshot sebelum/sesudah; pembatalan otomatis tidak aman. Buat adjustment koreksi setelah memeriksa saldo.', 'error');
+        return false;
+      }
+
+      const currentBalance = snapshot.balanceId
+        ? state.unlocatedStocks.find(item => item.id === snapshot.balanceId)
+        : null;
+      const currentPlacement = snapshot.placementBefore
+        ? state.placements.find(item => item.id === snapshot.placementBefore.id)
+        : null;
+      const balanceMatches = snapshot.balanceAfter
+        ? currentBalance && JSON.stringify(currentBalance) === JSON.stringify(snapshot.balanceAfter)
+        : !currentBalance;
+      const placementMatches = snapshot.placementAfter
+        ? currentPlacement && JSON.stringify(currentPlacement) === JSON.stringify(snapshot.placementAfter)
+        : !currentPlacement;
+      if (!balanceMatches || !placementMatches) {
+        showToast('Stok terkait sudah berubah setelah adjustment. Pembatalan otomatis dihentikan agar perubahan lain tidak tertimpa; periksa saldo dan buat adjustment koreksi.', 'error');
+        return false;
+      }
+
+      if (snapshot.balanceBefore) {
+        Object.keys(currentBalance).forEach(key => delete currentBalance[key]);
+        Object.assign(currentBalance, JSON.parse(JSON.stringify(snapshot.balanceBefore)));
+      }
+      if (snapshot.placementBefore) {
+        if (currentPlacement) {
+          Object.keys(currentPlacement).forEach(key => delete currentPlacement[key]);
+          Object.assign(currentPlacement, JSON.parse(JSON.stringify(snapshot.placementBefore)));
+        } else {
+          const restoreIndex = Math.max(0, Math.min(snapshot.placementIndex, state.placements.length));
+          state.placements.splice(restoreIndex, 0, JSON.parse(JSON.stringify(snapshot.placementBefore)));
+        }
+      }
+      rec.applied = false;
+      rec.reversedAt = `${TODAY_STR} ${getCurrentTimeHHMM()}`;
+      const reversedDelta = -(Number(rec.appliedDeltaQty) || 0);
+      recordInventoryHistory({
+        date: TODAY_STR,
+        activityType: 'Adjustment',
+        sku: rec.sku,
+        itemName: rec.name,
+        clientName: rec.clientName,
+        zoneId: rec.balanceId ? 'Belum Berlokasi' : rec.zoneId,
+        deltaQty: reversedDelta,
+        balanceQty: getInventoryQtyBySku(rec.sku, rec.clientName),
+        refNote: `${rec.id} • Pembatalan adjustment${rec.reason ? `: ${rec.reason}` : ''}`
+      });
+      delete rec.appliedSnapshot;
+      delete rec.appliedDeltaQty;
       saveState();
       refreshAllUI();
-      showToast(`Opname/Adjustment ${rec.sku} (${variance >= 0 ? '+' : ''}${variance} unit) tersimpan ke Inventory History.`, 'success');
+      showToast(`Adjustment ${rec.sku} dibatalkan dan stok dikembalikan ke kondisi sebelum penerapan.`, 'success');
       return true;
     }
 
@@ -8977,23 +9079,52 @@
       showToast(`${records.length} item ditambahkan ke lembar stock opname tanggal ${entryDate}.`, 'success');
     }
 
-    function applyAllOpnameAdjustments() {
+    async function applyAllOpnameAdjustments() {
+      if (opnameBatchApplying) return;
       let count = 0;
       let failed = 0;
-      getFilteredOpnameRecords().forEach(rec => {
-        if (!rec.applied) {
-          if (applySingleOpnameAdjustment(rec.id)) count++;
+      const pendingRecords = getFilteredOpnameRecords().filter(record => !record.applied);
+      if (!pendingRecords.length) {
+        showToast('Semua item Stock Opname sudah sesuai dengan stok sistem.', 'info');
+        return;
+      }
+      const button = document.getElementById('opname-apply-all-button');
+      const originalLabel = button?.querySelector('span')?.textContent || 'Terapkan Semua Selisih (Adjustment)';
+      opnameBatchApplying = true;
+      if (button) {
+        button.disabled = true;
+        button.querySelector('span').textContent = 'Menerapkan...';
+      }
+      try {
+        for (let index = 0; index < pendingRecords.length; index += 1) {
+          if (applySingleOpnameAdjustment(pendingRecords[index].id, {
+            deferSave: true,
+            deferRefresh: true,
+            notify: false
+          })) count++;
           else failed++;
+
+          if ((index + 1) % 25 === 0) {
+            saveState();
+            await new Promise(resolve => setTimeout(resolve, 0));
+          }
         }
-      });
-      showToast(
-        failed > 0
-          ? `${count} penyesuaian diterapkan, ${failed} gagal. Periksa pesan error dan lokasi stok terkait.`
-          : count > 0
-          ? `${count} penyesuaian Stock Opname & Adjustment berhasil diterapkan.`
-          : 'Semua item Stock Opname sudah sesuai dengan stok sistem.',
-        failed > 0 ? 'error' : (count > 0 ? 'success' : 'info')
-      );
+        if (count) saveState();
+        refreshAllUI();
+        showToast(
+          failed > 0
+            ? `${count} penyesuaian diterapkan, ${failed} gagal. Periksa data saldo yang gagal.`
+            : `${count} penyesuaian Stock Opname & Adjustment berhasil diterapkan.`,
+          failed > 0 ? 'error' : 'success'
+        );
+      } finally {
+        opnameBatchApplying = false;
+        if (button) {
+          button.disabled = false;
+          button.querySelector('span').textContent = originalLabel;
+        }
+        renderStockOpnameTab();
+      }
     }
 
     function getFilteredInventoryHistory() {
@@ -9075,7 +9206,7 @@
         JSON.stringify([item.clientName || 'Umum', item.sku || '']),
         item
       ]));
-      const dates = Array.from(new Set(records.map(record => record.date || TODAY_STR))).sort();
+      const dates = Array.from(new Set(records.map(record => record.date || 'Tanpa Tanggal'))).sort();
       if (dateRange.start && dateRange.start === dateRange.end) {
         dates.splice(0, dates.length, dateRange.start);
       } else if (!dates.length) {
@@ -9125,7 +9256,7 @@
 
       return dates.flatMap(date => {
         const recordsByKey = new Map();
-        records.filter(record => (record.date || TODAY_STR) === date).forEach(record => {
+        records.filter(record => (record.date || 'Tanpa Tanggal') === date).forEach(record => {
           const key = JSON.stringify([record.clientName || 'Umum', record.sku || '']);
           if (!recordsByKey.has(key)) recordsByKey.set(key, []);
           recordsByKey.get(key).push(record);
@@ -11098,6 +11229,8 @@
       if (stockRefDateWrap) stockRefDateWrap.classList.add('hidden');
       document.getElementById('stock-ref-date').value = TODAY_STR;
       document.getElementById('opname-entry-date').value = TODAY_STR;
+      document.getElementById('opname-date-from').value = TODAY_STR;
+      document.getElementById('opname-date-to').value = TODAY_STR;
       updateLiveClock();
       refreshAllUI();
       window.wmsAppInitialized = true;
