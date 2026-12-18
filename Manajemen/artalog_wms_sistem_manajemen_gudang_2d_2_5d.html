@@ -1331,6 +1331,20 @@
         <button onclick="setMasterFilter('Pallet')" id="mcat-Pallet" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50">Khusus Pallet</button>
       </div>
 
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <label class="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+          Perusahaan
+          <select id="master-filter-company" onchange="renderMasterCatalog()" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold normal-case tracking-normal text-slate-800">
+            <option value="all">Semua Perusahaan</option>
+          </select>
+        </label>
+        <label class="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+          Cari Produk / Pallet
+          <input type="search" id="master-search" oninput="renderMasterCatalog()" placeholder="Cari SKU, nama, jenis, perusahaan, atau PIC..." class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold normal-case tracking-normal text-slate-800 placeholder:font-normal placeholder:text-slate-400" />
+        </label>
+      </div>
+      <p id="master-filter-count" class="text-[11px] text-slate-500"></p>
+
       <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
@@ -2937,6 +2951,7 @@
             outbound: 0,
             adjustment: 0,
             currentQty: 0,
+            currentVolumeM3: 0,
             openingQty: 0,
             endingQty: 0,
             unitVolumeM3: 0,
@@ -2959,8 +2974,9 @@
 
       const currentInventory = getDashboardInventory();
       currentInventory.forEach(stock => {
-        const row = ensureRow(stock, stock.sku);
+        const row = ensureRow(stock, stock.sku || stock.id);
         row.currentQty = Number(stock.quantity) || 0;
+        row.currentVolumeM3 = Number(stock.volumeM3) || 0;
       });
 
       (state.unlocatedStocks || []).forEach(item => ensureRow(item, item.id));
@@ -3001,10 +3017,7 @@
         const itemForVolume = row.items.find(item => getStockUnitVolumeM3(item, master) > 0) || {};
         row.unitVolumeM3 = getStockUnitVolumeM3(itemForVolume, master);
         if (!row.unitVolumeM3 && row.currentQty > 0) {
-          const current = currentInventory.find(stock =>
-            stock.sku === row.sku && (stock.clientName || 'Umum') === row.clientName
-          );
-          if (current && current.volumeM3 > 0) row.unitVolumeM3 = current.volumeM3 / row.currentQty;
+          if (row.currentVolumeM3 > 0) row.unitVolumeM3 = row.currentVolumeM3 / row.currentQty;
         }
 
         const placements = row.items.filter(item => state.placements.includes(item));
@@ -3053,9 +3066,13 @@
           else row.adjustment += delta;
         });
         row.openingQty = row.endingQty - row.inbound + row.outbound - row.adjustment;
-        row.totalVolumeM3 = row.unitVolumeM3 > 0 && row.endingQty >= 0
-          ? row.unitVolumeM3 * row.endingQty
-          : null;
+        row.totalVolumeM3 = row.endingQty < 0
+          ? null
+          : !filters.range.start && !filters.range.end && row.unitVolumeM3 > 0
+            ? row.currentVolumeM3
+            : row.unitVolumeM3 > 0
+              ? row.unitVolumeM3 * row.endingQty
+              : null;
 
         const hasPeriodMovement = row.inbound > 0 || row.outbound > 0 || row.adjustment !== 0;
         if (row.currentQty <= 0 && row.endingQty <= 0 && !hasPeriodMovement && !master) return;
@@ -5419,7 +5436,35 @@
     function renderMasterCatalog() {
       const tbody = document.getElementById('master-catalog-tbody');
       if (!tbody) return;
-      const items = state.masterCatalog.filter(m => masterCatFilter === 'all' || m.mainType === masterCatFilter);
+      const companyFilter = document.getElementById('master-filter-company');
+      const selectedCompany = companyFilter?.value || 'all';
+      const companies = Array.from(new Set([
+        ...(state.masterCompanies || []).map(company => company.name),
+        ...state.masterCatalog.map(master => master.defaultClient)
+      ].filter(Boolean))).sort(new Intl.Collator('id', { sensitivity: 'base' }).compare);
+      if (companyFilter) {
+        companyFilter.replaceChildren(new Option('Semua Perusahaan', 'all'));
+        companies.forEach(company => companyFilter.add(new Option(company, company)));
+        companyFilter.value = companies.includes(selectedCompany) ? selectedCompany : 'all';
+      }
+
+      const query = (document.getElementById('master-search')?.value || '').trim().toLocaleLowerCase('id-ID');
+      const allItems = state.masterCatalog;
+      const items = allItems.filter(master => {
+        if (masterCatFilter !== 'all' && master.mainType !== masterCatFilter) return false;
+        if (companyFilter?.value && companyFilter.value !== 'all' && master.defaultClient !== companyFilter.value) return false;
+        if (!query) return true;
+        return [
+          master.sku,
+          master.name,
+          master.mainType,
+          master.subType,
+          master.defaultClient,
+          master.defaultPic
+        ].some(value => String(value || '').toLocaleLowerCase('id-ID').includes(query));
+      });
+      const count = document.getElementById('master-filter-count');
+      if (count) count.textContent = `Menampilkan ${items.length} dari ${allItems.length} item master`;
 
       tbody.innerHTML = items.map(m => `
         <tr class="hover:bg-slate-50 transition">
@@ -5460,7 +5505,8 @@
         </tr>
       `).join('');
       if (!items.length) {
-        tbody.innerHTML = '<tr><td colspan="7" class="py-10 text-center text-slate-400">Belum ada produk atau pallet. Tambahkan item master untuk mulai.</td></tr>';
+        const hasFilters = masterCatFilter !== 'all' || (companyFilter?.value && companyFilter.value !== 'all') || query;
+        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400">${hasFilters ? 'Tidak ada produk atau pallet yang cocok dengan filter.' : 'Belum ada produk atau pallet. Tambahkan item master untuk mulai.'}</td></tr>`;
       }
     }
 
@@ -5817,15 +5863,21 @@
 
     function getPlacementVolumeM3(p) {
       if (p.sourceBalanceId) return (Number(p.qty) || 0) * (Number(p.unitVolumeM3) || 0);
-      return p.lengthM * p.widthM * p.heightM * p.stacks;
+      const master = findStockMaster(p.sku, p.clientName);
+      const unitVolume = getStockUnitVolumeM3(p, master);
+      const quantity = getPlacementQty(p);
+      if (unitVolume > 0) return unitVolume * quantity;
+      if (quantity <= 0) return 0;
+      return (Number(p.lengthM) || 0) * (Number(p.widthM) || 0) * (Number(p.heightM) || 0) * (Number(p.stacks) || 0);
     }
 
-    function getUnlocatedStockVolumeM3(stock, qty = Number(stock.qtyTotal) || 0) {
+    function getUnlocatedStockVolumeM3(stock, qty = Number(stock.qtyTotal) || 0, master = null) {
+      if (qty <= 0) return 0;
       const totalVolume = Number(stock.totalVolumeM3);
       if (stock.totalVolumeM3 !== null && stock.totalVolumeM3 !== undefined && stock.totalVolumeM3 !== '' && Number.isFinite(totalVolume)) {
         return totalVolume;
       }
-      return (Number(stock.unitVolumeM3) || 0) * qty;
+      return getStockBalanceUnitVolumeM3(stock, master) * qty;
     }
 
     function getDashboardInventory() {
@@ -5839,7 +5891,7 @@
         const key = JSON.stringify([clientName, sku || `id:${item.id || stocksBySku.size}`]);
         let stock = stocksBySku.get(key);
         if (!stock) {
-          stock = { clientName, sku, quantity: 0, unlocatedQty: 0, volumeM3: 0, weightKg: 0, hasWeight: false };
+          stock = { id: item.id || key, clientName, sku, quantity: 0, unlocatedQty: 0, volumeM3: 0, weightKg: 0, hasWeight: false };
           stocksBySku.set(key, stock);
         }
         stock.quantity += quantity;
@@ -5860,7 +5912,7 @@
           item,
           quantity,
           Math.max(0, Number(item.qtyRemaining) || 0),
-          getUnlocatedStockVolumeM3(item, quantity),
+          getUnlocatedStockVolumeM3(item, quantity, master),
           hasWeight ? quantity * unitWeightKg : 0,
           hasWeight
         );

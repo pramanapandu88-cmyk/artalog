@@ -1,0 +1,77 @@
+Attached Element Context from Integrated Browser
+
+Element: span
+
+URL: file:///C:/Users/prama/Desktop/artalog/Manajemen/artalog_wms_sistem_manajemen_gudang_2d_2_5d.html
+
+HTML Path: html > body.bg-slate-100.text-slate-800.font-sans.min-h-screen.flex.flex-col > main.flex-1.max-w-[1520px].w-full.mx-auto.px-4.sm:px-6.py-6 > section#tab-opname.space-y-5 > div.flex.flex-wrap.items-center.justify-between.gap-3 > div.flex.flex-wrap.items-center.gap-2 > button.px-4.py-2.5.rounded-xl.bg-emerald-600.hover:bg-emerald-700.text-white.font-bold.text-xs.flex.items-center.gap-1.5.shadow-xs.transition > span
+
+Outer HTML:
+```html
+<span>Terapkan Semua Selisih (Adjustment)</span>
+```
+
+Dimensions:
+- top: 264px
+- left: 314px
+- width: 220px
+- height: 16px
+
+CSS:
+```css
+*, ::before, ::after { --tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }
+*, ::after, ::before { box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb }
+
+/* Pseudo-elements */
+::after, ::before { --tw-content:'' }
+::-webkit-scrollbar { width: 6px;
+      height: 6px; }
+::-webkit-scrollbar-thumb { background: #cbd5e1;
+      border-radius: 9999px; }
+::-webkit-scrollbar-track { background: #f1f5f9; }
+
+/* Inherited */
+button, input, optgroup, select, textarea { font-family:inherit; font-feature-settings:inherit; font-size:100%; font-weight:inherit; line-height:inherit; letter-spacing:inherit; color:inherit }
+button, select { text-transform:none }
+[role=button], button { cursor:pointer }
+.text-xs { font-size:0.75rem; line-height:1rem }
+.font-bold { font-weight:700 }
+.text-white { color:rgb(255 255 255 / var(--tw-text-opacity, 1)) }
+body { line-height:inherit }
+.font-sans { font-family:Inter, sans-serif }
+.text-slate-800 { color:rgb(30 41 59 / var(--tw-text-opacity, 1)) }
+:host, html { line-height:1.5; tab-size:4; font-family:Inter, sans-serif; font-feature-settings:normal }
+
+/* Resolved values */
+border-radius: 0px;
+border: 0px solid rgb(229, 231, 235);
+background-attachment: scroll;
+background-clip: border-box;
+background-color: rgba(0, 0, 0, 0);
+background-image: none;
+background-origin: padding-box;
+background-position-x: 0%;
+background-position-y: 0%;
+background-repeat: repeat;
+background-size: auto;
+box-sizing: border-box;
+color: rgb(255, 255, 255);
+cursor: pointer;
+display: block;
+font-family: Inter, sans-serif;
+font-feature-settings: normal;
+font-size: 12px;
+font-weight: 700;
+height: 16px;
+letter-spacing: normal;
+line-height: 16px;
+tab-size: 4;
+text-align: center /*UA*/;
+text-indent: 0px /*UA*/;
+text-transform: none;
+width: 219.844px;
+word-spacing: 0px /*UA*/;
+
+/* CSS variables */
+--tw-text-opacity: 1;
+```
