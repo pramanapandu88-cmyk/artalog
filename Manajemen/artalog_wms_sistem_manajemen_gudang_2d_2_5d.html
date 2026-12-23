@@ -948,10 +948,6 @@
                   <input type="number" id="gate-volume-m3" step="any" readonly placeholder="Volume belum tersedia" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono font-bold bg-slate-50" />
                 </div>
               </div>
-              <div>
-                <label class="block text-[11px] font-bold text-slate-700 mb-1">Zona Gudang</label>
-                <select id="gate-zone" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold bg-white"></select>
-              </div>
               <div id="gate-extra-sku-rows" class="space-y-2"></div>
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <button type="button" onclick="addSingleGateSkuRow()" class="px-3 py-1.5 rounded-lg bg-white border border-blue-300 text-blue-800 font-bold hover:bg-blue-100">
@@ -1056,7 +1052,7 @@
               <input type="checkbox" id="gate-auto-sync" checked class="w-4 h-4 accent-emerald-600" />
               <span class="text-[11px] font-bold text-emerald-900">Otomatis sinkronkan ke Stok saat status "Selesai"</span>
             </label>
-            <p class="px-3 -mt-2 text-[10px] text-slate-600">Inbound masuk sebagai saldo belum berlokasi tanpa mengubah peta. Outbound mengurangi stok di peta jika stok tersedia di sana.</p>
+            <p class="px-3 -mt-2 text-[10px] text-slate-600">Inbound langsung menambah saldo stok gudang; Outbound mengurangi saldo stok yang tersedia.</p>
 
             <button type="submit" class="w-full py-2.5 rounded-xl bg-[#0F2A4A] hover:bg-blue-900 text-white font-bold text-xs shadow flex items-center justify-center gap-1.5 transition">
               <i data-lucide="check-circle-2" class="w-4 h-4"></i>
@@ -1644,7 +1640,7 @@
       <div class="p-5 space-y-3 text-sm">
         <p id="gate-finish-confirmation-summary" class="text-slate-700"></p>
         <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-          Pastikan jumlah dan zona setiap SKU sudah benar. Setelah dikonfirmasi, saldo stok gudang akan diperbarui.
+          Pastikan jumlah setiap SKU sudah benar. Setelah dikonfirmasi, saldo stok gudang akan diperbarui.
         </div>
         <input type="hidden" id="gate-finish-confirmation-log-id" />
         <input type="hidden" id="gate-finish-confirmation-items" />
@@ -2213,14 +2209,6 @@
     }
 
     function onSingleGateClientChange() {
-      const cname = document.getElementById('gate-client').value;
-      const cmp = state.masterCompanies.find(c => c.name === cname);
-      if (cmp && cmp.defaultZone) {
-        const zSel = document.getElementById('gate-zone');
-        if (zSel && state.zones.some(z => z.id === cmp.defaultZone)) {
-          zSel.value = cmp.defaultZone;
-        }
-      }
       syncSingleGateReturnReferenceDefaults();
     }
 
@@ -2832,7 +2820,6 @@
     // =====================================================================
     function populateGateFormSelects() {
       const mstSel = document.getElementById('gate-master-item');
-      const zoneSel = document.getElementById('gate-zone');
       const clientFilterSel = document.getElementById('gate-client-filter');
 
       if (mstSel) {
@@ -2852,18 +2839,6 @@
         onSingleGateMasterChange();
         filterGateMasterOptions(false);
       }
-
-      if (zoneSel) {
-        zoneSel.innerHTML = state.zones.map(z => `<option value="${z.id}">${z.id}</option>`).join('');
-      }
-
-      document.querySelectorAll('#gate-return-sku-rows .gate-return-zone').forEach(select => {
-        const previous = select.value;
-        select.innerHTML = state.zones.map(zone =>
-          `<option value="${escapeHtml(zone.id)}">${escapeHtml(zone.id)}</option>`
-        ).join('');
-        if (state.zones.some(zone => zone.id === previous)) select.value = previous;
-      });
 
       document.querySelectorAll('#gate-extra-sku-rows .gate-extra-master, #gate-return-sku-rows .gate-return-master').forEach(select => {
         const previous = select.value;
@@ -3115,7 +3090,7 @@
       const isOutbound = direction === 'outbound';
       const container = document.getElementById(isOutbound ? 'gate-return-sku-rows' : 'gate-extra-sku-rows');
       const row = document.createElement('div');
-      row.className = `single-gate-sku-row grid grid-cols-1 ${isOutbound ? 'sm:grid-cols-[minmax(0,1fr)_6rem_8rem_auto]' : 'sm:grid-cols-[minmax(0,1fr)_6rem_auto]'} items-end gap-2 rounded-lg border ${isOutbound ? 'border-amber-100' : 'border-blue-100'} bg-white p-2`;
+      row.className = `single-gate-sku-row grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_6rem_auto] items-end gap-2 rounded-lg border ${isOutbound ? 'border-amber-100' : 'border-blue-100'} bg-white p-2`;
       row.innerHTML = `
         <div>
           <label class="block text-[10px] font-bold text-slate-600 mb-1">${isOutbound ? 'Barang / SKU Outbound' : 'Barang / SKU tambahan'}</label>
@@ -3128,10 +3103,6 @@
           <label class="block text-[10px] font-bold text-slate-600 mb-1">Qty (unit)</label>
           <input type="number" min="1" max="100000" step="1" value="1" ${isOutbound && !document.getElementById('gate-has-return-cargo').checked ? '' : 'required'} class="gate-extra-qty w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono font-bold" oninput="recalcSingleGateExtraSkuRow(this)" />
         </div>
-        ${isOutbound ? `<div>
-          <label class="block text-[10px] font-bold text-slate-600 mb-1">Zona Stok</label>
-          <select class="gate-return-zone w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white">${state.zones.map(zone => `<option value="${escapeHtml(zone.id)}">${escapeHtml(zone.id)}</option>`).join('')}</select>
-        </div>` : ''}
         <button type="button" onclick="removeSingleGateSkuRow(this)" aria-label="Hapus SKU" class="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-700 font-bold hover:bg-red-100">Hapus</button>
         <p class="gate-extra-metrics sm:col-span-full text-[10px] text-slate-500">Pilih SKU untuk melihat berat dan kubikasi.</p>
       `;
@@ -3654,7 +3625,7 @@
             row.querySelector('.gate-return-master').focus();
             return;
           }
-          returnSkuItems.push({ master: returnMaster, qty, zoneId: row.querySelector('.gate-return-zone').value || 'Z-A' });
+          returnSkuItems.push({ master: returnMaster, qty });
         }
       }
 
@@ -3670,7 +3641,7 @@
         type: flowType === 'Inbound' ? 'Bongkar' : 'Muat',
         clientName: document.getElementById('gate-client').value.trim() || 'Klien Umum',
         doNumber: document.getElementById('gate-do').value.trim(),
-        zoneId: document.getElementById('gate-zone').value || 'Z-A',
+        zoneId: 'Gudang Utama',
         plate: document.getElementById('gate-plate').value.trim().toUpperCase(),
         driver: document.getElementById('gate-driver').value.trim(),
         vendor: document.getElementById('gate-vendor').value.trim(),
@@ -3717,8 +3688,7 @@
           mainType: item.master.mainType,
           qty: item.qty,
           weightKg: metrics.weightKg,
-          volumeM3: metrics.volumeM3,
-          zoneId: item.zoneId
+          volumeM3: metrics.volumeM3
         };
       });
       const logsToSave = [...newLogs, ...returnLogs];
@@ -3806,7 +3776,7 @@
       const outboundCount = unsyncedLogs.length - inboundCount;
       document.getElementById('gate-finish-confirmation-log-id').value = id;
       document.getElementById('gate-finish-confirmation-items').value = JSON.stringify(
-        unsyncedLogs.map(log => ({ id: log.id, qty: getGateLogQty(log), zoneId: log.zoneId || 'Z-A' }))
+        unsyncedLogs.map(log => ({ id: log.id, qty: getGateLogQty(log) }))
           .sort((left, right) => left.id.localeCompare(right.id))
       );
       document.getElementById('gate-finish-confirmation-context').textContent =
@@ -3828,11 +3798,11 @@
       }
       const currentItems = getGateLinkedMovementLogs(selectedLog)
         .filter(log => !log.syncedToStock)
-        .map(log => ({ id: log.id, qty: getGateLogQty(log), zoneId: log.zoneId || 'Z-A' }))
+        .map(log => ({ id: log.id, qty: getGateLogQty(log) }))
         .sort((left, right) => left.id.localeCompare(right.id));
       if (JSON.stringify(currentItems) !== expectedItems) {
         openGateFinishConfirmation(id);
-        showToast('Daftar SKU, jumlah, atau zona berubah. Periksa kembali lalu konfirmasi ulang.', 'error');
+        showToast('Daftar SKU atau jumlah berubah. Periksa kembali lalu konfirmasi ulang.', 'error');
         return;
       }
       closeModal('modal-gate-finish-confirmation');
@@ -4133,7 +4103,6 @@
             <th class="py-3 px-3">Tanggal</th>
             <th class="py-3 px-3">Perusahaan Klien & No. DO</th>
             <th class="py-3 px-3">Kode SKU & Nama Barang</th>
-            <th class="py-3 px-3">Zona</th>
             <th class="py-3 px-3 text-right bg-emerald-900/70">Qty Masuk (Inbound)</th>
             <th class="py-3 px-3 text-right bg-amber-900/70">Qty Keluar (Outbound)</th>
             <th class="py-3 px-3 text-right">Berat (kg)</th>
@@ -4143,7 +4112,7 @@
         `;
 
         if (filtered.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="9" class="py-10 text-center text-slate-400">Tidak ada mutasi Inbound / Outbound untuk filter ini.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400">Tidak ada mutasi Inbound / Outbound untuk filter ini.</td></tr>`;
           tfoot.innerHTML = '';
           return;
         }
@@ -4164,7 +4133,6 @@
                 <span class="font-bold text-slate-900 block">${t.itemName || '-'}</span>
                 <span class="font-mono text-[10px] text-slate-500">${t.sku || '-'} • ${t.mainType || 'Produk'}</span>
               </td>
-              <td class="py-3 px-3 font-mono font-bold text-slate-700">${t.zoneId || 'Z-A'}</td>
               <td class="py-3 px-3 text-right font-mono font-extrabold ${isIn ? 'text-emerald-700 bg-emerald-50/60' : 'text-slate-300'}">
                 ${isIn ? '+' + itemQty.toLocaleString('id-ID') + ' Unit' : '0'}
               </td>
@@ -4188,7 +4156,7 @@
 
         tfoot.innerHTML = `
           <tr>
-            <td colspan="4" class="py-3 px-3 text-right text-sky-300">TOTAL MUTASI BARANG (${filtered.length} DOKUMEN):</td>
+            <td colspan="3" class="py-3 px-3 text-right text-sky-300">TOTAL MUTASI BARANG (${filtered.length} DOKUMEN):</td>
             <td class="py-3 px-3 text-right text-emerald-300">+${inQty.toLocaleString('id-ID')} Unit</td>
             <td class="py-3 px-3 text-right text-amber-300">-${outQty.toLocaleString('id-ID')} Unit</td>
             <td class="py-3 px-3 text-right text-white">${(inWeight + outWeight).toLocaleString('id-ID')} kg</td>
@@ -4549,12 +4517,9 @@
       const masterOpts = state.masterCatalog.map(master =>
         `<option value="${escapeHtml(master.id)}">${escapeHtml(getGateMasterDisplayLabel(master))}</option>`
       ).join('');
-      const zoneOpts = state.zones.map(zone =>
-        `<option value="${escapeHtml(zone.id)}">${escapeHtml(zone.id)}</option>`
-      ).join('');
       const isOutbound = direction === 'outbound';
       const skuRow = document.createElement('div');
-      skuRow.className = `batch-gate-sku-row grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_8rem_8rem_auto] items-end gap-2 rounded-lg border ${isOutbound ? 'border-amber-100' : 'border-slate-200'} bg-white p-2`;
+      skuRow.className = `batch-gate-sku-row grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_8rem_auto] items-end gap-2 rounded-lg border ${isOutbound ? 'border-amber-100' : 'border-slate-200'} bg-white p-2`;
       skuRow.innerHTML = `
         <label class="block">
           <span class="block text-[10px] font-bold text-slate-600 mb-1">${isOutbound ? 'Barang / SKU Outbound' : 'Barang / SKU Inbound'}</span>
@@ -4565,10 +4530,6 @@
         <label class="block">
           <span class="block text-[10px] font-bold text-slate-600 mb-1">Qty Produk</span>
           <input type="number" min="1" max="100000" step="1" value="1" class="b-qty w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono font-bold text-center" oninput="updateBatchRowCounter()" />
-        </label>
-        <label class="block">
-          <span class="block text-[10px] font-bold text-slate-600 mb-1">Zona</span>
-          <select class="b-zone w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono bg-white">${zoneOpts}</select>
         </label>
         <button type="button" onclick="removeBatchGateSkuRow(this)" aria-label="Hapus SKU" class="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-700 font-bold hover:bg-red-100">Hapus SKU</button>
       `;
@@ -4742,7 +4703,7 @@
             qty,
             weightKg: metrics.weightKg,
             volumeM3: metrics.volumeM3,
-            zoneId: skuRow.querySelector('.b-zone').value || 'Z-A',
+            zoneId: 'Gudang Utama',
             plate,
             driver,
             vendor,
@@ -4796,7 +4757,7 @@
               qty,
               weightKg: metrics.weightKg,
               volumeM3: metrics.volumeM3,
-              zoneId: skuRow.querySelector('.b-zone').value || 'Z-A',
+              zoneId: 'Gudang Utama',
               plate,
               driver,
               vendor,
@@ -7447,10 +7408,9 @@
       }
       const zone = state.zones[idx];
       if (!zone) return;
-      const refs = state.masterCompanies.filter(c => c.defaultZone === zone.id).length +
-        state.gateLogs.filter(g => g.zoneId === zone.id).length;
+      const refs = state.masterCompanies.filter(c => c.defaultZone === zone.id).length;
       if (refs > 0 && !window.confirm(
-        `Zona ${zone.id} masih dirujuk oleh ${refs} data perusahaan/transaksi. Tetap hapus zona ini dari denah?`
+        `Zona ${zone.id} masih dirujuk sebagai zona default oleh ${refs} perusahaan. Tetap hapus zona ini dari denah?`
       )) return;
       state.zones.splice(idx, 1);
       if (selectedLayoutTarget?.kind === 'zone' && selectedLayoutTarget.id === zone.id) {
