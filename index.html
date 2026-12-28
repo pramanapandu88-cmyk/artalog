@@ -244,6 +244,7 @@
                     <button onclick="navigateTo('view-about')" data-i18n="nav.about" class="nav-link text-white font-medium hover:text-brand-accent transition-colors">About Us</button>
                     <button onclick="navigateTo('view-services')" data-i18n="nav.services" class="nav-link text-white font-medium hover:text-brand-accent transition-colors">Services</button>
                     <button onclick="navigateTo('view-partners')" data-i18n="nav.partners" class="nav-link text-white font-medium hover:text-brand-accent transition-colors">Clients &amp; Partners</button>
+                    <a href="./monitoring/client-portal.html" class="hidden lg:inline-flex nav-link whitespace-nowrap text-white font-medium hover:text-brand-accent transition-colors">Portal Klien</a>
                     <div class="relative" data-operational-menu-wrapper>
                         <button type="button" class="nav-link inline-flex items-center gap-2 whitespace-nowrap text-white font-medium hover:text-brand-accent transition-colors" data-operational-menu-toggle aria-haspopup="true" aria-expanded="false" aria-controls="desktop-operational-menu">
                             <span data-i18n="nav.operationalPortal">Operational Portal</span>
@@ -263,6 +264,13 @@
                                 <span class="min-w-0">
                                     <span class="block text-sm font-bold text-slate-800">WMS</span>
                                     <span data-i18n="nav.warehouseDescription" class="mt-0.5 block text-xs text-slate-500">Warehouse operations and inventory</span>
+                                </span>
+                            </a>
+                            <a href="./monitoring/client-portal.html" data-operational-menu-item class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-blue-50 transition-colors">
+                                <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700"><i class="fa-solid fa-users" aria-hidden="true"></i></span>
+                                <span class="min-w-0">
+                                    <span data-i18n="nav.clientPortal" class="block text-sm font-bold text-slate-800">Client Portal</span>
+                                    <span data-i18n="nav.clientPortalDescription" class="mt-0.5 block text-xs text-slate-500">Choose WMS or Fleet Monitoring</span>
                                 </span>
                             </a>
                         </div>
@@ -362,6 +370,13 @@
                             <span class="min-w-0">
                                 <span class="block text-sm font-bold text-slate-800">WMS</span>
                                 <span data-i18n="nav.warehouseDescription" class="mt-0.5 block text-xs font-medium text-slate-500">Warehouse operations and inventory</span>
+                            </span>
+                        </a>
+                        <a href="./monitoring/client-portal.html" data-operational-menu-item class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-blue-50 transition-colors mobile-link">
+                            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700"><i class="fa-solid fa-users" aria-hidden="true"></i></span>
+                            <span class="min-w-0">
+                                <span data-i18n="nav.clientPortal" class="block text-sm font-bold text-slate-800">Client Portal</span>
+                                <span data-i18n="nav.clientPortalDescription" class="mt-0.5 block text-xs font-medium text-slate-500">Choose WMS or Fleet Monitoring</span>
                             </span>
                         </a>
                     </div>
@@ -1579,6 +1594,8 @@
                 'nav.fleetDescription': 'Live fleet and delivery tracking',
                 'nav.warehouseManagement': 'Warehouse Management',
                 'nav.warehouseDescription': 'Warehouse operations and inventory',
+                'nav.clientPortal': 'Client Portal',
+                'nav.clientPortalDescription': 'Choose WMS or Fleet Monitoring',
                 'nav.contact': 'Contact Us',
                 'nav.langLabel': 'Select Language',
                 'nav.topLocations': 'Nationwide Service Coverage',
@@ -1822,6 +1839,8 @@
                 'nav.fleetDescription': 'Pantau armada dan pengiriman secara langsung',
                 'nav.warehouseManagement': 'Manajemen Gudang',
                 'nav.warehouseDescription': 'Operasional gudang dan inventaris',
+                'nav.clientPortal': 'Portal Klien',
+                'nav.clientPortalDescription': 'Pilih WMS atau Fleet Monitoring',
                 'nav.contact': 'Hubungi Kami',
                 'nav.langLabel': 'Pilihan Bahasa',
                 'nav.topLocations': 'Seluruh Indonesia',
@@ -2065,6 +2084,8 @@
                 'nav.fleetDescription': '車両と配送状況をリアルタイムで確認',
                 'nav.warehouseManagement': '倉庫管理',
                 'nav.warehouseDescription': '倉庫業務と在庫を管理',
+                'nav.clientPortal': 'クライアントポータル',
+                'nav.clientPortalDescription': 'WMS または車両モニタリングを選択',
                 'nav.contact': 'お問い合わせ',
                 'nav.langLabel': '言語選択',
                 'nav.topLocations': 'インドネシア全土対応',
@@ -2308,6 +2329,8 @@
                 'nav.fleetDescription': '实时跟踪车队与配送',
                 'nav.warehouseManagement': '仓储管理',
                 'nav.warehouseDescription': '管理仓库运营与库存',
+                'nav.clientPortal': '客户门户',
+                'nav.clientPortalDescription': '选择 WMS 或车队监控',
                 'nav.contact': '联系我们',
                 'nav.langLabel': '选择语言',
                 'nav.topLocations': '覆盖印度尼西亚全国',

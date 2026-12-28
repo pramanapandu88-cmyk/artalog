@@ -1,7 +1,8 @@
-const CACHE_NAME = "artalog-monitoring-shell-v23";
+const CACHE_NAME = "artalog-monitoring-shell-v25";
 const SHELL_FILES = [
   "./",
   "./index.html",
+  "./client-portal.html",
   "./admin.html",
   "./client.html",
   "./login.html",
