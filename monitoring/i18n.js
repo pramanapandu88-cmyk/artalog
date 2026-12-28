@@ -154,10 +154,290 @@ const rows = [
   ["Data pengiriman akan tampil setelah sinkronisasi tersambung dan perusahaan dipilih.", "Shipments will appear after sync connects and a company is selected.", "Data pengiriman akan tampil setelah sinkronisasi tersambung dan perusahaan dipilih.", "同期が接続され会社が選択されると配送が表示されます。", "同步连接并选择公司后，货运数据将显示。"]
 ];
 
+const clientRows = [
+  ["Portal Klien — ARTALOG", "Client Portal — ARTALOG", "Portal Klien — ARTALOG", "クライアントポータル — ARTALOG", "ARTALOG 客户门户"],
+  ["Akses khusus klien", "Client access only", "Akses khusus klien", "クライアント専用アクセス", "客户专属入口"],
+  ["Satu portal untuk", "One portal for", "Satu portal untuk", "ひとつのポータルで", "一个门户，连接"],
+  ["gudang dan armada", "warehouse and fleet services", "gudang dan armada", "倉庫と車両サービス", "仓储与车队服务"],
+  ["Anda.", "— all in one place.", "Anda.", "をご利用いただけます。", "为您提供服务。"],
+  ["Pilih layanan ARTALOG yang ingin Anda buka. Gunakan akun Klien terdaftar untuk melihat informasi perusahaan Anda di WMS atau memantau perjalanan pengiriman di Fleet Monitoring.", "Choose an ARTALOG service. Use your registered Client account to view your company information in WMS or track deliveries in Fleet Monitoring.", "Pilih layanan ARTALOG yang ingin Anda buka. Gunakan akun Klien terdaftar untuk melihat informasi perusahaan Anda di WMS atau memantau perjalanan pengiriman di Fleet Monitoring.", "利用するARTALOGサービスを選択してください。登録済みのクライアントアカウントで、WMSの会社情報やFleet Monitoringの配送状況を確認できます。", "请选择要使用的 ARTALOG 服务。使用已注册的客户账号查看 WMS 公司信息或在 Fleet Monitoring 跟踪货运。"],
+  ["Modul Gudang", "WAREHOUSE MODULE", "Modul Gudang", "倉庫モジュール", "仓储模块"],
+  ["WMS Klien", "Client WMS", "WMS Klien", "クライアント向けWMS", "客户 WMS"],
+  ["Warehouse Management System", "Warehouse Management System", "Warehouse Management System", "倉庫管理システム", "仓库管理系统"],
+  ["Pantau stok dan ringkasan barang", "View stock and inventory summaries", "Pantau stok dan ringkasan barang", "在庫と商品概要を確認", "查看库存和商品摘要"],
+  ["Lihat opname yang sudah diterapkan", "View applied stocktakes", "Lihat opname yang sudah diterapkan", "適用済みの棚卸結果を確認", "查看已应用的盘点结果"],
+  ["Akses tagihan dan invoice perusahaan", "Access company bills and invoices", "Akses tagihan dan invoice perusahaan", "会社の請求と請求書を確認", "查看公司账单和发票"],
+  ["Login ke WMS", "Sign in to WMS", "Login ke WMS", "WMSにログイン", "登录 WMS"],
+  ["Modul Armada", "FLEET MODULE", "Modul Armada", "車両モジュール", "车队模块"],
+  ["Monitoring perjalanan pengiriman", "Shipment tracking", "Monitoring perjalanan pengiriman", "配送状況のモニタリング", "货运跟踪"],
+  ["Pantau posisi dan status pengiriman", "Track shipment location and status", "Pantau posisi dan status pengiriman", "配送位置と状況を確認", "跟踪货运位置和状态"],
+  ["Lihat pembaruan perjalanan dan estimasi tiba", "View trip updates and estimated arrival", "Lihat pembaruan perjalanan dan estimasi tiba", "運行状況と到着予定を確認", "查看行程更新和预计到达时间"],
+  ["Buka riwayat dan bukti serah-terima", "View history and proof of delivery", "Buka riwayat dan bukti serah-terima", "履歴と受け渡し証明を確認", "查看历史记录和交接凭证"],
+  ["Login ke Fleet Monitoring", "Sign in to Fleet Monitoring", "Login ke Fleet Monitoring", "Fleet Monitoringにログイン", "登录 Fleet Monitoring"],
+  ["Masuk menggunakan akun Klien", "Sign in with a Client account", "Masuk menggunakan akun Klien", "クライアントアカウントでログイン", "使用客户账号登录"],
+  ["Data dibatasi sesuai perusahaan pada akun", "Data is limited to the company assigned to your account", "Data dibatasi sesuai perusahaan pada akun", "データはアカウントに紐づく会社に限定されます", "数据仅限于账号关联的公司"],
+  ["Alur layanan klien", "Client service flow", "Alur layanan klien", "クライアントサービスの流れ", "客户服务流程"],
+  ["WMS · INFORMASI GUDANG", "WMS · WAREHOUSE INFORMATION", "WMS · INFORMASI GUDANG", "WMS · 倉庫情報", "WMS · 仓储信息"],
+  ["Data perusahaan klien", "Client company data", "Data perusahaan klien", "クライアント企業データ", "客户公司数据"],
+  ["Ringkasan", "Summary", "Ringkasan", "概要", "摘要"],
+  ["Opname", "Stocktake", "Opname", "棚卸", "盘点"],
+  ["Teraplikasi", "Applied", "Teraplikasi", "適用済み", "已应用"],
+  ["PILIH LAYANAN", "CHOOSE A SERVICE", "PILIH LAYANAN", "サービスを選択", "选择服务"],
+  ["FLEET MONITORING", "FLEET MONITORING", "FLEET MONITORING", "車両モニタリング", "车队监控"],
+  ["Informasi perjalanan pengiriman", "Shipment trip information", "Informasi perjalanan pengiriman", "配送状況", "货运行程信息"],
+  ["ILUSTRASI ALUR", "FLOW ILLUSTRATION", "ILUSTRASI ALUR", "流れのイメージ", "流程示意图"],
+  ["GUDANG", "WAREHOUSE", "GUDANG", "倉庫", "仓库"],
+  ["TUJUAN KLIEN", "CLIENT DESTINATION", "TUJUAN KLIEN", "お届け先", "客户目的地"],
+  ["Posisi", "Location", "Posisi", "位置", "位置"],
+  ["Armada", "Fleet", "Armada", "車両", "车队"],
+  ["Status", "Status", "Status", "状況", "状态"],
+  ["Pengiriman", "Shipment", "Pengiriman", "配送", "货运"],
+  ["Riwayat", "History", "Riwayat", "履歴", "历史记录"],
+  ["Perjalanan", "Trip", "Perjalanan", "運行", "行程"],
+  ["Widget ini ilustrasi layanan. Data aktual ditampilkan setelah Anda masuk.", "This widget illustrates the service. Actual data is shown after you sign in.", "Widget ini ilustrasi layanan. Data aktual ditampilkan setelah Anda masuk.", "このウィジェットはサービスのイメージです。実際のデータはログイン後に表示されます。", "此组件仅为服务示意。登录后将显示实际数据。"],
+  ["Masuk menggunakan email dan password akun Klien Anda.", "Sign in with your Client account email and password.", "Masuk menggunakan email dan password akun Klien Anda.", "クライアントアカウントのメールアドレスとパスワードでログインしてください。", "请使用客户账号的邮箱和密码登录。"],
+  ["Masukkan password", "Enter your password", "Masukkan password", "パスワードを入力", "请输入密码"],
+  ["Lupa password?", "Forgot password?", "Lupa password?", "パスワードをお忘れですか？", "忘记密码？"],
+  ["Tampilkan", "Show", "Tampilkan", "表示", "显示"],
+  ["Sembunyikan", "Hide", "Sembunyikan", "非表示", "隐藏"],
+  ["Masuk ke WMS", "Sign in to WMS", "Masuk ke WMS", "WMSにログイン", "登录 WMS"],
+  ["Masuk ke Fleet Monitoring", "Sign in to Fleet Monitoring", "Masuk ke Fleet Monitoring", "Fleet Monitoringにログイン", "登录 Fleet Monitoring"],
+  ["Akses hanya untuk akun Klien terdaftar pada perusahaan Anda.", "Access is limited to Client accounts registered for your company.", "Akses hanya untuk akun Klien terdaftar pada perusahaan Anda.", "アクセスできるのは貴社に登録されたクライアントアカウントのみです。", "仅限贵公司注册的客户账号访问。"],
+  ["Jika email terdaftar, tautan reset password akan dikirim ke alamat tersebut.", "If the email is registered, a password reset link will be sent to it.", "Jika email terdaftar, tautan reset password akan dikirim ke alamat tersebut.", "登録済みのメールアドレスには、パスワード再設定リンクが送信されます。", "如果邮箱已注册，密码重置链接将发送至该地址。"],
+  ["MODE KLIEN • ", "CLIENT MODE • ", "MODE KLIEN • ", "クライアントモード • ", "客户模式 • "],
+  ["1. Ringkasan Saya", "1. My Overview", "1. Ringkasan Saya", "1. マイ概要", "1. 我的概览"],
+  ["2. Stok Gudang", "2. Warehouse Stock", "2. Stok Gudang", "2. 倉庫在庫", "2. 仓库库存"],
+  ["3. Lembar Opname", "3. Stocktake Sheet", "3. Lembar Opname", "3. 棚卸シート", "3. 盘点表"],
+  ["4. Tagihan & Invoice", "4. Bills & Invoices", "4. Tagihan & Invoice", "4. 請求と請求書", "4. 账单与发票"],
+  ["Ringkasan Gudang Perusahaan", "Company Warehouse Overview", "Ringkasan Gudang Perusahaan", "会社倉庫の概要", "公司仓库概览"],
+  ["Pantau garis besar stok barang, hasil stock opname, dan status tagihan perusahaan Anda secara langsung.", "View your company's stock overview, stocktake results, and billing status in real time.", "Pantau garis besar stok barang, hasil stock opname, dan status tagihan perusahaan Anda secara langsung.", "会社の在庫概要、棚卸結果、請求状況をリアルタイムで確認できます。", "实时查看贵公司的库存概况、盘点结果和账单状态。"],
+  ["Total Unit Stok", "Total Stock Units", "Total Unit Stok", "在庫総数", "库存总件数"],
+  ["Saldo aktif di gudang", "Active warehouse balance", "Saldo aktif di gudang", "倉庫内の有効在庫", "仓库有效库存"],
+  ["Total SKU Aktif", "Total Active SKUs", "Total SKU Aktif", "有効SKU合計", "有效 SKU 总数"],
+  ["Total Volume", "Total Volume", "Total Volume", "総容積", "总体积"],
+  ["Tagihan Aktif", "Outstanding Bills", "Tagihan Aktif", "未払い請求", "未结账单"],
+  ["Inbound Hari Ini", "Inbound Today", "Inbound Hari Ini", "本日の入庫", "今日入库"],
+  ["Outbound Hari Ini", "Outbound Today", "Outbound Hari Ini", "本日の出庫", "今日出库"],
+  ["Garis Besar Stok Gudang", "Warehouse Stock Overview", "Garis Besar Stok Gudang", "倉庫在庫の概要", "仓库库存概况"],
+  ["Ringkasan barang aktif milik perusahaan Anda", "Summary of your company's active items", "Ringkasan barang aktif milik perusahaan Anda", "貴社の有効商品の概要", "贵公司有效商品摘要"],
+  ["Lihat Semua →", "View All →", "Lihat Semua →", "すべて表示 →", "查看全部 →"],
+  ["Ringkasan Opname Terakhir", "Latest Stocktake Summary", "Ringkasan Opname Terakhir", "最新の棚卸概要", "最新盘点摘要"],
+  ["Status kecocokan stok sistem & fisik", "System and physical stock match status", "Status kecocokan stok sistem & fisik", "システム在庫と実在庫の一致状況", "系统库存与实物库存匹配状态"],
+  ["Lihat Lembar →", "View Sheet →", "Lihat Lembar →", "シートを表示 →", "查看盘点表 →"],
+  ["Saldo hanya berubah melalui transaksi Inbound/Outbound atau Adjustment. Ekspor Daily Stok mengikuti filter tanggal dan format 15 sheet; ekspor laporan WMS lengkap tetap tersedia terpisah.", "Stock balances change only through inbound/outbound transactions or adjustments. Daily Stock exports follow the date filter and 15-sheet format; the full WMS report is available separately.", "Saldo hanya berubah melalui transaksi Inbound/Outbound atau Adjustment. Ekspor Daily Stok mengikuti filter tanggal dan format 15 sheet; ekspor laporan WMS lengkap tetap tersedia terpisah.", "在庫残高は入出庫または調整取引によってのみ変更されます。日次在庫の出力は日付フィルターと15シート形式に従い、WMS全体レポートは別途出力できます。", "库存余额仅通过入库/出库交易或调整更改。每日库存导出按日期筛选并采用 15 个工作表格式；完整 WMS 报告可单独导出。"],
+  ["Stock Opname & Stock Adjustment", "Stocktake & Stock Adjustment", "Stock Opname & Stock Adjustment", "棚卸と在庫調整", "库存盘点与调整"],
+  ["Pilih Tanggal Input untuk membuka catatan hari itu. Jika belum ada lembar, klik Buat / Lengkapi Lembar Opname; isi Stok Fisik dan alasan, lalu terapkan selisih ke stok & peta.", "Select an entry date to open that day's record. If no sheet exists, choose Create / Complete Stocktake Sheet, enter the physical stock and reason, then apply the difference to stock and the map.", "Pilih Tanggal Input untuk membuka catatan hari itu. Jika belum ada lembar, klik Buat / Lengkapi Lembar Opname; isi Stok Fisik dan alasan, lalu terapkan selisih ke stok & peta.", "入力日を選択して当日の記録を開きます。シートがない場合は「棚卸シートを作成／完成」を選び、実在庫と理由を入力して差異を在庫とマップに適用します。", "选择录入日期以打开当天记录。如果没有盘点表，请选择创建/补全盘点表，填写实物库存和原因，然后将差异应用到库存和地图。"],
+  ["Mode Klien hanya menampilkan hasil opname setelah Admin menerapkan adjustment.", "Client mode only displays stocktake results after an Admin applies the adjustment.", "Mode Klien hanya menampilkan hasil opname setelah Admin menerapkan adjustment.", "クライアントモードでは、管理者が調整を適用した後の棚卸結果のみ表示されます。", "客户模式仅显示管理员应用调整后的盘点结果。"],
+  ["Tagihan & Invoice Gudang", "Warehouse Bills & Invoices", "Tagihan & Invoice Gudang", "倉庫の請求と請求書", "仓储账单与发票"],
+  ["Tagihan & Invoice Perusahaan Anda", "Your Company Bills & Invoices", "Tagihan & Invoice Perusahaan Anda", "貴社の請求と請求書", "贵公司的账单与发票"],
+  ["Tagihan", "Bills", "Tagihan", "請求", "账单"],
+  ["Invoice", "Invoice", "Invoice", "請求書", "发票"],
+  ["Daftar & Riwayat Invoice", "Invoice List & History", "Daftar & Riwayat Invoice", "請求書一覧と履歴", "发票列表与历史记录"],
+  ["Klik Cetak untuk membuka tampilan invoice siap cetak / PDF.", "Select Print to open a print-ready invoice or PDF view.", "Klik Cetak untuk membuka tampilan invoice siap cetak / PDF.", "「印刷」を選択すると、印刷またはPDF用の請求書が開きます。", "点击“打印”打开可打印或导出 PDF 的发票。"],
+  ["No. Invoice", "Invoice No.", "No. Invoice", "請求書番号", "发票编号"],
+  ["Jatuh Tempo", "Due Date", "Jatuh Tempo", "支払期限", "到期日"],
+  ["Subtotal Periode", "Period Subtotal", "Subtotal Periode", "期間小計", "期间小计"],
+  ["Total Pajak (PPN)", "Total Tax (VAT)", "Total Pajak (PPN)", "税額合計", "税额合计"],
+  ["Grand Total Tagihan", "Grand Total Due", "Grand Total Tagihan", "請求総額", "应付总额"],
+  ["Belum Lunas / Jatuh Tempo", "Unpaid / Overdue", "Belum Lunas / Jatuh Tempo", "未払い／期限超過", "未付/逾期"],
+  ["Perusahaan Klien", "Client Company", "Perusahaan Klien", "クライアント企業", "客户公司"],
+  ["Tanggal Input:", "Entry Date:", "Tanggal Input:", "入力日：", "录入日期："],
+  ["Filter Periode:", "Period Filter:", "Filter Periode:", "期間フィルター：", "期间筛选："],
+  ["Total SKU Diopname", "Total SKUs Counted", "Total SKU Diopname", "棚卸SKU合計", "盘点 SKU 总数"],
+  ["Item Berselisih (Variance)", "Items with Variance", "Item Berselisih (Variance)", "差異のある商品", "存在差异的商品"],
+  ["Net Adjustment (Unit)", "Net Adjustment (Units)", "Net Adjustment (Unit)", "純調整数（単位）", "净调整（件）"],
+  ["Overall Utilization Gudang", "Overall Warehouse Utilization", "Overall Utilization Gudang", "倉庫全体の使用率", "仓库总体利用率"],
+  ["Lembar Kerja Stock Opname, Selisih & Adjustment Stok", "Stocktake, Variance & Stock Adjustment Worksheet", "Lembar Kerja Stock Opname, Selisih & Adjustment Stok", "棚卸・差異・在庫調整ワークシート", "盘点、差异和库存调整工作表"],
+  ["Belum ada stok aktif tercatat untuk perusahaan Anda.", "No active stock is recorded for your company yet.", "Belum ada stok aktif tercatat untuk perusahaan Anda.", "貴社の有効在庫はまだ記録されていません。", "贵公司尚无有效库存记录。"],
+  ["Belum ada hasil stock opname tercatat.", "No stocktake results have been recorded yet.", "Belum ada hasil stock opname tercatat.", "棚卸結果はまだ記録されていません。", "尚未记录盘点结果。"],
+  ["Tanggal opname terbaru", "Latest stocktake date", "Tanggal opname terbaru", "最新の棚卸日", "最近盘点日期"],
+  ["Sesuai", "Matched", "Sesuai", "一致", "一致"],
+  ["Ada selisih", "Variance found", "Ada selisih", "差異あり", "存在差异"],
+  ["Total sistem:", "System total:", "Total sistem:", "システム合計：", "系统总数："],
+  ["Total fisik:", "Physical total:", "Total fisik:", "実在庫合計：", "实物总数："],
+  ["Pilih bahasa", "Choose language", "Pilih bahasa", "言語を選択", "选择语言"],
+  ["Daftar Produk & Stok Gudang (Filter Multi-Dimensi & Sync Excel)", "Products & Warehouse Stock (Multi-Dimensional Filters & Excel Sync)", "Daftar Produk & Stok Gudang (Filter Multi-Dimensi & Sync Excel)", "商品・倉庫在庫（多次元フィルターとExcel同期）", "商品与仓库库存（多维筛选和 Excel 同步）"],
+  ["Input Inbound", "Record Inbound", "Input Inbound", "入庫を登録", "录入入库"],
+  ["Ekspor Daily Stok (.xlsx)", "Export Daily Stock (.xlsx)", "Ekspor Daily Stok (.xlsx)", "日次在庫を出力（.xlsx）", "导出每日库存（.xlsx）"],
+  ["Ekspor Laporan WMS Lengkap (.xlsx)", "Export Full WMS Report (.xlsx)", "Ekspor Laporan WMS Lengkap (.xlsx)", "WMS全体レポートを出力（.xlsx）", "导出完整 WMS 报告（.xlsx）"],
+  ["Periode Waktu:", "Time Period:", "Periode Waktu:", "期間：", "时间段："],
+  ["Semua Waktu", "All Time", "Semua Waktu", "全期間", "所有时间"],
+  ["Harian", "Daily", "Harian", "毎日", "每日"],
+  ["Mingguan", "Weekly", "Mingguan", "毎週", "每周"],
+  ["Bulanan", "Monthly", "Bulanan", "毎月", "每月"],
+  ["Tahunan", "Yearly", "Tahunan", "毎年", "每年"],
+  ["Rentang Manual", "Custom Range", "Rentang Manual", "カスタム期間", "自定义范围"],
+  ["Tanggal Acuan:", "Reference Date:", "Tanggal Acuan:", "基準日：", "参考日期："],
+  ["Dari:", "From:", "Dari:", "開始：", "从："],
+  ["Sampai:", "To:", "Sampai:", "終了：", "至："],
+  ["Rentang: Semua Periode Transaksi", "Range: All Transaction Periods", "Rentang: Semua Periode Transaksi", "期間：全取引期間", "范围：所有交易期间"],
+  ["Tanggal awal tidak boleh setelah tanggal akhir.", "The start date must not be later than the end date.", "Tanggal awal tidak boleh setelah tanggal akhir.", "開始日は終了日より後にできません。", "开始日期不能晚于结束日期。"],
+  ["Kategori Item", "Item Category", "Kategori Item", "商品カテゴリ", "商品类别"],
+  ["Semua Kategori", "All Categories", "Semua Kategori", "すべてのカテゴリ", "所有类别"],
+  ["Status / Kondisi Stok", "Stock Status / Condition", "Status / Kondisi Stok", "在庫状況", "库存状态/状况"],
+  ["Semua Status", "All Statuses", "Semua Status", "すべての状況", "所有状态"],
+  ["Normal / Baik", "Normal / Good", "Normal / Baik", "正常／良好", "正常/良好"],
+  ["Overstack (Melebihi Batas)", "Overstack (Exceeds Limit)", "Overstack (Melebihi Batas)", "積み過ぎ（上限超過）", "超限堆放"],
+  ["Siap Muat / Dispatch", "Ready to Load / Dispatch", "Siap Muat / Dispatch", "積込／出荷準備完了", "待装载/待发运"],
+  ["Karantina / Hold", "Quarantine / Hold", "Karantina / Hold", "隔離／保留", "隔离/暂扣"],
+  ["Aktivitas Periode", "Period Activity", "Aktivitas Periode", "期間中の活動", "期间活动"],
+  ["Semua Saldo", "All Balances", "Semua Saldo", "すべての残高", "所有库存余额"],
+  ["Hanya transaksi In/Out", "Inbound/Outbound Transactions Only", "Hanya transaksi In/Out", "入出庫取引のみ", "仅入库/出库交易"],
+  ["Pencarian Cepat", "Quick Search", "Pencarian Cepat", "クイック検索", "快速搜索"],
+  ["SKU, Barang, DO, PIC, X/Y...", "SKU, Item, DO, PIC, X/Y...", "SKU, Barang, DO, PIC, X/Y...", "SKU、商品、DO、担当者、X/Y...", "SKU、商品、DO、负责人、X/Y..."],
+  ["Reset Semua Filter", "Reset All Filters", "Reset Semua Filter", "すべてのフィルターをリセット", "重置所有筛选"],
+  ["SKU / Produk", "SKU / Product", "SKU / Produk", "SKU／商品", "SKU/商品"],
+  ["Semua SKU & Produk", "All SKUs & Products", "Semua SKU & Produk", "すべてのSKUと商品", "所有 SKU 和商品"],
+  ["SKU dengan Stok", "SKUs with Stock", "SKU dengan Stok", "在庫ありSKU", "有库存 SKU"],
+  ["SKU tanpa Stok", "SKUs without Stock", "SKU tanpa Stok", "在庫なしSKU", "无库存 SKU"],
+  ["Produk tanpa SKU", "Products without SKU", "Produk tanpa SKU", "SKUなし商品", "无 SKU 商品"],
+  ["Filter stok mengikuti nilai Stok Akhir pada periode terpilih. Produk tanpa SKU tampil pada Semua atau Produk tanpa SKU.", "Stock filters use the ending stock for the selected period. Products without an SKU appear under All or Products without SKU.", "Filter stok mengikuti nilai Stok Akhir pada periode terpilih. Produk tanpa SKU tampil pada Semua atau Produk tanpa SKU.", "在庫フィルターは選択期間の期末在庫を使用します。SKUのない商品は「すべて」または「SKUなし商品」に表示されます。", "库存筛选按所选期间的期末库存计算。无 SKU 商品显示在“全部”或“无 SKU 商品”中。"],
+  ["Stok Akhir:", "Ending Stock:", "Stok Akhir:", "期末在庫：", "期末库存："],
+  ["Inbound:", "Inbound:", "Inbound:", "入庫：", "入库："],
+  ["Outbound:", "Outbound:", "Outbound:", "出庫：", "出库："],
+  ["Adjustment:", "Adjustment:", "Adjustment:", "調整：", "调整："],
+  ["Total Volume:", "Total Volume:", "Total Volume:", "総容積：", "总体积："],
+  ["Total Berat:", "Total Weight:", "Total Berat:", "総重量：", "总重量："],
+  ["Ukuran tabel", "Table Size", "Ukuran tabel", "テーブルサイズ", "表格大小"],
+  ["Perkecil tabel stok", "Zoom out stock table", "Perkecil tabel stok", "在庫表を縮小", "缩小库存表"],
+  ["Perbesar tabel stok", "Zoom in stock table", "Perbesar tabel stok", "在庫表を拡大", "放大库存表"],
+  ["Otomatis", "Auto Fit", "Otomatis", "自動調整", "自动适配"],
+  ["Tanggal In/Out Terakhir", "Last Inbound/Outbound Date", "Tanggal In/Out Terakhir", "最終入出庫日", "最近入库/出库日期"],
+  ["Perusahaan Klien & PIC", "Client Company & PIC", "Perusahaan Klien & PIC", "クライアント企業・担当者", "客户公司与负责人"],
+  ["Kategori & Sub-Jenis", "Category & Subtype", "Kategori & Sub-Jenis", "カテゴリ・サブタイプ", "类别与子类型"],
+  ["Nama Barang / SKU", "Item Name / SKU", "Nama Barang / SKU", "商品名／SKU", "商品名称/SKU"],
+  ["Mode Periode Tagihan", "Billing Period Mode", "Mode Periode Tagihan", "請求期間モード", "账单期间模式"],
+  ["Per Bulan Kalender", "Calendar Month", "Per Bulan Kalender", "暦月", "日历月"],
+  ["Cut-off per Tanggal Tertentu", "Cut-off on a Specific Date", "Cut-off per Tanggal Tertentu", "指定日締め", "指定日期结算"],
+  ["Rentang Tanggal Khusus", "Custom Date Range", "Rentang Tanggal Khusus", "カスタム日付範囲", "自定义日期范围"],
+  ["Semua Periode", "All Periods", "Semua Periode", "すべての期間", "所有期间"],
+  ["Bulan / Tahun", "Month / Year", "Bulan / Tahun", "月／年", "月/年"],
+  ["Tanggal Cut-off (1–28)", "Cut-off Date (1–28)", "Tanggal Cut-off (1–28)", "締め日（1～28日）", "结算日（1–28）"],
+  ["Menunggu Pembayaran", "Awaiting Payment", "Menunggu Pembayaran", "支払い待ち", "待付款"],
+  ["Lunas", "Paid", "Lunas", "支払済み", "已付款"],
+  ["Jatuh Tempo", "Overdue", "Jatuh Tempo", "期限超過", "已逾期"],
+  ["Klik Cetak untuk membuka tampilan invoice siap cetak / PDF.", "Select Print to open a print-ready invoice or PDF view.", "Klik Cetak untuk membuka tampilan invoice siap cetak / PDF.", "「印刷」を選択すると、印刷またはPDF用の請求書が開きます。", "点击“打印”打开可打印或导出 PDF 的发票。"],
+  ["Stok", "Stock", "Stok", "在庫", "库存"],
+  ["ARMADA", "FLEET", "ARMADA", "車両", "车队"],
+  ["Total Unit Stok", "Total Stock Units", "Total Unit Stok", "在庫総数", "库存总件数"],
+  ["Saldo aktif di gudang", "Active warehouse balance", "Saldo aktif di gudang", "倉庫内の有効在庫", "仓库有效库存"],
+  ["0 SKU bersaldo nol", "0 SKUs with zero balance", "0 SKU bersaldo nol", "残高ゼロのSKU：0", "零库存 SKU：0"],
+  ["0 kg tercatat", "0 kg recorded", "0 kg tercatat", "記録済み重量：0 kg", "已记录重量：0 kg"],
+  ["0 invoice belum lunas", "0 unpaid invoices", "0 invoice belum lunas", "未払い請求書：0件", "未付款发票：0 张"],
+  ["Garis Besar Stok Gudang", "Warehouse Stock Overview", "Garis Besar Stok Gudang", "倉庫在庫の概要", "仓库库存概况"],
+  ["Ringkasan barang aktif milik perusahaan Anda", "Summary of your company's active items", "Ringkasan barang aktif milik perusahaan Anda", "貴社の有効商品の概要", "贵公司有效商品摘要"],
+  ["Ringkasan Opname Terakhir", "Latest Stocktake Summary", "Ringkasan Opname Terakhir", "最新の棚卸概要", "最新盘点摘要"],
+  ["Status kecocokan stok sistem & fisik", "System and physical stock match status", "Status kecocokan stok sistem & fisik", "システム在庫と実在庫の一致状況", "系统库存与实物库存匹配状态"],
+  ["Daftar Produk & Stok Gudang", "Products & Warehouse Stock", "Daftar Produk & Stok Gudang", "商品・倉庫在庫", "商品与仓库库存"],
+  ["Nama Produk", "Product Name", "Nama Produk", "商品名", "商品名称"],
+  ["Nama Barang", "Item Name", "Nama Barang", "商品名", "商品名称"],
+  ["SKU", "SKU", "SKU", "SKU", "SKU"],
+  ["Kategori", "Category", "Kategori", "カテゴリ", "类别"],
+  ["Jumlah", "Quantity", "Jumlah", "数量", "数量"],
+  ["Unit", "Unit", "Unit", "単位", "单位"],
+  ["Lokasi", "Location", "Lokasi", "場所", "位置"],
+  ["Status Stok", "Stock Status", "Status Stok", "在庫状況", "库存状态"],
+  ["Tanggal", "Date", "Tanggal", "日付", "日期"],
+  ["Perusahaan", "Company", "Perusahaan", "会社", "公司"],
+  ["Tidak ada data", "No data", "Tidak ada data", "データがありません", "暂无数据"],
+  ["Belum ada data", "No data yet", "Belum ada data", "データはまだありません", "暂无数据"],
+  ["Memuat data…", "Loading data…", "Memuat data…", "データを読み込み中…", "正在加载数据…"],
+  ["Total sistem:", "System total:", "Total sistem:", "システム合計：", "系统总数："],
+  ["Total fisik:", "Physical total:", "Total fisik:", "実在庫合計：", "实物总数："],
+  ["Lihat Semua →", "View All →", "Lihat Semua →", "すべて表示 →", "查看全部 →"],
+  ["Lihat Lembar →", "View Sheet →", "Lihat Lembar →", "シートを表示 →", "查看盘点表 →"],
+  ["Perusahaan Anda", "Your Company", "Perusahaan Anda", "貴社", "贵公司"],
+  ["Keluar", "Sign out", "Keluar", "ログアウト", "退出"],
+  ["Portal aplikasi", "Application portal", "Portal aplikasi", "アプリポータル", "应用门户"],
+  ["Perjalanan kiriman Anda,", "Your shipment's journey,", "Perjalanan kiriman Anda,", "お客様の貨物の動きを", "您的货运轨迹，"],
+  ["terpantau langsung.", "tracked live.", "terpantau langsung.", "リアルタイムで確認。", "实时掌握。"],
+  ["Status dan riwayat pembaruan", "Status and update history", "Status dan riwayat pembaruan", "状況と更新履歴", "状态和更新记录"],
+  ["Memeriksa akun…", "Checking account…", "Memeriksa akun…", "アカウントを確認中…", "正在检查账号…"],
+  ["Memeriksa konfigurasi sinkronisasi.", "Checking sync configuration.", "Memeriksa konfigurasi sinkronisasi.", "同期設定を確認中です。", "正在检查同步配置。"],
+  ["Menunggu pengiriman akun klien.", "Waiting for client shipments.", "Menunggu pengiriman akun klien.", "クライアントの配送を待っています。", "正在等待客户货运。"],
+  ["Memuat daftar pengiriman…", "Loading shipment list…", "Memuat daftar pengiriman…", "配送一覧を読み込み中…", "正在加载货运列表…"],
+  ["Lupa password?", "Forgot password?", "Lupa password?", "パスワードをお忘れですか？", "忘记密码？"],
+  ["Format email tidak valid.", "Invalid email format.", "Format email tidak valid.", "メールアドレスの形式が正しくありません。", "邮箱格式无效。"],
+  ["Email atau password salah.", "Incorrect email or password.", "Email atau password salah.", "メールアドレスまたはパスワードが違います。", "邮箱或密码错误。"],
+  ["Terlalu banyak percobaan. Coba kembali nanti.", "Too many attempts. Try again later.", "Terlalu banyak percobaan. Coba kembali nanti.", "試行回数が多すぎます。しばらくしてから再試行してください。", "尝试次数过多，请稍后重试。"],
+  ["Koneksi gagal. Periksa jaringan lalu coba lagi.", "Connection failed. Check your network and try again.", "Koneksi gagal. Periksa jaringan lalu coba lagi.", "接続に失敗しました。ネットワークを確認して再試行してください。", "连接失败，请检查网络后重试。"],
+  ["Status belum tersedia", "Status unavailable", "Status belum tersedia", "状況を取得できません", "状态不可用"],
+  ["Dalam Perjalanan", "In Transit", "Dalam Perjalanan", "輸送中", "运输中"],
+  ["Selesai", "Completed", "Selesai", "完了", "已完成"],
+  ["Selesai / standby", "Completed / standby", "Selesai / standby", "完了／待機中", "已完成/待命"],
+  ["Dalam perjalanan", "In transit", "Dalam perjalanan", "輸送中", "运输中"],
+  ["Proses bongkar", "Unloading", "Proses bongkar", "荷下ろし中", "卸货中"],
+  ["Kendala", "Issue", "Kendala", "問題", "异常"],
+  ["Pilih pengiriman pada daftar untuk melihat detail perjalanannya.", "Select a shipment from the list to see its trip details.", "Pilih pengiriman pada daftar untuk melihat detail perjalanannya.", "一覧から配送を選択すると詳細を確認できます。", "从列表中选择货运以查看行程详情。"],
+  ["Akses terbatas:", "Restricted access:", "Akses terbatas:", "アクセス制限：", "受限访问："],
+  ["Pengiriman berjalan", "Active shipments", "Pengiriman berjalan", "進行中の配送", "进行中的货运"],
+  ["Riwayat pengiriman selesai", "Completed shipment history", "Riwayat pengiriman selesai", "完了した配送履歴", "已完成货运记录"],
+  ["Detail perjalanan", "Trip details", "Detail perjalanan", "運行詳細", "行程详情"],
+  ["Posisi pengiriman", "Shipment location", "Posisi pengiriman", "配送位置", "货运位置"],
+  ["Pengiriman klien", "Client shipments", "Pengiriman klien", "クライアントの配送", "客户货运"],
+  ["Keluar akun", "Sign out", "Keluar akun", "アカウントからログアウト", "退出账号"],
+  ["Perusahaan", "Company", "Perusahaan", "会社", "公司"],
+  ["PT Artha Tama Logistik (ARTALOG). Hak cipta dilindungi.", "PT Artha Tama Logistik (ARTALOG). All rights reserved.", "PT Artha Tama Logistik (ARTALOG). Hak cipta dilindungi.", "PT Artha Tama Logistik (ARTALOG)。無断転載を禁じます。", "PT Artha Tama Logistik (ARTALOG)。版权所有。"],
+  ["Akun belum memiliki hak akses Klien. Hubungi administrator.", "This account does not have Client access. Contact your administrator.", "Akun belum memiliki hak akses Klien. Hubungi administrator.", "このアカウントにはクライアント権限がありません。管理者にお問い合わせください。", "此账号没有客户访问权限。请联系管理员。"],
+  ["Akun ini tidak memiliki akses Klien.", "This account does not have Client access.", "Akun ini tidak memiliki akses Klien.", "このアカウントにはクライアントアクセス権がありません。", "此账号没有客户访问权限。"],
+  ["Hubungi CS", "Contact support", "Hubungi CS", "サポートに連絡", "联系客户支持"],
+  ["Bantuan", "Help", "Bantuan", "ヘルプ", "帮助"],
+  ["Hak cipta dilindungi.", "All rights reserved.", "Hak cipta dilindungi.", "無断転載を禁じます。", "版权所有。"],
+];
+
 const catalog = Object.fromEntries(rows.map(([source, en, id, ja, zh]) => [
   source,
   { en, id, ja, zh }
 ]));
+const clientCatalog = Object.fromEntries(clientRows.map(([source, en, id, ja, zh]) => [
+  source,
+  { en, id, ja, zh }
+]));
+const clientPrefixRows = clientRows.filter(([source]) => source.endsWith(" "));
+const dynamicPatterns = [
+  [/^([\d.,]+) SKU bersaldo nol$/, {
+    en: "$1 SKUs with zero balance",
+    id: "$1 SKU bersaldo nol",
+    ja: "残高ゼロのSKU：$1",
+    zh: "零库存 SKU：$1"
+  }],
+  [/^([\d.,]+) kg tercatat$/, {
+    en: "$1 kg recorded",
+    id: "$1 kg tercatat",
+    ja: "記録済み重量：$1 kg",
+    zh: "已记录重量：$1 kg"
+  }],
+  [/^([\d.,]+) invoice belum lunas$/, {
+    en: "$1 unpaid invoices",
+    id: "$1 invoice belum lunas",
+    ja: "未払い請求書：$1件",
+    zh: "未付款发票：$1 张"
+  }],
+  [/^([\d.,]+) SKU • ([\d.,]+) kendaraan$/, {
+    en: "$1 SKUs • $2 vehicles",
+    id: "$1 SKU • $2 kendaraan",
+    ja: "SKU $1件 • 車両 $2台",
+    zh: "$1 个 SKU • $2 辆车"
+  }],
+  [/^([\d.,]+) unit$/, {
+    en: "$1 units",
+    id: "$1 unit",
+    ja: "$1個",
+    zh: "$1 件"
+  }],
+  [/^Menampilkan ([\d.,]+) dari ([\d.,]+) stok$/, {
+    en: "Showing $1 of $2 stock items",
+    id: "Menampilkan $1 dari $2 stok",
+    ja: "$2件中$1件の在庫を表示",
+    zh: "显示 $2 项库存中的 $1 项"
+  }],
+  [/^© (\d{4}) PT Artha Tama Logistik \(ARTALOG\)\. Hak cipta dilindungi\.$/, {
+    en: "© $1 PT Artha Tama Logistik (ARTALOG). All rights reserved.",
+    id: "© $1 PT Artha Tama Logistik (ARTALOG). Hak cipta dilindungi.",
+    ja: "© $1 PT Artha Tama Logistik (ARTALOG). 無断転載を禁じます。",
+    zh: "© $1 PT Artha Tama Logistik (ARTALOG)。版权所有。"
+  }]
+];
 const languageNames = { en: "English", id: "Indonesia", ja: "日本語", zh: "中文" };
 const textSources = new WeakMap();
 const attributeSources = new WeakMap();
@@ -165,22 +445,43 @@ let activeLanguage = "en";
 let sourceTitle = document.title;
 let renderedTitle = document.title;
 
+function isClientExperience() {
+  return location.pathname.endsWith("/client-portal.html")
+    || location.pathname.endsWith("/client.html")
+    || document.body.classList.contains("client-readonly-mode");
+}
+
 function getLanguage() {
   try {
     const stored = localStorage.getItem("artalog_lang");
     return Object.prototype.hasOwnProperty.call(languageNames, stored) ? stored : "en";
   } catch (error) {
-    console.warn("Fleet language preference could not be read:", error);
+    console.warn("ARTALOG language preference could not be read:", error);
     return "en";
   }
 }
 
 function translated(source, language) {
   const phrase = source.trim();
-  const translation = catalog[phrase] && catalog[phrase][language];
-  if (!translation) return source;
+  const clientExperience = isClientExperience();
+  const translationSet = (clientExperience && clientCatalog[phrase]) || catalog[phrase];
+  const translation = translationSet && translationSet[language];
   const start = source.indexOf(phrase);
-  return source.slice(0, start) + translation + source.slice(start + phrase.length);
+  if (translation) return source.slice(0, start) + translation + source.slice(start + phrase.length);
+  if (!clientExperience) return source;
+  for (const [prefix, en, id, ja, zh] of clientPrefixRows) {
+    const sourcePrefix = prefix.trimEnd();
+    if (!phrase.startsWith(sourcePrefix)) continue;
+    const translatedPrefix = { en, id, ja, zh }[language];
+    return source.slice(0, start) + translatedPrefix + source.slice(start + sourcePrefix.length);
+  }
+  for (const [pattern, translations] of dynamicPatterns) {
+    const match = phrase.match(pattern);
+    if (!match) continue;
+    const rendered = translations[language].replace(/\$(\d+)/g, (_, index) => match[Number(index)] || "");
+    return source.slice(0, start) + rendered + source.slice(start + phrase.length);
+  }
+  return source;
 }
 
 function translateTextNode(node) {
@@ -238,12 +539,89 @@ function setLanguage(language) {
   try {
     localStorage.setItem("artalog_lang", language);
   } catch (error) {
-    console.warn("Fleet language preference could not be saved:", error);
+    console.warn("ARTALOG language preference could not be saved:", error);
   }
   document.querySelectorAll("[data-language-picker] select").forEach((select) => {
     select.value = language;
   });
+  document.querySelectorAll("[data-language-option]").forEach((button) => {
+    const isActive = button.dataset.languageOption === language;
+    button.classList.toggle("is-active", isActive);
+    button.setAttribute("aria-pressed", String(isActive));
+  });
   translateTree(document);
+}
+
+let floatingPickerSequence = 0;
+
+function addFloatingPicker(mount) {
+  mount.setAttribute("role", "group");
+  mount.setAttribute("aria-label", "Language switcher");
+  const optionsId = `artalog-language-options-${++floatingPickerSequence}`;
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "artalog-language-toggle";
+  toggle.setAttribute("aria-label", "Choose language");
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.setAttribute("aria-controls", optionsId);
+  toggle.title = "Choose language";
+
+  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  icon.setAttribute("viewBox", "0 0 24 24");
+  icon.setAttribute("aria-hidden", "true");
+  icon.classList.add("artalog-language-icon");
+  const globe = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  globe.setAttribute("cx", "12");
+  globe.setAttribute("cy", "12");
+  globe.setAttribute("r", "9");
+  const longitude = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  longitude.setAttribute("d", "M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18");
+  icon.append(globe, longitude);
+  toggle.appendChild(icon);
+  mount.appendChild(toggle);
+
+  const options = document.createElement("div");
+  options.id = optionsId;
+  options.className = "artalog-language-options";
+  options.setAttribute("role", "group");
+  options.setAttribute("aria-label", "Choose a language");
+  options.hidden = true;
+
+  const setOptionsOpen = (isOpen) => {
+    options.hidden = !isOpen;
+    toggle.setAttribute("aria-expanded", String(isOpen));
+    mount.classList.toggle("is-open", isOpen);
+  };
+  toggle.addEventListener("click", () => {
+    setOptionsOpen(options.hidden);
+  });
+  document.addEventListener("pointerdown", (event) => {
+    if (!mount.contains(event.target)) setOptionsOpen(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !options.hidden) {
+      setOptionsOpen(false);
+      toggle.focus();
+    }
+  });
+
+  for (const [language, name] of Object.entries(languageNames)) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "artalog-language-button";
+    button.dataset.languageOption = language;
+    button.setAttribute("aria-label", name);
+    button.setAttribute("aria-pressed", String(language === activeLanguage));
+    button.classList.toggle("is-active", language === activeLanguage);
+    button.textContent = name;
+    button.addEventListener("click", () => {
+      setLanguage(language);
+      setOptionsOpen(false);
+      toggle.focus();
+    });
+    options.appendChild(button);
+  }
+  mount.appendChild(options);
 }
 
 function initializeLanguagePicker() {
@@ -251,6 +629,10 @@ function initializeLanguagePicker() {
   if (!mounts.length) return;
   activeLanguage = getLanguage();
   for (const mount of mounts) {
+    if (mount.dataset.languagePicker === "floating") {
+      addFloatingPicker(mount);
+      continue;
+    }
     const select = document.createElement("select");
     select.className = "fleet-language-select";
     select.setAttribute("aria-label", "Language");
@@ -279,6 +661,22 @@ function initializeLanguagePicker() {
 const style = document.createElement("style");
 style.textContent = `
   [data-language-picker]{display:flex;align-items:center}
+  [data-language-picker="floating"]{position:fixed;left:16px;bottom:24px;z-index:50;gap:4px;padding:4px;border:1px solid rgba(226,232,240,.9);border-radius:9999px;background:rgba(255,255,255,.95);backdrop-filter:blur(12px);box-shadow:0 12px 28px rgba(15,23,42,.16);transition:box-shadow .3s ease}
+  [data-language-picker="floating"]:hover{box-shadow:0 20px 40px rgba(15,23,42,.22)}
+  [data-language-picker="floating"][data-language-role="client"]{display:none}
+  body.client-readonly-mode [data-language-picker="floating"][data-language-role="client"]{display:inline-flex;left:17rem}
+  .artalog-language-toggle{display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer}
+  .artalog-language-toggle:hover{background:#eff6ff}
+  .artalog-language-toggle:focus-visible{outline:2px solid #0284c7;outline-offset:2px}
+  .artalog-language-icon{width:20px;height:20px;fill:none;stroke:#1d4ed8;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .artalog-language-options{display:flex;align-items:center;gap:2px}
+  .artalog-language-options[hidden]{display:none}
+  .artalog-language-button{border:0;border-radius:9999px;background:transparent;color:#475569;padding:6px 10px;font:700 12px/1.2 Inter,"Segoe UI",Arial,sans-serif;cursor:pointer;transition:background-color .2s ease,color .2s ease}
+  .artalog-language-button:hover{color:#1d4ed8}
+  .artalog-language-button:focus-visible{outline:2px solid #0284c7;outline-offset:2px}
+  .artalog-language-button.is-active{background:#1d4ed8;color:#fff;box-shadow:0 1px 3px rgba(15,23,42,.16)}
+  @media(min-width:640px){[data-language-picker="floating"]{left:24px;padding:6px}}
+  @media(max-width:1023px){body.client-readonly-mode [data-language-picker="floating"][data-language-role="client"]{left:16px}}
   .fleet-language-select{min-height:32px;max-width:112px;padding:0 8px;border:1px solid #94a3b8;border-radius:8px;background:#fff;color:#1e293b;font:600 11px/1.2 Inter,"Segoe UI",Arial,sans-serif}
   .fleet-language-dark .fleet-language-select{background:#1e293b;color:#f8fafc;border-color:#475569}
 `;

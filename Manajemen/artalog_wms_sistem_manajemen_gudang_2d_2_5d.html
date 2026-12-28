@@ -246,6 +246,7 @@
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col">
+  <div data-language-picker="floating" data-language-role="client" aria-label="Language Switcher" hidden></div>
   <div id="wms-cloud-overlay" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/80 p-4">
     <div class="w-full max-w-md rounded-2xl bg-white p-6 text-center shadow-2xl">
       <div class="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-4 border-blue-100 border-t-blue-700"></div>
@@ -2794,6 +2795,14 @@
       const isAdmin = role === 'admin';
       const isClient = role === 'client';
       document.body.classList.toggle('client-readonly-mode', isClient);
+      const clientLanguagePicker = document.querySelector('[data-language-role="client"]');
+      if (clientLanguagePicker) clientLanguagePicker.hidden = !isClient;
+      if (isClient && !window.wmsClientLanguageImport) {
+        window.wmsClientLanguageImport = import('../monitoring/i18n.js').catch(error => {
+          window.wmsClientLanguageImport = null;
+          console.error('WMS client language picker failed to load:', error);
+        });
+      }
       const opnameHelp = document.getElementById('opname-tab-help');
       if (opnameHelp) {
         opnameHelp.textContent = isClient
