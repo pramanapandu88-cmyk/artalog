@@ -2568,6 +2568,8 @@
       const pill = document.getElementById('role-badge-pill');
       const accountLabel = document.getElementById('wms-account-label');
       const scopeEl = document.getElementById('sidebar-company-scope');
+      const warehouseDim = document.getElementById('header-warehouse-dim');
+      if (warehouseDim) warehouseDim.classList.toggle('hidden', isClient);
 
       if (role === 'admin') {
         pill.className = 'px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-extrabold text-[10px] uppercase tracking-wider';
