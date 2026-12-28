@@ -648,7 +648,7 @@
             </button>
           </div>
         </div>
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div id="dash-billing-kpi-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
             <span class="text-[10px] font-bold uppercase text-slate-400 block">Subtotal Tagihan</span>
             <p id="dash-bill-subtotal" class="font-mono font-extrabold text-base text-slate-900 mt-1">Rp 0</p>
@@ -666,6 +666,7 @@
             <p id="dash-bill-unpaid" class="font-mono font-extrabold text-base text-amber-800 mt-1">Rp 0</p>
           </div>
         </div>
+        <p id="dash-billing-settled-message" class="hidden rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">Tidak ada tagihan yang perlu dibayar.</p>
         <div id="dash-billing-detail-list" class="divide-y divide-slate-100 border-t border-slate-100 pt-2"></div>
       </section>
 
@@ -1758,7 +1759,7 @@
           </label>
           <label class="text-[11px] font-bold text-slate-600">
             Status
-            <select id="billing-status-filter" onchange="renderBillingTab()" class="mt-1 block rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800">
+            <select id="billing-status-filter" onchange="renderBillingTab(); renderDashboardBillingSummary();" class="mt-1 block rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800">
               <option value="all">Semua Status</option>
               <option value="draft">Draft</option>
               <option value="unpaid">Menunggu Pembayaran</option>
@@ -2810,7 +2811,7 @@
           : 'Pilih Tanggal Input untuk membuka catatan hari itu. Jika belum ada lembar, klik Buat / Lengkapi Lembar Opname; isi Stok Fisik dan alasan, lalu terapkan selisih ke stok & peta.';
       }
       const clientLabels = {
-        dashboard: '1. Ringkasan Saya',
+        dashboard: '1. Dashboard',
         stocklist: '2. Stok Gudang',
         opname: '3. Lembar Opname',
         billing: '4. Tagihan & Invoice'
@@ -2933,6 +2934,10 @@
     function switchTab(tabId) {
       if (state.role === 'client' && !CLIENT_ALLOWED_TABS.has(tabId)) return;
       if (state.role === 'karyawan' && !KARYAWAN_ALLOWED_TABS.has(tabId)) return;
+      if (tabId === 'billing' && state.role === 'client') {
+        const statusFilter = document.getElementById('billing-status-filter');
+        if (statusFilter) statusFilter.value = 'unpaid';
+      }
       currentTab = tabId;
       ['dashboard', 'map', 'stocklist', 'gate', 'opname', 'history', 'master', 'partners', 'billing'].forEach(t => {
         const sec = document.getElementById(`tab-${t}`);
@@ -2959,8 +2964,14 @@
       if (tabId === 'history') renderInventoryHistory();
       if (tabId === 'master') renderMasterCatalog();
       if (tabId === 'partners') renderPartnersMaster();
-      if (tabId === 'billing' && typeof renderBillingTab === 'function') renderBillingTab();
-      if (tabId === 'dashboard') renderDashboard();
+      if (tabId === 'billing' && typeof renderBillingTab === 'function') {
+        renderBillingTab();
+        if (typeof renderDashboardBillingSummary === 'function') renderDashboardBillingSummary();
+      }
+      if (tabId === 'dashboard') {
+        renderDashboard();
+        if (typeof renderDashboardBillingSummary === 'function') renderDashboardBillingSummary();
+      }
     }
 
     function refreshAllUI() {
@@ -10335,7 +10346,7 @@
       };
     }
 
-    function getFilteredBillingInvoices(overrideCompany) {
+    function getFilteredBillingInvoices(overrideCompany, ignoreStatusFilter = false) {
       const range = getActiveBillingPeriodRange();
       const companyFilter = overrideCompany !== undefined
         ? overrideCompany
@@ -10348,7 +10359,7 @@
         if (!inv) return false;
         if (state.role === 'client' && inv.companyName !== (window.wmsClientCompanyName || '')) return false;
         if (companyFilter && companyFilter !== 'all' && inv.companyName !== companyFilter) return false;
-        if (statusFilter !== 'all' && inv.status !== statusFilter) return false;
+        if (!ignoreStatusFilter && statusFilter !== 'all' && inv.status !== statusFilter) return false;
         if (range.mode !== 'all' && range.start && range.end) {
           const invStart = inv.periodStart || inv.issueDate || '';
           const invEnd = inv.periodEnd || inv.issueDate || '';
@@ -10854,11 +10865,14 @@
       populateBillingCompanySelects();
 
       const invoices = getFilteredBillingInvoices();
+      const outstandingInvoices = getFilteredBillingInvoices(undefined, true);
       let subtotal = 0, tax = 0, grand = 0, unpaid = 0;
       invoices.forEach(inv => {
         subtotal += Number(inv.subtotal) || 0;
         tax += Number(inv.taxAmount) || 0;
         grand += Number(inv.grandTotal) || 0;
+      });
+      outstandingInvoices.forEach(inv => {
         if (inv.status === 'unpaid' || inv.status === 'overdue') unpaid += Number(inv.grandTotal) || 0;
       });
       const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
@@ -10914,11 +10928,24 @@
 
       const range = getActiveBillingPeriodRange();
       const invoices = getFilteredBillingInvoices();
+      const outstandingInvoices = getFilteredBillingInvoices(undefined, true);
+      const summaryInvoices = state.role === 'client'
+        ? invoices.filter(inv => inv.status !== 'paid')
+        : invoices;
+      const hasOutstanding = outstandingInvoices.some(inv => inv.status === 'unpaid' || inv.status === 'overdue');
+      const showAmounts = state.role !== 'client' || summaryInvoices.length > 0 || hasOutstanding;
+      const kpiGrid = document.getElementById('dash-billing-kpi-grid');
+      const settledMessage = document.getElementById('dash-billing-settled-message');
+      if (kpiGrid) kpiGrid.classList.toggle('hidden', !showAmounts);
+      if (settledMessage) settledMessage.classList.toggle('hidden', showAmounts);
+
       let subtotal = 0, tax = 0, grand = 0, unpaid = 0;
-      invoices.forEach(inv => {
+      summaryInvoices.forEach(inv => {
         subtotal += Number(inv.subtotal) || 0;
         tax += Number(inv.taxAmount) || 0;
         grand += Number(inv.grandTotal) || 0;
+      });
+      outstandingInvoices.forEach(inv => {
         if (inv.status === 'unpaid' || inv.status === 'overdue') unpaid += Number(inv.grandTotal) || 0;
       });
       const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
@@ -10940,6 +10967,9 @@
       }
       listEl.innerHTML = invoices.slice(0, 5).map(inv => {
         const meta = billingStatusMeta(inv.status);
+        const amount = state.role === 'client' && inv.status === 'paid'
+          ? ''
+          : `<span class="font-mono font-extrabold text-[#0F2A4A]">${formatRupiah(inv.grandTotal)}</span>`;
         return `
           <div class="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div class="min-w-0">
@@ -10948,7 +10978,7 @@
             </div>
             <div class="flex items-center gap-2">
               <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${meta.cls}">${escBillingHtml(meta.label)}</span>
-              <span class="font-mono font-extrabold text-[#0F2A4A]">${formatRupiah(inv.grandTotal)}</span>
+              ${amount}
               <button type="button" onclick="printBillingInvoice('${escBillingHtml(inv.id)}')" class="px-2.5 py-1 rounded-lg bg-[#0F2A4A] hover:bg-blue-900 text-white font-bold text-[10px]">Cetak</button>
             </div>
           </div>
