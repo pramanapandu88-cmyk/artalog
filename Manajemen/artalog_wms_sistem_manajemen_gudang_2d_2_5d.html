@@ -87,6 +87,66 @@
       scrollbar-width: none;
       -webkit-overflow-scrolling: touch;
     }
+    @media (min-width: 1024px) {
+      #wms-sidebar {
+        height: calc(100vh - 88px);
+      }
+      body.client-readonly-mode #wms-sidebar {
+        width: 13rem;
+        height: auto;
+      }
+      body.client-readonly-mode #stock-list-scroll-top {
+        display: none;
+      }
+      body.client-readonly-mode #stock-list-scroll table {
+        width: 100% !important;
+        min-width: 0 !important;
+        table-layout: fixed;
+        font-size: 10px;
+      }
+      body.client-readonly-mode #stock-list-scroll thead tr {
+        white-space: normal;
+      }
+      body.client-readonly-mode #stock-list-scroll th,
+      body.client-readonly-mode #stock-list-scroll td {
+        padding-left: 4px;
+        padding-right: 4px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+      body.client-readonly-mode #stock-list-scroll th button {
+        min-width: 0;
+        flex-wrap: wrap;
+        text-align: left;
+      }
+      body.client-readonly-mode #stock-list-scroll tr > :nth-child(3),
+      body.client-readonly-mode #stock-list-scroll tr > :nth-child(16) {
+        display: none;
+      }
+      body.client-readonly-mode #stock-list-scroll tr > :nth-child(1) { width: 3%; }
+      body.client-readonly-mode #stock-list-scroll tr > :nth-child(2) { width: 9%; }
+      body.client-readonly-mode #stock-list-scroll tr > :nth-child(4) { width: 8%; }
+      body.client-readonly-mode #stock-list-scroll tr > :nth-child(5) { width: 16%; }
+      body.client-readonly-mode #stock-list-scroll tr > :nth-child(6) { width: 7%; }
+      body.client-readonly-mode #stock-list-scroll tr > :nth-child(7) { width: 5%; }
+      body.client-readonly-mode #stock-list-scroll tr > :nth-child(8),
+      body.client-readonly-mode #stock-list-scroll tr > :nth-child(9) { width: 4%; }
+      body.client-readonly-mode #stock-list-scroll tr > :nth-child(10) { width: 5%; }
+      body.client-readonly-mode #stock-list-scroll tr > :nth-child(11) { width: 6%; }
+      body.client-readonly-mode #stock-list-scroll tr > :nth-child(12) { width: 5%; }
+      body.client-readonly-mode #stock-list-scroll tr > :nth-child(13) { width: 7%; }
+      body.client-readonly-mode #stock-list-scroll tr > :nth-child(14) { width: 6%; }
+      body.client-readonly-mode #stock-list-scroll tr > :nth-child(15) { width: 15%; }
+      body.client-readonly-mode #stock-list-scroll tbody td:nth-child(5) {
+        overflow-wrap: anywhere;
+      }
+      body.client-readonly-mode #stock-list-scroll tbody td[colspan] {
+        width: auto;
+      }
+      body.client-readonly-mode #stock-list-scroll tfoot {
+        display: none;
+      }
+    }
     @media (max-width: 640px) {
       main :is(.grid, .flex) > *:not([class*="min-w-"]) {
         min-width: 0;
@@ -330,13 +390,12 @@
       <div id="client-overview-container" class="hidden space-y-6">
         <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0F2A4A] via-[#133A63] to-[#0D9488] text-white p-6 shadow-lg">
           <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="space-y-1.5">
-              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-emerald-100 text-[10px] font-extrabold uppercase tracking-wider">
-                <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                <span>Portal Klien • Mode Lihat Saja (Read-Only)</span>
+            <div class="flex items-center gap-4">
+              <img id="client-ov-company-logo" class="hidden h-16 w-16 shrink-0 rounded-2xl bg-white object-contain p-2 shadow-md" alt="">
+              <div class="space-y-1.5">
+                <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight" id="client-ov-company-title">Ringkasan Gudang Perusahaan</h2>
+                <p class="text-xs sm:text-sm text-sky-100/90 max-w-xl">Pantau garis besar stok barang, hasil stock opname, dan status tagihan perusahaan Anda secara langsung.</p>
               </div>
-              <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight" id="client-ov-company-title">Ringkasan Gudang Perusahaan</h2>
-              <p class="text-xs sm:text-sm text-sky-100/90 max-w-xl">Pantau garis besar stok barang, hasil stock opname, dan status tagihan perusahaan Anda secara langsung.</p>
             </div>
             <div class="flex flex-wrap gap-2 shrink-0">
               <button type="button" onclick="switchTab('stocklist')" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-bold text-xs flex items-center gap-1.5 transition">
@@ -1488,7 +1547,7 @@
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-xl font-extrabold text-slate-900">Master Perusahaan Klien & Master Vendor Pengiriman</h2>
-          <p class="text-xs text-slate-500"><strong>Master Perusahaan</strong> terhubung ke seluruh modul WMS (Produk, Peta, Stok, Bongkar Muat, Opname, History), sedangkan <strong>Master Vendor</strong> terhubung ke proses Bongkar Muat.</p>
+          <p class="text-xs text-slate-500"><strong>Master Perusahaan</strong> terhubung ke seluruh modul WMS; unggah logo PNG, JPG, atau WebP (maks. 2 MB) agar tampil di banner Klien. <strong>Master Vendor</strong> terhubung ke proses Bongkar Muat.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="openCompanyModal()" id="btn-add-company" class="px-4 py-2.5 rounded-xl bg-[#0F2A4A] hover:bg-blue-900 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition">
@@ -1526,6 +1585,7 @@
                 <th class="py-3 px-4">PIC & Kontak</th>
                 <th class="py-3 px-4">Zona Default & Alamat</th>
                 <th class="py-3 px-4">Keterhubungan Aktif</th>
+                <th class="py-3 px-4">Logo Hero</th>
                 <th class="py-3 px-4 text-right">Aksi</th>
               </tr>
             </thead>
@@ -2250,7 +2310,7 @@
           </div>
           <div class="col-span-2">
             <label class="block font-bold text-slate-700 mb-1">Nama Perusahaan Klien <span class="text-red-600">*</span></label>
-            <input type="text" id="cmp-name" required placeholder="Nama perusahaan" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+            <input type="text" id="cmp-name" required maxlength="120" placeholder="Nama perusahaan" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
           </div>
         </div>
 
@@ -2768,6 +2828,14 @@
     window.getWmsCurrentState = () => state.role === 'admin'
       ? JSON.parse(JSON.stringify(state))
       : null;
+    window.setWmsCompanyLogo = (companyId, logoUrl) => {
+      if (state.role !== 'admin') throw new Error('Hanya Admin yang dapat mengubah logo perusahaan.');
+      const company = state.masterCompanies.find(item => item.id === companyId);
+      if (!company) throw new Error('Perusahaan tidak ditemukan di Master Perusahaan.');
+      company.logoUrl = logoUrl;
+      saveState();
+      refreshAllUI();
+    };
     window.setWmsSessionRole = setRole;
 
     function switchTab(tabId) {
@@ -5725,6 +5793,19 @@
               <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold">${stockRowCount} Baris Stok</span>
               <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 font-bold">${gateCount} In/Out</span>
             </td>
+            <td class="py-3 px-4">
+              <div class="flex items-center gap-2">
+                ${c.logoUrl
+                  ? `<img src="${escapeHtml(c.logoUrl)}" alt="${escapeHtml(c.name)}" class="h-9 w-9 rounded-lg border border-slate-200 bg-white object-contain p-1">`
+                  : '<span class="text-[11px] text-slate-400">Belum ada</span>'}
+                ${state.role === 'admin' ? `
+                  <label class="cursor-pointer rounded-lg bg-blue-50 px-2.5 py-1.5 text-[11px] font-bold text-blue-800 hover:bg-blue-100">
+                    ${c.logoUrl ? 'Ganti' : 'Upload'}
+                    <input type="file" data-company-logo-input="${escapeHtml(c.id)}" accept="image/png,image/jpeg,image/webp" class="hidden">
+                  </label>
+                ` : ''}
+              </div>
+            </td>
             <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
               ${state.role === 'admin' ? `
                 <button onclick="openCompanyModal('${c.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[11px]">Edit</button>
@@ -5735,7 +5816,7 @@
         `;
       }).join('');
       if (!companies.length) {
-        cmpBody.innerHTML = '<tr><td colspan="6" class="py-10 text-center text-slate-400">Belum ada perusahaan klien. Tambahkan perusahaan untuk mulai.</td></tr>';
+        cmpBody.innerHTML = '<tr><td colspan="7" class="py-10 text-center text-slate-400">Belum ada perusahaan klien. Tambahkan perusahaan untuk mulai.</td></tr>';
       }
 
       vndBody.innerHTML = vendors.map(v => {
@@ -5815,6 +5896,7 @@
       const id = document.getElementById('cmp-id').value;
       const newName = document.getElementById('cmp-name').value.trim();
       const newPic = document.getElementById('cmp-pic').value.trim();
+      const existingCompany = id ? state.masterCompanies.find(company => company.id === id) : null;
 
       const obj = {
         id: id || makeEntityId('CMP'),
@@ -5824,7 +5906,8 @@
         defaultZone: document.getElementById('cmp-zone').value,
         picName: newPic,
         email: document.getElementById('cmp-email').value.trim(),
-        address: document.getElementById('cmp-address').value.trim()
+        address: document.getElementById('cmp-address').value.trim(),
+        logoUrl: existingCompany?.logoUrl || ''
       };
 
       if (id) {
@@ -6088,6 +6171,18 @@
         const companyName = window.wmsClientCompanyName || 'Perusahaan Anda';
         const setEl = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
         setEl('client-ov-company-title', companyName);
+        const companyLogo = document.getElementById('client-ov-company-logo');
+        const logoUrl = (state.masterCompanies || []).find(company => company.name === companyName)?.logoUrl || '';
+        if (companyLogo) {
+          companyLogo.classList.toggle('hidden', !logoUrl);
+          if (logoUrl) {
+            companyLogo.src = logoUrl;
+            companyLogo.alt = `${companyName} logo`;
+          } else {
+            companyLogo.removeAttribute('src');
+            companyLogo.alt = '';
+          }
+        }
         setEl('client-ov-units', totalQty.toLocaleString('id-ID'));
         setEl('client-ov-skus', stockedSkuCount.toLocaleString('id-ID'));
         setEl('client-ov-zero-sku', `${zeroStockSkuCount.toLocaleString('id-ID')} SKU bersaldo nol`);
@@ -10525,6 +10620,12 @@
       where,
       writeBatch
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import {
+      getDownloadURL,
+      getStorage,
+      ref as storageRef,
+      uploadBytes
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
     import { getFirebaseServices } from "../monitoring/auth.js";
 
     const WMS_COLLECTION = "artifacts/artalog-ops-v1/public/data/artalog_wms";
@@ -10537,6 +10638,58 @@
       "warehouse", "kpiConfig", "zones", "masterCompanies", "masterVendors",
       "masterCatalog", "unlocatedStocks", "gateLogs", "opnameRecords", "inventoryHistory"
     ];
+    const COMPANY_LOGO_MAX_BYTES = 2 * 1024 * 1024;
+    let firebaseApp;
+
+    document.getElementById("master-companies-tbody").addEventListener("change", event => {
+      const input = event.target;
+      if (input instanceof HTMLInputElement && input.matches("[data-company-logo-input]")) {
+        uploadCompanyLogo(input);
+      }
+    });
+
+    async function uploadCompanyLogo(input) {
+      const file = input.files && input.files[0];
+      input.value = "";
+      if (!file) return;
+      const companyId = input.dataset.companyLogoInput;
+      const company = (window.getWmsCurrentState()?.masterCompanies || [])
+        .find(item => item.id === companyId);
+      if (window.wmsAccessRole !== "admin" || !company) {
+        window.showToast("Logo hanya dapat diunggah Admin untuk perusahaan yang terdaftar.", "error");
+        return;
+      }
+      if (company.name.length > 120) {
+        window.showToast("Nama perusahaan harus maksimal 120 karakter sebelum mengunggah logo.", "error");
+        return;
+      }
+      if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+        window.showToast("Pilih file logo PNG, JPG, atau WebP.", "error");
+        return;
+      }
+      if (file.size === 0 || file.size >= COMPANY_LOGO_MAX_BYTES) {
+        window.showToast("Ukuran file logo harus kurang dari 2 MB.", "error");
+        return;
+      }
+
+      input.disabled = true;
+      try {
+        if (!firebaseApp) throw new Error("Konfigurasi Firebase Storage belum siap.");
+        const logoRef = storageRef(getStorage(firebaseApp), `wms-company-logos/${encodeURIComponent(companyId)}/logo`);
+        const uploaded = await uploadBytes(logoRef, file, {
+          contentType: file.type,
+          customMetadata: { companyName: company.name }
+        });
+        const logoUrl = await getDownloadURL(uploaded.ref);
+        window.setWmsCompanyLogo(companyId, logoUrl);
+        window.showToast(`Logo ${company.name} berhasil diunggah.`, "success");
+      } catch (error) {
+        console.error("Upload logo perusahaan WMS gagal:", error);
+        window.showToast("Logo gagal diunggah. Pastikan Firebase Storage aktif dan Storage Rules sudah diterapkan.", "error");
+      } finally {
+        input.disabled = false;
+      }
+    }
 
     function companyDocKey(name) {
       return encodeURIComponent(String(name || "").trim().toLowerCase()).replace(/%/g, "_").slice(0, 120) || "unknown";
@@ -10555,8 +10708,10 @@
       const batchWrites = [];
       companyNames.forEach(companyName => {
         const key = companyDocKey(companyName);
+        const company = (snapshot.masterCompanies || []).find(item => item.name === companyName);
         const scoped = {
           companyName,
+          logoUrl: company && company.logoUrl || "",
           masterCatalog: (snapshot.masterCatalog || []).filter(m => !m.defaultClient || m.defaultClient === companyName),
           unlocatedStocks: (snapshot.unlocatedStocks || []).filter(s => s && s.clientName === companyName),
           gateLogs: (snapshot.gateLogs || []).filter(g => g && g.clientName === companyName),
@@ -10999,7 +11154,8 @@
     };
 
     async function initializeWmsCloud() {
-      const { auth, db: firestore } = getFirebaseServices();
+      const { app, auth, db: firestore } = getFirebaseServices();
+      firebaseApp = app;
       db = firestore;
       document.getElementById("btn-wms-logout").addEventListener("click", async event => {
         const button = event.currentTarget;
@@ -11047,7 +11203,7 @@
           );
           onSnapshot(snapQuery, snapshot => {
             const clientState = window.getWmsDefaultState();
-            clientState.masterCompanies = [{ id: `CMP-CLIENT`, name: clientName }];
+            clientState.masterCompanies = [{ id: `CMP-CLIENT`, name: clientName, logoUrl: "" }];
             clientState.masterVendors = [];
             clientState.masterCatalog = [];
             clientState.unlocatedStocks = [];
@@ -11056,6 +11212,7 @@
             clientState.inventoryHistory = [];
             snapshot.forEach(docSnap => {
               const data = docSnap.data() || {};
+              if (data.companyName === clientName) clientState.masterCompanies[0].logoUrl = data.logoUrl || "";
               if (Array.isArray(data.masterCatalog)) clientState.masterCatalog = data.masterCatalog;
               if (Array.isArray(data.unlocatedStocks)) clientState.unlocatedStocks = data.unlocatedStocks;
               if (Array.isArray(data.gateLogs)) clientState.gateLogs = data.gateLogs;

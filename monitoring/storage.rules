@@ -1,0 +1,27 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn() && request.auth.token.role == "admin";
+    }
+
+    match /wms-company-logos/{companyId}/logo {
+      allow read: if signedIn()
+        && (isAdmin()
+          || request.auth.token.role == "karyawan"
+          || (request.auth.token.role == "client"
+            && resource.metadata.companyName == request.auth.token.clientName));
+
+      allow create, update: if isAdmin()
+        && request.resource.size < 2 * 1024 * 1024
+        && request.resource.contentType.matches("image/(png|jpeg|webp)")
+        && request.resource.metadata.companyName is string
+        && request.resource.metadata.companyName.size() > 0
+        && request.resource.metadata.companyName.size() <= 120;
+    }
+  }
+}
