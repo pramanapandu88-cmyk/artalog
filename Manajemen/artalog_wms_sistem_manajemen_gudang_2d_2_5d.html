@@ -182,8 +182,9 @@
           <span>Export Laporan Excel (.xlsx)</span>
         </button>
 
-        <button id="btn-reset-wms" onclick="openModal('modal-reset')" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-blue-100 transition" title="Hapus seluruh data WMS">
-          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+        <button id="btn-reset-wms" onclick="openWipeoutModal()" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-md transition" title="Wipeout seluruh data WMS (Admin khusus, terkunci sandi)">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          <span>Wipeout Data</span>
         </button>
         <button id="btn-wms-logout" type="button" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-blue-100 text-xs font-bold transition" title="Keluar dari sesi WMS">Keluar</button>
       </div>
@@ -2125,15 +2126,27 @@
   <!-- =====================================================================
        MODAL 6: KONFIRMASI RESET DATA
   ====================================================================== -->
-  <div id="modal-reset" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-3 text-xs">
-      <h3 class="font-extrabold text-base text-slate-900">Hapus seluruh data WMS dari server?</h3>
-      <p class="text-slate-600 leading-relaxed">Semua stok, produk, perusahaan, vendor, transaksi, riwayat, dan konfigurasi WMS akan dihapus untuk seluruh Admin. Data monitoring armada tidak terpengaruh.</p>
-      <div class="flex justify-end gap-2 pt-2">
-        <button onclick="closeModal('modal-reset')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700">Batal</button>
-        <button onclick="resetToDefaultData()" class="px-4 py-2 rounded-xl bg-red-600 text-white font-bold">Hapus Semua Data</button>
+  <div id="modal-reset" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <form onsubmit="confirmWipeoutData(event)" class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-rose-200 space-y-4 text-xs">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+          <i data-lucide="shield-alert" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="font-extrabold text-base text-rose-800">Wipeout Semua Data WMS</h3>
+          <p class="text-slate-600 leading-relaxed mt-1">Tindakan khusus <strong>Admin</strong> ini akan menghapus <strong>seluruh data WMS</strong> dari server: stok, produk, perusahaan, vendor, bongkar muat, stock opname, riwayat mutasi, snapshot klien, serta tarif &amp; invoice tagihan agar dapat memulai data baru. Data monitoring armada tidak terpengaruh.</p>
+        </div>
       </div>
-    </div>
+      <div class="rounded-xl bg-rose-50 border border-rose-200 p-3 space-y-2">
+        <label for="wipeout-password-input" class="block font-extrabold text-rose-900">Masukkan Sandi Khusus Wipeout</label>
+        <input id="wipeout-password-input" type="password" inputmode="numeric" autocomplete="off" required placeholder="Masukkan sandi 4 digit…" class="w-full px-3 py-2.5 rounded-xl border border-rose-300 bg-white font-mono text-sm font-bold tracking-widest text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+        <p id="wipeout-error-msg" class="hidden text-[11px] font-bold text-rose-700"></p>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeModal('modal-reset')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">Batal</button>
+        <button type="submit" id="btn-confirm-wipeout" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold shadow-xs">Wipeout Semua Data</button>
+      </div>
+    </form>
   </div>
 
   <!-- =====================================================================
@@ -2463,14 +2476,71 @@
       if (typeof window.queueWmsStateSave === 'function') window.queueWmsStateSave(state);
     }
 
-    function resetToDefaultData() {
+    const WIPEOUT_PIN = '1225';
+
+    function openWipeoutModal() {
       if (state.role !== 'admin') return;
-      state = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      const input = document.getElementById('wipeout-password-input');
+      const err = document.getElementById('wipeout-error-msg');
+      if (input) input.value = '';
+      if (err) {
+        err.textContent = '';
+        err.classList.add('hidden');
+      }
+      openModal('modal-reset');
+      setTimeout(() => { if (input) input.focus(); }, 50);
+    }
+
+    async function confirmWipeoutData(event) {
+      event.preventDefault();
+      if (state.role !== 'admin') return;
+      const input = document.getElementById('wipeout-password-input');
+      const err = document.getElementById('wipeout-error-msg');
+      const btn = document.getElementById('btn-confirm-wipeout');
+      const pin = (input?.value || '').trim();
+      if (pin !== WIPEOUT_PIN) {
+        if (err) {
+          err.textContent = 'Sandi salah! Wipeout dibatalkan.';
+          err.classList.remove('hidden');
+        }
+        if (input) {
+          input.value = '';
+          input.focus();
+        }
+        return;
+      }
+      if (err) err.classList.add('hidden');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Menghapus semua data…';
+      }
+      try {
+        await resetToDefaultData();
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Wipeout Semua Data';
+        }
+      }
+    }
+
+    async function resetToDefaultData() {
+      if (state.role !== 'admin') return;
+      const cleanState = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      cleanState.role = 'admin';
+      state = cleanState;
       selectedLayoutTarget = null;
+      if (typeof billingStore !== 'undefined') {
+        billingStore.configs = [];
+        billingStore.invoices = [];
+      }
+      if (typeof window.wipeoutAllWmsCollections === 'function') {
+        await window.wipeoutAllWmsCollections();
+      }
       saveState();
       closeModal('modal-reset');
       refreshAllUI();
-      showToast('Permintaan penghapusan seluruh data WMS dikirim ke server.', 'info');
+      showToast('Seluruh data WMS, snapshot klien, dan tagihan berhasil di-wipeout.', 'success');
     }
 
     // =====================================================================
@@ -10418,6 +10488,24 @@
       if (!db || !user || window.wmsAccessRole !== "admin") return;
       const docId = `invoice__${encodeURIComponent(invoiceId)}`;
       await deleteDoc(doc(db, BILLING_COLLECTION, docId));
+    };
+
+    window.wipeoutAllWmsCollections = async () => {
+      if (!db || !user || window.wmsAccessRole !== "admin") return;
+      for (const colPath of [CLIENT_SNAPSHOT_COLLECTION, BILLING_COLLECTION]) {
+        try {
+          const snap = await getDocs(collection(db, colPath));
+          const refs = snap.docs.map(d => d.ref);
+          for (let offset = 0; offset < refs.length; offset += 400) {
+            const batch = writeBatch(db);
+            refs.slice(offset, offset + 400).forEach(ref => batch.delete(ref));
+            await batch.commit();
+          }
+        } catch (err) {
+          console.warn(`Wipeout koleksi ${colPath} gagal:`, err);
+        }
+      }
+      await recordActivity("update", "WIPEOUT: Menghapus seluruh data WMS, snapshot klien, serta tarif & invoice tagihan");
     };
     const CONFIG_KEYS = ["warehouse", "kpiConfig", "zones"];
     const ARRAY_KEYS = DATA_KEYS.filter(key => !CONFIG_KEYS.includes(key));
