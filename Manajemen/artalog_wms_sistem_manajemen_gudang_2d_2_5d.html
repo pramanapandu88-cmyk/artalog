@@ -675,7 +675,7 @@
               <i data-lucide="activity" class="h-4 w-4 text-blue-700"></i>
               Riwayat Aktivitas Akun
             </h3>
-            <p class="mt-1 text-[11px] text-slate-500">Login dan perubahan data WMS, maksimal 20 riwayat per halaman; hanya dapat dilihat oleh admin.</p>
+            <p class="mt-1 text-[11px] text-slate-500">Login dan perubahan data WMS, maksimal 10 riwayat per halaman; hanya dapat dilihat oleh admin.</p>
           </div>
           <span id="wms-activity-count" class="rounded-lg border border-blue-100 bg-blue-50 px-2.5 py-1 font-mono text-[11px] font-bold text-blue-900">0 terbaru</span>
         </div>
@@ -692,7 +692,10 @@
         <div id="wms-activity-list" class="mt-2 divide-y divide-slate-100"></div>
         <div id="wms-activity-pagination" class="mt-3 hidden items-center justify-between gap-3">
           <button id="wms-activity-previous" type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">← Sebelumnya</button>
-          <span id="wms-activity-page" class="text-xs font-semibold text-slate-600" aria-live="polite"></span>
+          <div class="flex flex-col items-center gap-2 sm:flex-row">
+            <span id="wms-activity-page" class="text-xs font-semibold text-slate-600" aria-live="polite"></span>
+            <div id="wms-activity-page-buttons" class="flex flex-wrap items-center justify-center gap-1" role="group" aria-label="Pilih halaman riwayat akun"></div>
+          </div>
           <button id="wms-activity-next" type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">Selanjutnya →</button>
         </div>
       </section>
@@ -10834,7 +10837,7 @@
     const CLIENT_SNAPSHOT_COLLECTION = "artifacts/artalog-ops-v1/public/data/artalog_wms_client_snapshots";
     const BILLING_COLLECTION = "artifacts/artalog-ops-v1/public/data/artalog_wms_billing";
     const ACTIVITY_PAGE_SIZE = 50;
-    const ACTIVITY_VISIBLE_PAGE_SIZE = 20;
+    const ACTIVITY_VISIBLE_PAGE_SIZE = 10;
     const DATA_KEYS = [
       "warehouse", "kpiConfig", "zones", "masterCompanies", "masterVendors",
       "masterCatalog", "unlocatedStocks", "gateLogs", "opnameRecords", "inventoryHistory"
@@ -11050,9 +11053,10 @@
       const count = document.getElementById("wms-activity-count");
       const pagination = document.getElementById("wms-activity-pagination");
       const pageLabel = document.getElementById("wms-activity-page");
+      const pageButtons = document.getElementById("wms-activity-page-buttons");
       const previous = document.getElementById("wms-activity-previous");
       const next = document.getElementById("wms-activity-next");
-      if (!list || !filter || !count || !pagination || !pageLabel || !previous || !next) return;
+      if (!list || !filter || !count || !pagination || !pageLabel || !pageButtons || !previous || !next) return;
 
       const selectedUserId = filter.value;
       const accounts = new Map();
@@ -11115,6 +11119,36 @@
       pagination.classList.toggle("hidden", !showPagination);
       pagination.classList.toggle("flex", showPagination);
       pageLabel.textContent = `Halaman ${activityPageIndex + 1} dari ${pageCount}${hasMoreActivity ? "+" : ""}`;
+      pageButtons.replaceChildren();
+      const pageIndexes = pageCount <= 7
+        ? Array.from({ length: pageCount }, (_, index) => index)
+        : Array.from(new Set([
+          0,
+          activityPageIndex - 1,
+          activityPageIndex,
+          activityPageIndex + 1,
+          pageCount - 1
+        ].filter(index => index >= 0 && index < pageCount))).sort((a, b) => a - b);
+      let previousPageIndex = -1;
+      pageIndexes.forEach(pageIndex => {
+        if (pageIndex - previousPageIndex > 1) {
+          const ellipsis = document.createElement("span");
+          ellipsis.className = "px-1 text-xs text-slate-400";
+          ellipsis.textContent = "…";
+          pageButtons.append(ellipsis);
+        }
+        const pageButton = document.createElement("button");
+        const isCurrentPage = pageIndex === activityPageIndex;
+        pageButton.type = "button";
+        pageButton.textContent = String(pageIndex + 1);
+        pageButton.className = isCurrentPage
+          ? "min-w-8 rounded-lg border border-blue-700 bg-blue-700 px-2.5 py-2 text-xs font-bold text-white"
+          : "min-w-8 rounded-lg border border-slate-300 px-2.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50";
+        if (isCurrentPage) pageButton.setAttribute("aria-current", "page");
+        pageButton.addEventListener("click", () => goToActivityPage(pageIndex));
+        pageButtons.append(pageButton);
+        previousPageIndex = pageIndex;
+      });
       previous.disabled = activityLoading || activityPageIndex === 0;
       next.disabled = activityLoading || (activityPageIndex >= pageCount - 1 && !hasMoreActivity);
     }
@@ -11159,33 +11193,27 @@
       }
     }
 
-    async function changeActivityPage(direction) {
-      if (activityLoading) return;
-      if (direction < 0) {
-        activityPageIndex = Math.max(0, activityPageIndex - 1);
-        renderWmsActivity();
-        return;
-      }
-
+    async function goToActivityPage(targetPageIndex) {
+      if (activityLoading || !Number.isInteger(targetPageIndex) || targetPageIndex < 0) return;
       const filter = document.getElementById("wms-activity-account-filter");
-      const visibleCount = activityDocuments.filter(snapshot =>
+      let visibleCount = activityDocuments.filter(snapshot =>
         !filter.value || snapshot.data().userId === filter.value
       ).length;
-      const nextPageIndex = activityPageIndex + 1;
-      const previousCount = activityDocuments.length;
-      if (nextPageIndex * ACTIVITY_VISIBLE_PAGE_SIZE >= visibleCount && hasMoreActivity) {
+      while (targetPageIndex * ACTIVITY_VISIBLE_PAGE_SIZE >= visibleCount && hasMoreActivity) {
+        const previousCount = activityDocuments.length;
         await loadWmsActivity(false);
+        visibleCount = activityDocuments.filter(snapshot =>
+          !filter.value || snapshot.data().userId === filter.value
+        ).length;
+        if (activityDocuments.length === previousCount) return;
       }
+      if (targetPageIndex * ACTIVITY_VISIBLE_PAGE_SIZE >= visibleCount) return;
+      activityPageIndex = targetPageIndex;
+      renderWmsActivity();
+    }
 
-      const updatedVisibleCount = activityDocuments.filter(snapshot =>
-        !filter.value || snapshot.data().userId === filter.value
-      ).length;
-      if (nextPageIndex * ACTIVITY_VISIBLE_PAGE_SIZE < updatedVisibleCount) {
-        activityPageIndex = nextPageIndex;
-        renderWmsActivity();
-      } else if (activityDocuments.length > previousCount && hasMoreActivity) {
-        setActivityStatus("Tidak ada riwayat akun ini pada batch terbaru. Tekan Selanjutnya untuk menelusuri catatan yang lebih lama.");
-      }
+    async function changeActivityPage(direction) {
+      await goToActivityPage(activityPageIndex + direction);
     }
 
     document.getElementById("wms-activity-account-filter").addEventListener("change", () => {
