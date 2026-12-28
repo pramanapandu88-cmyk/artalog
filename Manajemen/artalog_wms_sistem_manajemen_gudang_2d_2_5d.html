@@ -90,61 +90,31 @@
     @media (min-width: 1024px) {
       #wms-sidebar {
         height: calc(100vh - 88px);
+        left: max(0px, calc((100vw - 1600px) / 2));
+      }
+      #wms-main-column {
+        margin-left: 16rem;
       }
       body.client-readonly-mode #wms-sidebar {
         width: 13rem;
         height: auto;
+        bottom: auto;
+      }
+      body.client-readonly-mode #wms-main-column {
+        margin-left: 13rem;
       }
       body.client-readonly-mode #stock-list-scroll-top {
         display: none;
       }
       body.client-readonly-mode #stock-list-scroll table {
-        width: 100% !important;
-        min-width: 0 !important;
-        table-layout: fixed;
+        table-layout: auto;
         font-size: 10px;
-      }
-      body.client-readonly-mode #stock-list-scroll thead tr {
-        white-space: normal;
       }
       body.client-readonly-mode #stock-list-scroll th,
       body.client-readonly-mode #stock-list-scroll td {
         padding-left: 4px;
         padding-right: 4px;
-        white-space: normal;
-        overflow-wrap: anywhere;
-      }
-      body.client-readonly-mode #stock-list-scroll th button {
-        min-width: 0;
-        flex-wrap: wrap;
-        text-align: left;
-      }
-      body.client-readonly-mode #stock-list-scroll tr > :nth-child(3),
-      body.client-readonly-mode #stock-list-scroll tr > :nth-child(16) {
-        display: none;
-      }
-      body.client-readonly-mode #stock-list-scroll tr > :nth-child(1) { width: 3%; }
-      body.client-readonly-mode #stock-list-scroll tr > :nth-child(2) { width: 9%; }
-      body.client-readonly-mode #stock-list-scroll tr > :nth-child(4) { width: 8%; }
-      body.client-readonly-mode #stock-list-scroll tr > :nth-child(5) { width: 16%; }
-      body.client-readonly-mode #stock-list-scroll tr > :nth-child(6) { width: 7%; }
-      body.client-readonly-mode #stock-list-scroll tr > :nth-child(7) { width: 5%; }
-      body.client-readonly-mode #stock-list-scroll tr > :nth-child(8),
-      body.client-readonly-mode #stock-list-scroll tr > :nth-child(9) { width: 4%; }
-      body.client-readonly-mode #stock-list-scroll tr > :nth-child(10) { width: 5%; }
-      body.client-readonly-mode #stock-list-scroll tr > :nth-child(11) { width: 6%; }
-      body.client-readonly-mode #stock-list-scroll tr > :nth-child(12) { width: 5%; }
-      body.client-readonly-mode #stock-list-scroll tr > :nth-child(13) { width: 7%; }
-      body.client-readonly-mode #stock-list-scroll tr > :nth-child(14) { width: 6%; }
-      body.client-readonly-mode #stock-list-scroll tr > :nth-child(15) { width: 15%; }
-      body.client-readonly-mode #stock-list-scroll tbody td:nth-child(5) {
-        overflow-wrap: anywhere;
-      }
-      body.client-readonly-mode #stock-list-scroll tbody td[colspan] {
-        width: auto;
-      }
-      body.client-readonly-mode #stock-list-scroll tfoot {
-        display: none;
+        white-space: nowrap;
       }
     }
     @media (max-width: 640px) {
@@ -305,7 +275,7 @@
   ====================================================================== -->
   <div id="wms-sidebar-backdrop" onclick="toggleWmsSidebar(false)" class="hidden fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-40 lg:hidden"></div>
   <div class="flex-1 w-full max-w-[1600px] mx-auto flex items-start relative">
-    <aside id="wms-sidebar" class="fixed inset-y-0 left-0 z-50 w-72 -translate-x-full lg:translate-x-0 lg:sticky lg:top-[88px] lg:self-start lg:z-20 lg:w-64 shrink-0 bg-white border-r border-slate-200 shadow-xl lg:shadow-none transition-transform duration-200 flex flex-col max-h-screen lg:max-h-[calc(100vh-88px)]">
+    <aside id="wms-sidebar" class="fixed inset-y-0 left-0 z-50 w-72 -translate-x-full lg:translate-x-0 lg:fixed lg:top-[88px] lg:self-start lg:z-20 lg:w-64 shrink-0 bg-white border-r border-slate-200 shadow-xl lg:shadow-none transition-transform duration-200 flex flex-col max-h-screen lg:max-h-[calc(100vh-88px)]">
       <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100 lg:hidden">
         <span class="font-extrabold text-sm text-[#0F2A4A]">Menu Modul WMS</span>
         <button type="button" onclick="toggleWmsSidebar(false)" aria-label="Tutup menu" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
@@ -362,7 +332,7 @@
       </div>
     </aside>
 
-    <div class="flex-1 min-w-0 flex flex-col">
+    <div id="wms-main-column" class="flex-1 min-w-0 flex flex-col">
       <div class="w-full px-4 pt-2 sm:hidden">
         <div class="flex items-center justify-between gap-3 rounded-xl border border-blue-100 bg-white px-3 py-2 shadow-sm">
           <span class="text-xs font-bold text-slate-600">Tampilan data</span>
@@ -801,7 +771,7 @@
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-xl font-extrabold text-slate-900">Daftar Produk & Stok Gudang (Filter Multi-Dimensi & Sync Excel)</h2>
-          <p class="text-xs text-slate-500">Saldo hanya berubah melalui transaksi Inbound/Outbound atau Adjustment. Ekspor Daily Stok mengikuti filter tanggal dan format 16 sheet workbook contoh; ekspor laporan WMS lengkap tetap tersedia terpisah.</p>
+          <p class="text-xs text-slate-500">Saldo hanya berubah melalui transaksi Inbound/Outbound atau Adjustment. Ekspor Daily Stok mengikuti filter tanggal dan format 15 sheet; ekspor laporan WMS lengkap tetap tersedia terpisah.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="switchTab('gate')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition">
@@ -1269,6 +1239,12 @@
               <label class="block font-bold text-slate-700 mb-1">Keterangan Proses Saat Ini <span class="text-red-600">*</span></label>
               <textarea id="gate-notes" rows="2" required placeholder="Keterangan aktivitas bongkar/muat & kondisi muatan..." class="w-full p-2.5 rounded-xl border border-slate-300 text-slate-900"></textarea>
             </div>
+
+            <details class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <summary class="cursor-pointer font-bold text-slate-700">Data tambahan untuk sheet Daily Stock (opsional)</summary>
+              <p class="mt-1 text-[10px] text-slate-500">Isi referensi transaksi yang tersedia. Nilai ini tersimpan pada setiap SKU dalam mobil tersebut.</p>
+              <div id="gate-daily-stock-export-fields" class="grid grid-cols-2 gap-2 mt-2"></div>
+            </details>
 
             <label class="flex items-center gap-2 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl cursor-pointer">
               <input type="checkbox" id="gate-auto-sync" checked class="w-4 h-4 accent-emerald-600" />
@@ -2961,6 +2937,45 @@
       }
     }
 
+    const DAILY_STOCK_EXPORT_FIELDS = [
+      ['poNumber', 'PO Number', 'text'],
+      ['bpbNumber', 'BPB Number', 'text'],
+      ['sjtBpbNumber', 'SJT / BPB Number', 'text'],
+      ['arrivalDate', 'Arrival Date', 'date'],
+      ['docDate', 'Document Date', 'date'],
+      ['customerPo', 'Customer PO', 'text'],
+      ['oracleSoNumber', 'Oracle SO Number', 'text'],
+      ['expiryDate', 'DO Expiry Date', 'date'],
+      ['shipTo', 'Ship To', 'text'],
+      ['address', 'Address', 'text'],
+      ['customerCategory', 'Customer Category', 'text'],
+      ['loadNo', 'Load No', 'text'],
+      ['city', 'City', 'text'],
+      ['numberBA', 'Nomor BA', 'text'],
+      ['remarks2', 'Remarks 2', 'text'],
+      ['invStatus', 'Inventory Status', 'text'],
+      ['containerNo', 'Container No', 'text'],
+      ['sealNo', 'Seal No', 'text'],
+      ['checker', 'Checker', 'text'],
+      ['vehicleType', 'Vehicle Type', 'text']
+    ];
+
+    function buildDailyStockExportFieldsMarkup() {
+      return DAILY_STOCK_EXPORT_FIELDS.map(([key, label, type]) => `
+        <label class="block min-w-0">
+          <span class="block font-bold text-slate-600 mb-1">${label}</span>
+          <input type="${type}" data-daily-stock-export-field="${key}" class="w-full min-w-0 px-2 py-1.5 rounded-lg border border-slate-300 bg-white" />
+        </label>
+      `).join('');
+    }
+
+    function readDailyStockExportFields(container) {
+      return Object.fromEntries(DAILY_STOCK_EXPORT_FIELDS.map(([key]) => [
+        key,
+        container?.querySelector(`[data-daily-stock-export-field="${key}"]`)?.value.trim() || ''
+      ]));
+    }
+
     // =====================================================================
     // TAB 3: DAFTAR PRODUK & STOK GUDANG (FILTER MULTI-DIMENSI)
     // =====================================================================
@@ -3425,8 +3440,19 @@
       const tableScroller = document.getElementById('stock-list-scroll');
       if (!topScroller || !topContent || !table || !tableScroller) return;
 
+      updateStockListTableZoom();
       topContent.style.width = `${Math.max(table.scrollWidth, tableScroller.clientWidth)}px`;
       topScroller.scrollLeft = tableScroller.scrollLeft;
+    }
+
+    function updateStockListTableZoom() {
+      const table = document.querySelector('#stock-list-scroll table');
+      const tableScroller = document.getElementById('stock-list-scroll');
+      if (!table || !tableScroller) return;
+      table.style.zoom = '1';
+      if (!isClientReadOnly() || window.innerWidth < 1024 || tableScroller.clientWidth === 0) return;
+      const scale = Math.min(1, tableScroller.clientWidth / table.scrollWidth);
+      table.style.zoom = String(scale);
     }
 
     window.addEventListener('resize', updateStockListScrollbar);
@@ -4391,7 +4417,8 @@
         timeOut,
         status,
         syncedToStock: false,
-        notes: document.getElementById('gate-notes').value.trim()
+        notes: document.getElementById('gate-notes').value.trim(),
+        ...readDailyStockExportFields(document.getElementById('gate-daily-stock-export-fields'))
       };
       const movementPairId = hasReturnCargo ? makeEntityId('TRP') : '';
       const newLogs = skuItems.map(item => {
@@ -4404,6 +4431,7 @@
           sku: item.master.sku,
           itemName: item.master.name,
           mainType: item.master.mainType,
+          subType: item.master.subType || '',
           qty: item.qty,
           weightKg: metrics.weightKg,
           volumeM3: metrics.volumeM3
@@ -5240,6 +5268,11 @@
             <span class="block font-bold text-slate-600 mb-1">Catatan mobil</span>
             <input type="text" placeholder="Catatan..." class="b-notes w-full px-2 py-1.5 rounded-lg border border-slate-300" />
           </label>
+          <details class="rounded-lg border border-slate-200 bg-slate-50 p-3">
+            <summary class="cursor-pointer font-bold text-slate-700">Data tambahan untuk sheet Daily Stock (opsional)</summary>
+            <p class="mt-1 text-[10px] text-slate-500">Nilai ini tersimpan pada setiap SKU dalam mobil tersebut.</p>
+            <div class="b-daily-stock-export-fields grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2">${buildDailyStockExportFieldsMarkup()}</div>
+          </details>
         `;
         if (state.masterVendors[0]) {
           vehicleRow.querySelector('.b-vendor').value = state.masterVendors[0].name;
@@ -5405,6 +5438,7 @@
         const timeOut = vehicle.querySelector('.b-out').value || '';
         const status = vehicle.querySelector('.b-status').value;
         const notes = vehicle.querySelector('.b-notes').value.trim();
+        const dailyStockExportFields = readDailyStockExportFields(vehicle.querySelector('.b-daily-stock-export-fields'));
         const hasReturnCargo = flowType === 'Inbound' && vehicle.querySelector('.b-has-return-cargo').checked;
         const movementPairId = hasReturnCargo ? makeEntityId('TRP') : '';
         if (!clientName || !doNumber || !driver || !vendor) {
@@ -5440,6 +5474,7 @@
             sku: master.sku,
             itemName: master.name,
             mainType: master.mainType,
+            subType: master.subType || '',
             qty,
             weightKg: metrics.weightKg,
             volumeM3: metrics.volumeM3,
@@ -5453,7 +5488,8 @@
             timeOut: status === 'Selesai' && !timeOut ? getCurrentTimeHHMM() : timeOut,
             status,
             syncedToStock: false,
-            notes
+            notes,
+            ...dailyStockExportFields
           });
         }
 
@@ -5494,6 +5530,7 @@
               sku: master.sku,
               itemName: master.name,
               mainType: master.mainType,
+              subType: master.subType || '',
               qty,
               weightKg: metrics.weightKg,
               volumeM3: metrics.volumeM3,
@@ -5507,7 +5544,8 @@
               timeOut: status === 'Selesai' && !timeOut ? getCurrentTimeHHMM() : timeOut,
               status,
               syncedToStock: false,
-              notes
+              notes,
+              ...dailyStockExportFields
             });
           }
         }
@@ -9351,6 +9389,13 @@
       );
     }
 
+    function getDailyStockTemplateMaster(log) {
+      return state.masterCatalog.find(master => master.id === log.masterId) ||
+        state.masterCatalog.find(master =>
+          master.sku === log.sku && (!master.defaultClient || master.defaultClient === log.clientName)
+        ) || null;
+    }
+
     function buildDailyStockTemplateWorkbook(rows, logs, range) {
       const workbook = XLSX.utils.book_new();
       const stockData = rows.map((row, index) => [
@@ -9422,22 +9467,25 @@
         });
         return Array.from(grouped.values()).sort((a, b) => a.sku.localeCompare(b.sku, 'id'));
       };
-      addSheet('M3 GOTRANS', {
-        headerRow: 1, startColumn: 1,
-        headers: ['TYPE', 'QTY', 'M3 GTR'],
-        rows: aggregateLogsBySku(inboundLogs).map(item => [item.sku, item.qty, Number(item.volume.toFixed(4))]),
-        widths: [24, 16, 16]
-      });
-
-      const masterRows = state.masterCatalog.slice().sort((a, b) => a.sku.localeCompare(b.sku, 'id'));
+      const masterRows = state.masterCatalog
+        .filter(master => rows.some(row =>
+          row.sku === master.sku && row.clientName === (master.defaultClient || 'Umum')
+        ))
+        .sort((a, b) => a.sku.localeCompare(b.sku, 'id'));
       addSheet('M3 GNP', {
         headerRow: 0, startColumn: 1,
         headers: ['TYPE', 'TYPE', 'KDK', 'ADJ LOCAL', 'm3'],
         rows: masterRows.map(master => {
+          const stockRow = rows.find(row =>
+            row.sku === master.sku && row.clientName === (master.defaultClient || 'Umum')
+          );
           const unitVolume = Number(master.unitVolumeM3) ||
             [master.lengthM, master.widthM, master.heightM].map(Number)
               .reduce((product, dimension) => product * dimension, 1);
-          return ['', master.sku || '', unitVolume || '', '', unitVolume || ''];
+          return [
+            master.mainType || '', master.sku || '', unitVolume || '',
+            stockRow ? Number(stockRow.adjustment) || 0 : '', unitVolume || ''
+          ];
         }),
         widths: [8, 24, 16, 16, 16]
       });
@@ -9459,9 +9507,12 @@
 
       const inboundSummary = new Map();
       inboundLogs.forEach(log => {
-        const key = JSON.stringify([log.vendor || '', log.doNumber || log.id || '', log.date || '', getGateReportSku(log)]);
+        const key = JSON.stringify([log.vendor || '', log.doNumber || log.id || '', log.poNumber || '', log.date || '', getGateReportSku(log)]);
         const item = inboundSummary.get(key) || {
           vendor: log.vendor || '', reference: log.doNumber || log.id || '',
+          bpbNumber: log.bpbNumber || log.doNumber || log.id || '',
+          sjtBpbNumber: log.sjtBpbNumber || log.doNumber || log.id || '',
+          poNumber: log.poNumber || '',
           date: log.date || '', sku: getGateReportSku(log), qty: 0, volume: 0
         };
         item.qty += getGateLogQty(log);
@@ -9473,8 +9524,11 @@
         headers: ['SUPPLIER CODE', 'BPB NO', 'SJT/BPB NO', 'PO NO', 'Years', 'Quarters', 'TRANSACTION DATE', 'PRODUCT CODE', 'Sum of QTY', 'Sum of M3'],
         rows: Array.from(inboundSummary.values()).map(item => {
           const date = item.date.split('-');
+          const month = Number(date[1]);
           return [
-            item.vendor, item.reference, item.date, '', date[0] || '', date[1] || '',
+            state.masterVendors.find(vendor => vendor.name === item.vendor)?.code || '',
+            item.bpbNumber, item.sjtBpbNumber, item.poNumber, date[0] || '',
+            Number.isInteger(month) && month >= 1 && month <= 12 ? Math.ceil(month / 3) : '',
             item.date, item.sku, item.qty, Number(item.volume.toFixed(4))
           ];
         }),
@@ -9497,19 +9551,23 @@
         const volume = Number(log.volumeM3);
         const weight = Number(log.weightKg);
         const dateParts = String(log.date || '').split('-');
+        const master = getDailyStockTemplateMaster(log);
+        const supplier = state.masterVendors.find(vendor => vendor.name === log.vendor);
         const month = dateParts[1] ? new Date(Number(dateParts[0]), Number(dateParts[1]) - 1, 1)
           .toLocaleDateString('en-US', { month: 'long' }) : '';
         return [
-          'WH KDK', 'WH KDK', log.date || '', log.doNumber || log.id || '',
-          log.date || '', log.vendor || '', log.vendor || '', 'Goods Inward - WMS',
-          log.date || '', log.doNumber || '', '', '', log.mainType || '',
-          getGateReportSku(log), log.itemName || '', log.subType || '', log.status || '',
+          'WH KDK', 'WH KDK', log.date || '', log.bpbNumber || log.doNumber || log.id || '',
+          log.arrivalDate || log.date || '', supplier?.code || '', log.vendor || '', 'Goods Inward - WMS',
+          log.docDate || log.date || '', log.sjtBpbNumber || log.doNumber || '',
+          log.poNumber || '', log.doNumber || '', log.mainType || master?.mainType || '',
+          getGateReportSku(log), log.itemName || master?.name || '', log.subType || master?.subType || '',
+          log.invStatus || log.status || '',
           qty, qty ? (Number.isFinite(volume) ? volume / qty : '') : '',
           qty ? (Number.isFinite(weight) ? weight / qty : '') : '',
           Number.isFinite(volume) ? volume : '', Number.isFinite(weight) ? weight : '',
-          '', log.vendor || '', log.plate || '', log.driver || '', log.containerNo || '',
+          log.numberBA || '', log.vendor || '', log.plate || '', log.driver || '', log.containerNo || '',
           log.sealNo || '', log.checker || '', log.actor || '', getGateLogReportNote(log),
-          '', month, dateParts[0] || '', index + 1
+          log.remarks2 || '', month, dateParts[0] || '', index + 1
         ];
       });
       addSheet('INBOUND', {
@@ -9572,17 +9630,21 @@
         const qty = getGateLogQty(log);
         const volume = Number(log.volumeM3);
         const weight = Number(log.weightKg);
+        const company = state.masterCompanies.find(item => item.name === log.clientName);
+        const vendor = state.masterVendors.find(item => item.name === log.vendor);
+        const master = getDailyStockTemplateMaster(log);
         return [
-          log.date || '', log.doNumber || log.id || '', log.clientCode || '',
-          log.clientName || '', log.customerCategory || '', 'WH KDK', 'WH KDK',
-          'Goods Outward - WMS', log.date || '', log.doNumber || '', log.customerPo || '',
+          log.date || '', log.doNumber || log.id || '', log.clientCode || company?.code || '',
+          log.clientName || '', log.customerCategory || company?.industry || '', 'WH KDK', 'WH KDK',
+          'Goods Outward - WMS', log.docDate || log.date || '', log.doNumber || '', log.customerPo || '',
           log.oracleSoNumber || '', log.expiryDate || '', log.shipTo || '',
-          log.address || '', log.mainType || '', getGateReportSku(log),
-          log.itemName || '', log.subType || '', log.status || '', qty,
+          log.address || company?.address || '', log.mainType || master?.mainType || '', getGateReportSku(log),
+          log.itemName || master?.name || '', log.subType || master?.subType || '',
+          log.invStatus || log.status || '', qty,
           qty ? (Number.isFinite(volume) ? volume / qty : '') : '',
           Number.isFinite(volume) ? volume : '',
           qty ? (Number.isFinite(weight) ? weight / qty : '') : '',
-          Number.isFinite(weight) ? weight : '', log.transporterCode || '',
+          Number.isFinite(weight) ? weight : '', log.transporterCode || vendor?.code || '',
           log.vendor || '', log.vehicleType || '', log.plate || '', log.loadNo || '',
           log.driver || '', log.containerNo || '', log.sealNo || '', log.checker || '',
           log.actor || '', getGateLogReportNote(log), log.city || ''
@@ -9853,6 +9915,8 @@
     window.resetWmsDisplayZoom = resetWmsDisplayZoom;
 
     window.onload = async function () {
+      const dailyStockExportFields = document.getElementById('gate-daily-stock-export-fields');
+      if (dailyStockExportFields) dailyStockExportFields.innerHTML = buildDailyStockExportFieldsMarkup();
       try {
         const savedZoom = Number(localStorage.getItem(WMS_DISPLAY_ZOOM_KEY));
         if (WMS_DISPLAY_ZOOM_LEVELS.includes(savedZoom)) wmsDisplayZoom = savedZoom;
