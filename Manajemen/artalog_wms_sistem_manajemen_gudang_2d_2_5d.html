@@ -114,6 +114,25 @@
       height: 100vh !important;
       border-radius: 0;
     }
+    @media print {
+      body > *:not(#invoice-print-sheet) {
+        display: none !important;
+      }
+      #invoice-print-sheet {
+        display: block !important;
+        position: static !important;
+        inset: auto !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+        width: 100% !important;
+      }
+      #invoice-print-sheet .no-print {
+        display: none !important;
+      }
+    }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col">
@@ -134,6 +153,9 @@
     <div class="max-w-[1520px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
       <!-- Identitas Korporat PT Artha Tama Logistik -->
       <div class="flex items-center gap-3">
+        <button id="btn-toggle-sidebar" type="button" onclick="toggleWmsSidebar()" aria-label="Buka menu navigasi" class="lg:hidden p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition shrink-0">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
         <div class="w-10 h-10 rounded-xl bg-white text-[#0F2A4A] flex items-center justify-center shadow-md shrink-0">
           <img src="../monitoring/artalog-logo.png" alt="ARTALOG" class="w-8 h-8 object-contain">
         </div>
@@ -188,63 +210,84 @@
   </header>
 
   <!-- =====================================================================
-       NAVIGASI 5 MODUL UTAMA WMS
+       LAYOUT UTAMA: MENU KOLOM KIRI + KONTEN UTAMA
   ====================================================================== -->
-  <nav class="bg-white border-b border-slate-200 shadow-xs sticky top-[96px] sm:top-[88px] z-30">
-    <div class="max-w-[1520px] mx-auto px-4 sm:px-6 flex overflow-x-auto gap-1 sm:gap-2 py-2">
-      <button onclick="switchTab('dashboard')" data-tab="dashboard" class="wms-tab px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap bg-blue-50 text-[#0F2A4A] border border-blue-200 transition">
-        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
-        <span>1. Dashboard KPI</span>
-      </button>
-      <button onclick="switchTab('map')" data-tab="map" class="wms-tab px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 whitespace-nowrap text-slate-600 hover:bg-slate-50 border border-transparent transition">
-        <i data-lucide="boxes" class="w-4 h-4"></i>
-        <span>2. Denah Layout Gudang 2D</span>
-      </button>
-      <button onclick="switchTab('stocklist')" data-tab="stocklist" class="wms-tab px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 whitespace-nowrap text-slate-600 hover:bg-slate-50 border border-transparent transition">
-        <i data-lucide="clipboard-list" class="w-4 h-4"></i>
-        <span>3. Daftar Produk & Stok Gudang</span>
-        <span id="nav-stock-count-badge" class="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-blue-100 text-[#0F2A4A]">0</span>
-      </button>
-      <button onclick="switchTab('gate')" data-tab="gate" class="wms-tab px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 whitespace-nowrap text-slate-600 hover:bg-slate-50 border border-transparent transition">
-        <i data-lucide="truck" class="w-4 h-4"></i>
-        <span>4. Bongkar Muat & Laporan In/Out</span>
-        <span id="nav-active-trucks-badge" class="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-amber-100 text-amber-800">0</span>
-      </button>
-      <button onclick="switchTab('opname')" data-tab="opname" class="wms-tab px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 whitespace-nowrap text-slate-600 hover:bg-slate-50 border border-transparent transition">
-        <i data-lucide="clipboard-check" class="w-4 h-4"></i>
-        <span>5. Stock Opname & Adjustment</span>
-      </button>
-      <button onclick="switchTab('history')" data-tab="history" class="wms-tab px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 whitespace-nowrap text-slate-600 hover:bg-slate-50 border border-transparent transition">
-        <i data-lucide="history" class="w-4 h-4"></i>
-        <span>6. Inventory History</span>
-      </button>
-      <button onclick="switchTab('master')" data-tab="master" class="wms-tab px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 whitespace-nowrap text-slate-600 hover:bg-slate-50 border border-transparent transition">
-        <i data-lucide="package" class="w-4 h-4"></i>
-        <span>7. Master Produk & Pallet</span>
-      </button>
-      <button onclick="switchTab('partners')" data-tab="partners" class="wms-tab px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 whitespace-nowrap text-slate-600 hover:bg-slate-50 border border-transparent transition">
-        <i data-lucide="building-2" class="w-4 h-4"></i>
-        <span>8. Master Perusahaan & Vendor</span>
-      </button>
-    </div>
-  </nav>
-
-  <div class="max-w-[1520px] w-full mx-auto px-4 pt-2 sm:hidden">
-    <div class="flex items-center justify-between gap-3 rounded-xl border border-blue-100 bg-white px-3 py-2 shadow-sm">
-      <span class="text-xs font-bold text-slate-600">Tampilan data</span>
-      <div class="flex items-center gap-1.5">
-        <button type="button" onclick="adjustWmsDisplayZoom(-1)" aria-label="Perkecil tampilan data" class="h-9 w-9 rounded-lg border border-slate-200 text-lg font-bold text-[#0F2A4A] active:bg-blue-50">−</button>
-        <span id="wms-display-zoom-label" aria-live="polite" class="min-w-[3.5rem] text-center text-xs font-bold text-slate-700">80%</span>
-        <button type="button" onclick="adjustWmsDisplayZoom(1)" aria-label="Perbesar tampilan data" class="h-9 w-9 rounded-lg border border-slate-200 text-lg font-bold text-[#0F2A4A] active:bg-blue-50">+</button>
-        <button type="button" onclick="resetWmsDisplayZoom()" class="ml-1 rounded-lg px-2 py-2 text-xs font-bold text-blue-700 active:bg-blue-50">Reset</button>
+  <div id="wms-sidebar-backdrop" onclick="toggleWmsSidebar(false)" class="hidden fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-40 lg:hidden"></div>
+  <div class="flex-1 w-full max-w-[1600px] mx-auto flex items-start relative">
+    <aside id="wms-sidebar" class="fixed inset-y-0 left-0 z-50 w-72 -translate-x-full lg:translate-x-0 lg:sticky lg:top-[88px] lg:self-start lg:z-20 lg:w-64 shrink-0 bg-white border-r border-slate-200 shadow-xl lg:shadow-none transition-transform duration-200 flex flex-col max-h-screen lg:max-h-[calc(100vh-88px)]">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100 lg:hidden">
+        <span class="font-extrabold text-sm text-[#0F2A4A]">Menu Modul WMS</span>
+        <button type="button" onclick="toggleWmsSidebar(false)" aria-label="Tutup menu" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
       </div>
-    </div>
-  </div>
+      <div class="px-4 pt-3 pb-1 hidden lg:block">
+        <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Menu Navigasi</p>
+      </div>
+      <nav aria-label="Menu utama WMS" class="flex-1 overflow-y-auto px-3 py-2 space-y-1">
+        <button onclick="switchTab('dashboard')" data-tab="dashboard" class="wms-tab w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 text-left bg-blue-50 text-[#0F2A4A] border border-blue-200 transition">
+          <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+          <span class="flex-1 truncate">1. Dashboard KPI</span>
+        </button>
+        <button onclick="switchTab('map')" data-tab="map" class="wms-tab w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2.5 text-left text-slate-600 hover:bg-slate-50 border border-transparent transition">
+          <i data-lucide="boxes" class="w-4 h-4 shrink-0"></i>
+          <span class="flex-1 truncate">2. Denah Layout 2D</span>
+        </button>
+        <button onclick="switchTab('stocklist')" data-tab="stocklist" class="wms-tab w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2.5 text-left text-slate-600 hover:bg-slate-50 border border-transparent transition">
+          <i data-lucide="clipboard-list" class="w-4 h-4 shrink-0"></i>
+          <span class="flex-1 truncate">3. Daftar Stok Gudang</span>
+          <span id="nav-stock-count-badge" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-blue-100 text-[#0F2A4A]">0</span>
+        </button>
+        <button onclick="switchTab('gate')" data-tab="gate" class="wms-tab w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2.5 text-left text-slate-600 hover:bg-slate-50 border border-transparent transition">
+          <i data-lucide="truck" class="w-4 h-4 shrink-0"></i>
+          <span class="flex-1 truncate">4. Bongkar Muat In/Out</span>
+          <span id="nav-active-trucks-badge" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-100 text-amber-800">0</span>
+        </button>
+        <button onclick="switchTab('opname')" data-tab="opname" class="wms-tab w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2.5 text-left text-slate-600 hover:bg-slate-50 border border-transparent transition">
+          <i data-lucide="clipboard-check" class="w-4 h-4 shrink-0"></i>
+          <span class="flex-1 truncate">5. Lembar Stock Opname</span>
+        </button>
+        <button onclick="switchTab('history')" data-tab="history" class="wms-tab w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2.5 text-left text-slate-600 hover:bg-slate-50 border border-transparent transition">
+          <i data-lucide="history" class="w-4 h-4 shrink-0"></i>
+          <span class="flex-1 truncate">6. Riwayat Mutasi</span>
+        </button>
+        <button onclick="switchTab('master')" data-tab="master" class="wms-tab w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2.5 text-left text-slate-600 hover:bg-slate-50 border border-transparent transition">
+          <i data-lucide="package" class="w-4 h-4 shrink-0"></i>
+          <span class="flex-1 truncate">7. Master Produk & Pallet</span>
+        </button>
+        <button onclick="switchTab('partners')" data-tab="partners" class="wms-tab w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2.5 text-left text-slate-600 hover:bg-slate-50 border border-transparent transition">
+          <i data-lucide="building-2" class="w-4 h-4 shrink-0"></i>
+          <span class="flex-1 truncate">8. Perusahaan & Vendor</span>
+        </button>
+        <button onclick="switchTab('billing')" data-tab="billing" class="wms-tab w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2.5 text-left text-slate-600 hover:bg-slate-50 border border-transparent transition">
+          <i data-lucide="receipt" class="w-4 h-4 shrink-0"></i>
+          <span class="flex-1 truncate">9. Tagihan & Invoice</span>
+          <span id="nav-billing-count-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-100 text-rose-700">0</span>
+        </button>
+      </nav>
+      <div class="p-3 border-t border-slate-100 text-[11px] text-slate-500">
+        <p id="sidebar-company-scope" class="hidden font-bold text-[#0F2A4A] truncate mb-1"></p>
+        <p class="text-[10px] text-slate-400">PT Artha Tama Logistik WMS</p>
+      </div>
+    </aside>
 
-  <!-- =====================================================================
-       KONTEN UTAMA APLIKASI
-  ====================================================================== -->
-  <main class="flex-1 max-w-[1520px] w-full mx-auto px-4 sm:px-6 py-6">
+    <div class="flex-1 min-w-0 flex flex-col">
+      <div class="w-full px-4 pt-2 sm:hidden">
+        <div class="flex items-center justify-between gap-3 rounded-xl border border-blue-100 bg-white px-3 py-2 shadow-sm">
+          <span class="text-xs font-bold text-slate-600">Tampilan data</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="adjustWmsDisplayZoom(-1)" aria-label="Perkecil tampilan data" class="h-9 w-9 rounded-lg border border-slate-200 text-lg font-bold text-[#0F2A4A] active:bg-blue-50">−</button>
+            <span id="wms-display-zoom-label" aria-live="polite" class="min-w-[3.5rem] text-center text-xs font-bold text-slate-700">80%</span>
+            <button type="button" onclick="adjustWmsDisplayZoom(1)" aria-label="Perbesar tampilan data" class="h-9 w-9 rounded-lg border border-slate-200 text-lg font-bold text-[#0F2A4A] active:bg-blue-50">+</button>
+            <button type="button" onclick="resetWmsDisplayZoom()" class="ml-1 rounded-lg px-2 py-2 text-xs font-bold text-blue-700 active:bg-blue-50">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           KONTEN UTAMA APLIKASI
+      ====================================================================== -->
+      <main class="flex-1 w-full px-4 sm:px-6 py-6 min-w-0">
 
     <!-- ===================================================================
          TAB 1: DASHBOARD KPI & INDIKATOR KUSTOM
@@ -392,6 +435,48 @@
           </button>
         </div>
       </div>
+
+      <!-- RINGKASAN TOTAL TAGIHAN & DETAIL (ADMIN & KLIEN) -->
+      <section id="dash-billing-summary" class="hidden rounded-2xl border border-blue-200 bg-white p-5 shadow-xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="flex items-center gap-2 text-sm font-extrabold text-[#0F2A4A]">
+              <i data-lucide="receipt" class="h-4 w-4 text-blue-700"></i>
+              <span id="dash-billing-title">Ringkasan Total Tagihan & Detail</span>
+            </h3>
+            <p class="mt-0.5 text-[11px] text-slate-500" id="dash-billing-period-label">Periode berjalan</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="switchTab('billing')" class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0F2A4A] border border-blue-200 font-bold text-xs flex items-center gap-1.5 transition">
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+              <span>Kelola / Lihat Detail</span>
+            </button>
+            <button type="button" id="btn-dash-print-latest-invoice" onclick="printLatestBillingInvoice()" class="hidden px-3 py-1.5 rounded-xl bg-[#0F2A4A] hover:bg-blue-900 text-white font-bold text-xs flex items-center gap-1.5 transition">
+              <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+              <span>Cetak Invoice</span>
+            </button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+            <span class="text-[10px] font-bold uppercase text-slate-400 block">Subtotal Tagihan</span>
+            <p id="dash-bill-subtotal" class="font-mono font-extrabold text-base text-slate-900 mt-1">Rp 0</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+            <span class="text-[10px] font-bold uppercase text-slate-400 block">Total Pajak (PPN)</span>
+            <p id="dash-bill-tax" class="font-mono font-extrabold text-base text-slate-900 mt-1">Rp 0</p>
+          </div>
+          <div class="rounded-xl bg-blue-50 border border-blue-200 p-3.5">
+            <span class="text-[10px] font-bold uppercase text-blue-700 block">Grand Total Tagihan</span>
+            <p id="dash-bill-grand" class="font-mono font-extrabold text-base text-[#0F2A4A] mt-1">Rp 0</p>
+          </div>
+          <div class="rounded-xl bg-amber-50 border border-amber-200 p-3.5">
+            <span class="text-[10px] font-bold uppercase text-amber-700 block">Belum Lunas / Jatuh Tempo</span>
+            <p id="dash-bill-unpaid" class="font-mono font-extrabold text-base text-amber-800 mt-1">Rp 0</p>
+          </div>
+        </div>
+        <div id="dash-billing-detail-list" class="divide-y divide-slate-100 border-t border-slate-100 pt-2"></div>
+      </section>
 
       <section id="dash-account-activity" class="hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -1404,7 +1489,333 @@
       </div>
     </section>
 
-  </main>
+    <!-- ===================================================================
+         TAB 9: TAGIHAN & INVOICE (KUSTOM ADMIN & READ-ONLY KLIEN)
+    ==================================================================== -->
+    <section id="tab-billing" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-extrabold text-[#0F2A4A] flex items-center gap-2">
+            <i data-lucide="receipt" class="w-5 h-5 text-blue-700"></i>
+            <span id="billing-heading">Tagihan & Invoice Gudang</span>
+          </h2>
+          <p id="billing-subheading" class="text-xs text-slate-500 mt-0.5">Kelola tarif per perusahaan berdasarkan kubikasi (m³) atau meter (m/m²), biaya handling/kustom, pajak (default 11%), periode tagihan, dan cetak invoice.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-billing-new-invoice" onclick="openBillingInvoiceEditor()" class="hidden px-4 py-2.5 rounded-xl bg-[#0F2A4A] hover:bg-blue-900 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Buat Invoice Baru</span>
+          </button>
+          <button type="button" id="btn-billing-toggle-rate" onclick="toggleBillingRatePanel()" class="hidden px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow-xs transition">
+            <i data-lucide="settings-2" class="w-4 h-4"></i>
+            <span>Atur Tarif Perusahaan</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- FILTER PERIODE TAGIHAN FLEKSIBEL -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 space-y-3">
+        <div class="flex flex-wrap items-end gap-3">
+          <label class="text-[11px] font-bold text-slate-600">
+            Mode Periode Tagihan
+            <select id="billing-period-mode" onchange="onBillingPeriodModeChange()" class="mt-1 block rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800">
+              <option value="monthly">Per Bulan Kalender</option>
+              <option value="cutoff">Cut-off per Tanggal Tertentu</option>
+              <option value="custom">Rentang Tanggal Khusus</option>
+              <option value="all">Semua Periode</option>
+            </select>
+          </label>
+          <label id="billing-month-wrap" class="text-[11px] font-bold text-slate-600">
+            Bulan / Tahun
+            <input type="month" id="billing-period-month" onchange="renderBillingTab(); renderDashboardBillingSummary();" class="mt-1 block rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono font-bold text-slate-800" />
+          </label>
+          <label id="billing-cutoff-wrap" class="hidden text-[11px] font-bold text-slate-600">
+            Tanggal Cut-off (1–28)
+            <input type="number" id="billing-period-cutoff-day" min="1" max="28" value="25" onchange="renderBillingTab(); renderDashboardBillingSummary();" class="mt-1 block w-28 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono font-bold text-slate-800" />
+          </label>
+          <label id="billing-from-wrap" class="hidden text-[11px] font-bold text-slate-600">
+            Dari Tanggal
+            <input type="date" id="billing-period-from" onchange="renderBillingTab(); renderDashboardBillingSummary();" class="mt-1 block rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono font-bold text-slate-800" />
+          </label>
+          <label id="billing-to-wrap" class="hidden text-[11px] font-bold text-slate-600">
+            Sampai Tanggal
+            <input type="date" id="billing-period-to" onchange="renderBillingTab(); renderDashboardBillingSummary();" class="mt-1 block rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono font-bold text-slate-800" />
+          </label>
+          <label id="billing-company-filter-wrap" class="hidden text-[11px] font-bold text-slate-600 min-w-[200px]">
+            Filter Perusahaan
+            <select id="billing-company-filter" onchange="renderBillingTab()" class="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800">
+              <option value="all">Semua Perusahaan</option>
+            </select>
+          </label>
+          <label class="text-[11px] font-bold text-slate-600">
+            Status
+            <select id="billing-status-filter" onchange="renderBillingTab()" class="mt-1 block rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800">
+              <option value="all">Semua Status</option>
+              <option value="draft">Draft</option>
+              <option value="unpaid">Menunggu Pembayaran</option>
+              <option value="paid">Lunas</option>
+              <option value="overdue">Jatuh Tempo</option>
+            </select>
+          </label>
+        </div>
+        <p id="billing-active-period-desc" class="text-[11px] font-mono font-bold text-blue-700"></p>
+      </div>
+
+      <!-- KPI RINGKASAN TAGIHAN -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <span class="text-[10px] font-bold uppercase text-slate-400">Subtotal Periode</span>
+          <p id="bill-kpi-subtotal" class="font-mono font-extrabold text-xl text-slate-900 mt-1">Rp 0</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <span class="text-[10px] font-bold uppercase text-slate-400">Total Pajak (PPN)</span>
+          <p id="bill-kpi-tax" class="font-mono font-extrabold text-xl text-slate-900 mt-1">Rp 0</p>
+        </div>
+        <div class="bg-blue-50 rounded-2xl border border-blue-200 p-4 shadow-xs">
+          <span class="text-[10px] font-bold uppercase text-blue-700">Grand Total Tagihan</span>
+          <p id="bill-kpi-grand" class="font-mono font-extrabold text-xl text-[#0F2A4A] mt-1">Rp 0</p>
+        </div>
+        <div class="bg-amber-50 rounded-2xl border border-amber-200 p-4 shadow-xs">
+          <span class="text-[10px] font-bold uppercase text-amber-700">Belum Lunas / Jatuh Tempo</span>
+          <p id="bill-kpi-unpaid" class="font-mono font-extrabold text-xl text-amber-800 mt-1">Rp 0</p>
+        </div>
+      </div>
+
+      <!-- PANEL PENGATURAN TARIF KUSTOM PER PERUSAHAAN (ADMIN ONLY) -->
+      <div id="billing-rate-panel" class="hidden bg-white rounded-2xl border border-amber-300 shadow-xs p-5 space-y-4">
+        <div class="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div>
+            <h3 class="font-extrabold text-sm text-[#0F2A4A]">Pengaturan Tarif Kustom per Perusahaan</h3>
+            <p class="text-[11px] text-slate-500">Setiap perusahaan memiliki tarif sewa (kubikasi m³ atau meter m/m²), biaya handling, pajak PPN (default 11%), dan jatuh tempo masing-masing.</p>
+          </div>
+          <button type="button" onclick="toggleBillingRatePanel(false)" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <form id="billing-rate-form" onsubmit="saveBillingCompanyRate(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+          <label class="font-bold text-slate-700">
+            Perusahaan Klien
+            <select id="rate-company" onchange="loadBillingCompanyRateForm()" required class="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-semibold"></select>
+          </label>
+          <label class="font-bold text-slate-700">
+            Dasar Perhitungan Ukuran
+            <select id="rate-unit-type" class="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-semibold">
+              <option value="m3">Kubikasi (m³)</option>
+              <option value="m2">Meter Persegi (m²)</option>
+              <option value="m">Meter Linear (m)</option>
+            </select>
+          </label>
+          <label class="font-bold text-slate-700">
+            Harga Sewa per Satuan Ukuran (Rp)
+            <input type="number" id="rate-storage-price" min="0" step="100" value="150000" required class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 font-mono font-bold" />
+          </label>
+          <label class="font-bold text-slate-700">
+            Tarif Default Handling In (Rp/unit)
+            <input type="number" id="rate-handling-in" min="0" step="100" value="0" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 font-mono font-bold" />
+          </label>
+          <label class="font-bold text-slate-700">
+            Tarif Default Handling Out (Rp/unit)
+            <input type="number" id="rate-handling-out" min="0" step="100" value="0" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 font-mono font-bold" />
+          </label>
+          <label class="font-bold text-slate-700">
+            Pajak PPN Default (%)
+            <input type="number" id="rate-tax-percent" min="0" max="100" step="0.1" value="11" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 font-mono font-bold" />
+          </label>
+          <label class="font-bold text-slate-700">
+            Jatuh Tempo Default (hari)
+            <input type="number" id="rate-due-days" min="0" max="365" value="14" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 font-mono font-bold" />
+          </label>
+          <label class="font-bold text-slate-700 md:col-span-2">
+            Catatan / Info Rekening Default
+            <input type="text" id="rate-notes" placeholder="Contoh: Transfer ke BCA 1234567890 a/n PT Artha Tama Logistik" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2" />
+          </label>
+          <div class="md:col-span-3 flex items-center justify-end gap-2 pt-2">
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#0F2A4A] hover:bg-blue-900 text-white font-bold text-xs shadow-xs">Simpan Tarif Perusahaan</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- FORM BUAT / EDIT INVOICE (ADMIN ONLY) -->
+      <div id="billing-invoice-editor" class="hidden bg-white rounded-2xl border border-blue-300 shadow-xs p-5 space-y-4">
+        <div class="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div>
+            <h3 id="billing-editor-title" class="font-extrabold text-sm text-[#0F2A4A]">Buat Invoice Baru</h3>
+            <p class="text-[11px] text-slate-500">Pilih perusahaan & periode untuk mengisi otomatis sewa gudang, Handling In, dan Handling Out. Anda tetap dapat menambah/mengubah biaya kustom.</p>
+          </div>
+          <button type="button" onclick="closeBillingInvoiceEditor()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <form id="billing-invoice-form" onsubmit="saveBillingInvoice(event)" class="space-y-4 text-xs">
+          <input type="hidden" id="inv-edit-id" value="" />
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <label class="font-bold text-slate-700">
+              Perusahaan Klien
+              <select id="inv-company" onchange="onInvoiceCompanyChange()" required class="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-semibold"></select>
+            </label>
+            <label class="font-bold text-slate-700">
+              Nomor Invoice
+              <input type="text" id="inv-number" required placeholder="INV/ATL/202612/001" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 font-mono font-bold" />
+            </label>
+            <label class="font-bold text-slate-700">
+              Status Invoice
+              <select id="inv-status" class="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-bold">
+                <option value="draft">Draft</option>
+                <option value="unpaid">Menunggu Pembayaran</option>
+                <option value="paid">Lunas</option>
+                <option value="overdue">Jatuh Tempo</option>
+              </select>
+            </label>
+            <label class="font-bold text-slate-700">
+              Periode Dari Tanggal
+              <input type="date" id="inv-period-start" required class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 font-mono" />
+            </label>
+            <label class="font-bold text-slate-700">
+              Periode Sampai Tanggal
+              <input type="date" id="inv-period-end" required class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 font-mono" />
+            </label>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="font-bold text-slate-700">
+                Tanggal Terbit
+                <input type="date" id="inv-issue-date" required class="mt-1 block w-full rounded-xl border border-slate-300 px-2.5 py-2 font-mono" />
+              </label>
+              <label class="font-bold text-slate-700">
+                Jatuh Tempo
+                <input type="date" id="inv-due-date" required class="mt-1 block w-full rounded-xl border border-slate-300 px-2.5 py-2 font-mono" />
+              </label>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-slate-200 overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 px-4 py-2.5 border-b border-slate-200">
+              <span class="font-extrabold text-[#0F2A4A]">Rincian Item Biaya</span>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="autoPopulateInvoiceItems()" class="px-3 py-1.5 rounded-lg bg-blue-100 hover:bg-blue-200 text-[#0F2A4A] font-bold text-[11px]">Hitung Otomatis dari Stok & In/Out</button>
+                <button type="button" onclick="addBillingLineItemRow()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px]">+ Tambah Biaya Lain</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs">
+                <thead class="bg-slate-50 text-slate-500 uppercase text-[10px]">
+                  <tr>
+                    <th class="px-3 py-2 text-left">Deskripsi / Layanan</th>
+                    <th class="px-3 py-2 text-right w-28">Qty</th>
+                    <th class="px-3 py-2 text-left w-28">Satuan</th>
+                    <th class="px-3 py-2 text-right w-36">Harga Satuan (Rp)</th>
+                    <th class="px-3 py-2 text-right w-36">Total (Rp)</th>
+                    <th class="px-3 py-2 text-center w-12">Hapus</th>
+                  </tr>
+                </thead>
+                <tbody id="inv-items-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+            <div class="space-y-3">
+              <div class="flex flex-wrap items-center gap-4 bg-slate-50 border border-slate-200 rounded-xl p-3">
+                <label class="inline-flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+                  <input type="checkbox" id="inv-tax-enabled" checked onchange="recalculateInvoiceEditorTotals()" class="rounded border-slate-300 text-blue-700" />
+                  <span>Kenakan Pajak (PPN)</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 font-bold text-slate-700">
+                  <span>Tarif:</span>
+                  <input type="number" id="inv-tax-percent" value="11" min="0" max="100" step="0.1" oninput="recalculateInvoiceEditorTotals()" class="w-20 rounded-lg border border-slate-300 px-2 py-1 font-mono font-bold text-right" />
+                  <span>%</span>
+                </label>
+              </div>
+              <label class="block font-bold text-slate-700">
+                Catatan Pembayaran / Keterangan
+                <textarea id="inv-notes" rows="2" placeholder="Info rekening pembayaran atau catatan tambahan invoice..." class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2"></textarea>
+              </label>
+            </div>
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-2 font-mono">
+              <div class="flex justify-between text-slate-600">
+                <span>Subtotal</span>
+                <span id="inv-preview-subtotal" class="font-bold">Rp 0</span>
+              </div>
+              <div class="flex justify-between text-slate-600">
+                <span id="inv-preview-tax-label">PPN (11%)</span>
+                <span id="inv-preview-tax" class="font-bold">Rp 0</span>
+              </div>
+              <div class="flex justify-between text-base text-[#0F2A4A] font-extrabold border-t border-slate-200 pt-2">
+                <span>Grand Total</span>
+                <span id="inv-preview-grand">Rp 0</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100">
+            <button type="button" onclick="closeBillingInvoiceEditor()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">Batal</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#0F2A4A] hover:bg-blue-900 text-white font-bold text-xs shadow-xs">Simpan Invoice</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- DAFTAR & RIWAYAT INVOICE -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-extrabold text-sm text-[#0F2A4A]">Daftar & Riwayat Invoice</h3>
+            <p class="text-[11px] text-slate-500">Klik Cetak untuk membuka tampilan invoice siap cetak / PDF.</p>
+          </div>
+          <span id="billing-invoice-count" class="px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 font-mono text-xs font-bold text-[#0F2A4A]">0 Invoice</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs">
+            <thead class="bg-slate-50 text-slate-500 uppercase text-[10px]">
+              <tr>
+                <th class="px-4 py-3 text-left">No. Invoice</th>
+                <th class="px-4 py-3 text-left">Perusahaan</th>
+                <th class="px-4 py-3 text-left">Periode</th>
+                <th class="px-4 py-3 text-left">Jatuh Tempo</th>
+                <th class="px-4 py-3 text-right">Subtotal</th>
+                <th class="px-4 py-3 text-right">Pajak</th>
+                <th class="px-4 py-3 text-right">Grand Total</th>
+                <th class="px-4 py-3 text-center">Status</th>
+                <th class="px-4 py-3 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="billing-invoices-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- DETAIL RINCIAN INVOICE TERPILIH (C1) -->
+      <div id="billing-detail-viewer" class="hidden bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div>
+            <h3 id="billing-detail-title" class="font-extrabold text-sm text-[#0F2A4A]">Rincian Invoice</h3>
+            <p id="billing-detail-meta" class="text-[11px] text-slate-500"></p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-billing-detail-print" class="px-3.5 py-2 rounded-xl bg-[#0F2A4A] hover:bg-blue-900 text-white font-bold text-xs flex items-center gap-1.5">
+              <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+              <span>Cetak Invoice</span>
+            </button>
+            <button type="button" onclick="document.getElementById('billing-detail-viewer').classList.add('hidden')" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+        </div>
+        <div id="billing-detail-body" class="overflow-x-auto"></div>
+      </div>
+    </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- LEMBAR CETAK INVOICE (TAMPIL SAAT PRINT / PREVIEW) -->
+  <div id="invoice-print-sheet" class="hidden fixed inset-0 z-[120] bg-slate-950/70 backdrop-blur-xs overflow-y-auto p-4 sm:p-8">
+    <div class="max-w-3xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 sm:p-10 space-y-6">
+      <div class="no-print flex items-center justify-between gap-3 border-b border-slate-200 pb-4">
+        <span class="font-extrabold text-sm text-[#0F2A4A]">Pratinjau Cetak Invoice</span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl bg-[#0F2A4A] hover:bg-blue-900 text-white font-bold text-xs flex items-center gap-1.5">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            <span>Cetak / Simpan PDF</span>
+          </button>
+          <button type="button" onclick="closeInvoicePrintSheet()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">Tutup</button>
+        </div>
+      </div>
+      <div id="invoice-print-content"></div>
+    </div>
+  </div>
 
   <!-- Datalists Saran Input (Diperbarui Otomatis dari Master) -->
   <datalist id="client-suggestions"></datalist>
@@ -2063,27 +2474,78 @@
     }
 
     // =====================================================================
-    // KONTROL AKSES PERAN (ADMIN VS KARYAWAN) & NAVIGASI TAB
+    // KONTROL AKSES PERAN (ADMIN / KARYAWAN / KLIEN) & NAVIGASI SIDEBAR
     // =====================================================================
+    function toggleWmsSidebar(forceOpen) {
+      const sidebar = document.getElementById('wms-sidebar');
+      const backdrop = document.getElementById('wms-sidebar-backdrop');
+      if (!sidebar || !backdrop) return;
+      const isOpen = !sidebar.classList.contains('-translate-x-full');
+      const nextOpen = typeof forceOpen === 'boolean' ? forceOpen : !isOpen;
+      sidebar.classList.toggle('-translate-x-full', !nextOpen);
+      backdrop.classList.toggle('hidden', !nextOpen);
+    }
+
+    const CLIENT_ALLOWED_TABS = new Set(['dashboard', 'stocklist', 'opname', 'gate', 'history', 'master', 'billing']);
+    const KARYAWAN_ALLOWED_TABS = new Set(['dashboard', 'map', 'stocklist', 'gate', 'opname', 'history', 'master', 'partners']);
+
     function setRole() {
       const role = window.wmsAccessRole;
-      if (role !== 'admin' && role !== 'karyawan') return;
+      if (role !== 'admin' && role !== 'karyawan' && role !== 'client') return;
       state.role = role;
+      const isAdmin = role === 'admin';
+      const isClient = role === 'client';
       const pill = document.getElementById('role-badge-pill');
       const accountLabel = document.getElementById('wms-account-label');
+      const scopeEl = document.getElementById('sidebar-company-scope');
 
       if (role === 'admin') {
         pill.className = 'px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-extrabold text-[10px] uppercase tracking-wider';
         pill.textContent = 'MODE ADMIN (KONTROL PENUH)';
         accountLabel.textContent = 'SESI ADMIN';
-      } else {
+        if (scopeEl) scopeEl.classList.add('hidden');
+      } else if (role === 'karyawan') {
         pill.className = 'px-2 py-0.5 rounded bg-sky-300 text-slate-950 font-extrabold text-[10px] uppercase tracking-wider';
         pill.textContent = 'MODE KARYAWAN / OPERATOR';
         accountLabel.textContent = 'SESI KARYAWAN';
+        if (scopeEl) scopeEl.classList.add('hidden');
+      } else {
+        const companyName = window.wmsClientCompanyName || 'Perusahaan Klien';
+        pill.className = 'px-2 py-0.5 rounded bg-emerald-300 text-slate-950 font-extrabold text-[10px] uppercase tracking-wider';
+        pill.textContent = `MODE KLIEN • ${companyName}`;
+        accountLabel.textContent = companyName;
+        if (scopeEl) {
+          scopeEl.textContent = `Perusahaan: ${companyName}`;
+          scopeEl.classList.remove('hidden');
+        }
       }
 
-      const isAdmin = role === 'admin';
+      // Visibilitas menu sidebar kiri sesuai role
+      document.querySelectorAll('.wms-tab').forEach(btn => {
+        const tab = btn.getAttribute('data-tab');
+        let allowed = true;
+        if (isClient) allowed = CLIENT_ALLOWED_TABS.has(tab);
+        else if (!isAdmin) allowed = KARYAWAN_ALLOWED_TABS.has(tab);
+        btn.classList.toggle('hidden', !allowed);
+      });
+
       document.getElementById('dash-account-activity').classList.toggle('hidden', !isAdmin);
+      const dashBilling = document.getElementById('dash-billing-summary');
+      if (dashBilling) dashBilling.classList.toggle('hidden', !(isAdmin || isClient));
+      const btnBillNew = document.getElementById('btn-billing-new-invoice');
+      const btnBillRate = document.getElementById('btn-billing-toggle-rate');
+      const billCompanyWrap = document.getElementById('billing-company-filter-wrap');
+      if (btnBillNew) btnBillNew.classList.toggle('hidden', !isAdmin);
+      if (btnBillRate) btnBillRate.classList.toggle('hidden', !isAdmin);
+      if (billCompanyWrap) billCompanyWrap.classList.toggle('hidden', !isAdmin);
+
+      const billingHeading = document.getElementById('billing-heading');
+      const billingSubheading = document.getElementById('billing-subheading');
+      if (isClient && billingHeading && billingSubheading) {
+        billingHeading.textContent = 'Tagihan & Invoice Perusahaan Anda';
+        billingSubheading.textContent = `Rincian tagihan, riwayat invoice, status pembayaran, dan cetak invoice khusus ${window.wmsClientCompanyName || ''}.`;
+      }
+
       const btnClearLayout = document.getElementById('btn-clear-layout');
       if (btnClearLayout) btnClearLayout.classList.toggle('hidden', !isAdmin);
       const addToolbar = document.getElementById('layout-add-toolbar');
@@ -2101,6 +2563,31 @@
         if (el) el.disabled = !isAdmin;
       });
 
+      // Mode Klien read-only: sembunyikan kontrol input/mutasi stok, gate, dan opname
+      const hideForClientSelectors = [
+        '[onclick*="openBatchGateModal"]',
+        '[onclick*="openStockModal"]',
+        '[onclick*="openManualStock"]',
+        '[onclick*="applyOpname"]',
+        '[onclick*="applyBatchOpname"]',
+        '[onclick*="saveOpname"]',
+        '[onclick*="addNewOpname"]',
+        '[onclick*="openGateModal"]',
+        '#tab-gate form',
+        '#btn-apply-opname-all'
+      ];
+      hideForClientSelectors.forEach(sel => {
+        document.querySelectorAll(sel).forEach(el => {
+          el.classList.toggle('hidden', isClient);
+        });
+      });
+
+      if (isClient && !CLIENT_ALLOWED_TABS.has(currentTab)) {
+        switchTab('dashboard');
+      } else if (!isAdmin && !isClient && !KARYAWAN_ALLOWED_TABS.has(currentTab)) {
+        switchTab('dashboard');
+      }
+
       refreshAllUI();
     }
 
@@ -2110,18 +2597,26 @@
     window.setWmsSessionRole = setRole;
 
     function switchTab(tabId) {
+      if (state.role === 'client' && !CLIENT_ALLOWED_TABS.has(tabId)) return;
+      if (state.role === 'karyawan' && !KARYAWAN_ALLOWED_TABS.has(tabId)) return;
       currentTab = tabId;
-      ['dashboard', 'map', 'stocklist', 'gate', 'opname', 'history', 'master', 'partners'].forEach(t => {
+      ['dashboard', 'map', 'stocklist', 'gate', 'opname', 'history', 'master', 'partners', 'billing'].forEach(t => {
         const sec = document.getElementById(`tab-${t}`);
         if (sec) sec.classList.toggle('hidden', t !== tabId);
       });
 
       document.querySelectorAll('.wms-tab').forEach(btn => {
-        const active = btn.getAttribute('data-tab') === tabId;
-        btn.className = active
-          ? 'wms-tab px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap bg-blue-50 text-[#0F2A4A] border border-blue-200 transition'
-          : 'wms-tab px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 whitespace-nowrap text-slate-600 hover:bg-slate-50 border border-transparent transition';
+        const tab = btn.getAttribute('data-tab');
+        const active = tab === tabId;
+        let allowed = true;
+        if (state.role === 'client') allowed = CLIENT_ALLOWED_TABS.has(tab);
+        else if (state.role === 'karyawan') allowed = KARYAWAN_ALLOWED_TABS.has(tab);
+        btn.className = (allowed ? '' : 'hidden ') + (active
+          ? 'wms-tab w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 text-left bg-blue-50 text-[#0F2A4A] border border-blue-200 transition'
+          : 'wms-tab w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2.5 text-left text-slate-600 hover:bg-slate-50 border border-transparent transition');
       });
+
+      if (window.innerWidth < 1024) toggleWmsSidebar(false);
 
       if (tabId === 'map') setTimeout(() => { resetMapCamera(); renderAllCanvases(); }, 30);
       if (tabId === 'stocklist') renderStockListTable();
@@ -2130,6 +2625,7 @@
       if (tabId === 'history') renderInventoryHistory();
       if (tabId === 'master') renderMasterCatalog();
       if (tabId === 'partners') renderPartnersMaster();
+      if (tabId === 'billing' && typeof renderBillingTab === 'function') renderBillingTab();
       if (tabId === 'dashboard') renderDashboard();
     }
 
@@ -2140,6 +2636,8 @@
       populateStockFilterDropdowns();
       populateGateFormSelects();
       renderDashboard();
+      if (typeof renderDashboardBillingSummary === 'function') renderDashboardBillingSummary();
+      if (typeof renderBillingTab === 'function') renderBillingTab();
       renderAllCanvases();
       renderInspector();
       renderLayoutSidebar();
@@ -9104,6 +9602,12 @@
       document.getElementById('opname-entry-date').value = TODAY_STR;
       document.getElementById('opname-date-from').value = TODAY_STR;
       document.getElementById('opname-date-to').value = TODAY_STR;
+      const billMonthEl = document.getElementById('billing-period-month');
+      if (billMonthEl && !billMonthEl.value) billMonthEl.value = TODAY_STR.slice(0, 7);
+      const billFromEl = document.getElementById('billing-period-from');
+      const billToEl = document.getElementById('billing-period-to');
+      if (billFromEl && !billFromEl.value) billFromEl.value = `${TODAY_STR.slice(0, 7)}-01`;
+      if (billToEl && !billToEl.value) billToEl.value = TODAY_STR;
       updateLiveClock();
       refreshAllUI();
       window.wmsAppInitialized = true;
@@ -9112,12 +9616,718 @@
         if (currentTab === 'map') renderAllCanvases();
       });
     };
+
+    // =====================================================================
+    // MODUL TAGIHAN & INVOICE (KUSTOM ADMIN + READ-ONLY KLIEN)
+    // =====================================================================
+    const billingStore = {
+      configs: [],
+      invoices: []
+    };
+
+    function escBillingHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatRupiah(amount) {
+      const n = Math.round(Number(amount) || 0);
+      return 'Rp ' + n.toLocaleString('id-ID');
+    }
+
+    function billingStatusMeta(status) {
+      const map = {
+        draft: { label: 'Draft', cls: 'bg-slate-100 text-slate-700 border-slate-200' },
+        unpaid: { label: 'Menunggu Pembayaran', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
+        paid: { label: 'Lunas', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+        overdue: { label: 'Jatuh Tempo', cls: 'bg-rose-100 text-rose-800 border-rose-200' }
+      };
+      return map[status] || map.draft;
+    }
+
+    function billingUnitLabel(unitType) {
+      if (unitType === 'm2') return 'm²';
+      if (unitType === 'm') return 'm';
+      return 'm³';
+    }
+
+    function getActiveBillingPeriodRange() {
+      const mode = document.getElementById('billing-period-mode')?.value || 'monthly';
+      const monthVal = document.getElementById('billing-period-month')?.value || TODAY_STR.slice(0, 7);
+      const cutoffDayRaw = parseInt(document.getElementById('billing-period-cutoff-day')?.value || '25', 10);
+      const cutoffDay = Math.min(28, Math.max(1, Number.isFinite(cutoffDayRaw) ? cutoffDayRaw : 25));
+
+      if (mode === 'all') {
+        return { mode, start: '', end: '', label: 'Semua Periode Tagihan' };
+      }
+
+      if (mode === 'custom') {
+        const start = document.getElementById('billing-period-from')?.value || `${TODAY_STR.slice(0, 7)}-01`;
+        const end = document.getElementById('billing-period-to')?.value || TODAY_STR;
+        return { mode, start, end, label: `Periode Khusus: ${start} s/d ${end}` };
+      }
+
+      const [yearStr, mStr] = monthVal.split('-');
+      const year = parseInt(yearStr, 10) || new Date().getFullYear();
+      const month = parseInt(mStr, 10) || (new Date().getMonth() + 1);
+      const pad = n => String(n).padStart(2, '0');
+
+      if (mode === 'cutoff') {
+        const prevDate = new Date(year, month - 2, cutoffDay);
+        const endDate = new Date(year, month - 1, cutoffDay - 1);
+        const start = `${prevDate.getFullYear()}-${pad(prevDate.getMonth() + 1)}-${pad(prevDate.getDate())}`;
+        const end = `${endDate.getFullYear()}-${pad(endDate.getMonth() + 1)}-${pad(endDate.getDate())}`;
+        return { mode, start, end, label: `Cut-off tgl ${cutoffDay}: ${start} s/d ${end}` };
+      }
+
+      const lastDay = new Date(year, month, 0).getDate();
+      const start = `${year}-${pad(month)}-01`;
+      const end = `${year}-${pad(month)}-${pad(lastDay)}`;
+      return { mode, start, end, label: `Bulanan (${monthVal}): ${start} s/d ${end}` };
+    }
+
+    function onBillingPeriodModeChange() {
+      const mode = document.getElementById('billing-period-mode')?.value || 'monthly';
+      const monthWrap = document.getElementById('billing-month-wrap');
+      const cutoffWrap = document.getElementById('billing-cutoff-wrap');
+      const fromWrap = document.getElementById('billing-from-wrap');
+      const toWrap = document.getElementById('billing-to-wrap');
+      if (monthWrap) monthWrap.classList.toggle('hidden', mode !== 'monthly' && mode !== 'cutoff');
+      if (cutoffWrap) cutoffWrap.classList.toggle('hidden', mode !== 'cutoff');
+      if (fromWrap) fromWrap.classList.toggle('hidden', mode !== 'custom');
+      if (toWrap) toWrap.classList.toggle('hidden', mode !== 'custom');
+      renderBillingTab();
+      renderDashboardBillingSummary();
+    }
+
+    function getBillingCompanyOptions() {
+      const names = new Set();
+      (state.masterCompanies || []).forEach(c => { if (c && c.name) names.add(c.name); });
+      (state.unlocatedStocks || []).forEach(s => { if (s && s.clientName && s.clientName !== 'Umum') names.add(s.clientName); });
+      (billingStore.configs || []).forEach(c => { if (c && c.companyName) names.add(c.companyName); });
+      (billingStore.invoices || []).forEach(inv => { if (inv && inv.companyName) names.add(inv.companyName); });
+      return Array.from(names).sort((a, b) => a.localeCompare(b, 'id-ID'));
+    }
+
+    function getCompanyBillingConfig(companyName) {
+      const found = billingStore.configs.find(c => c.companyName === companyName);
+      if (found) return found;
+      return {
+        companyName,
+        unitType: 'm3',
+        storagePrice: 150000,
+        handlingInRate: 0,
+        handlingOutRate: 0,
+        taxPercent: 11,
+        dueDays: 14,
+        notes: ''
+      };
+    }
+
+    function getFilteredBillingInvoices(overrideCompany) {
+      const range = getActiveBillingPeriodRange();
+      const companyFilter = overrideCompany !== undefined
+        ? overrideCompany
+        : (state.role === 'client'
+          ? (window.wmsClientCompanyName || '')
+          : (document.getElementById('billing-company-filter')?.value || 'all'));
+      const statusFilter = document.getElementById('billing-status-filter')?.value || 'all';
+
+      return (billingStore.invoices || []).filter(inv => {
+        if (!inv) return false;
+        if (state.role === 'client' && inv.companyName !== (window.wmsClientCompanyName || '')) return false;
+        if (companyFilter && companyFilter !== 'all' && inv.companyName !== companyFilter) return false;
+        if (statusFilter !== 'all' && inv.status !== statusFilter) return false;
+        if (range.mode !== 'all' && range.start && range.end) {
+          const invStart = inv.periodStart || inv.issueDate || '';
+          const invEnd = inv.periodEnd || inv.issueDate || '';
+          if (invEnd < range.start || invStart > range.end) return false;
+        }
+        return true;
+      }).sort((a, b) => String(b.issueDate || b.periodEnd || '').localeCompare(String(a.issueDate || a.periodEnd || '')));
+    }
+
+    function computeInvoiceTotals(items, taxEnabled, taxPercent) {
+      const subtotal = (items || []).reduce((sum, item) => {
+        const qty = Math.max(0, Number(item.qty) || 0);
+        const price = Math.max(0, Number(item.unitPrice) || 0);
+        return sum + qty * price;
+      }, 0);
+      const rate = taxEnabled ? Math.max(0, Number(taxPercent) || 0) : 0;
+      const taxAmount = Math.round(subtotal * (rate / 100));
+      return { subtotal: Math.round(subtotal), taxPercent: rate, taxAmount, grandTotal: Math.round(subtotal + taxAmount) };
+    }
+
+    function populateBillingCompanySelects() {
+      const options = getBillingCompanyOptions();
+      const filterEl = document.getElementById('billing-company-filter');
+      if (filterEl) {
+        const prev = filterEl.value;
+        filterEl.innerHTML = `<option value="all">Semua Perusahaan (${options.length})</option>` +
+          options.map(name => `<option value="${escBillingHtml(name)}">${escBillingHtml(name)}</option>`).join('');
+        if (options.includes(prev)) filterEl.value = prev;
+      }
+      ['rate-company', 'inv-company'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const prev = el.value;
+        el.innerHTML = options.length
+          ? options.map(name => `<option value="${escBillingHtml(name)}">${escBillingHtml(name)}</option>`).join('')
+          : '<option value="">Belum ada perusahaan</option>';
+        if (options.includes(prev)) el.value = prev;
+      });
+    }
+
+    function toggleBillingRatePanel(forceOpen) {
+      if (state.role !== 'admin') return;
+      const panel = document.getElementById('billing-rate-panel');
+      if (!panel) return;
+      const open = typeof forceOpen === 'boolean' ? forceOpen : panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !open);
+      if (open) {
+        populateBillingCompanySelects();
+        loadBillingCompanyRateForm();
+      }
+    }
+
+    function loadBillingCompanyRateForm() {
+      const companyName = document.getElementById('rate-company')?.value || '';
+      const cfg = getCompanyBillingConfig(companyName);
+      document.getElementById('rate-unit-type').value = cfg.unitType || 'm3';
+      document.getElementById('rate-storage-price').value = Number(cfg.storagePrice) || 0;
+      document.getElementById('rate-handling-in').value = Number(cfg.handlingInRate) || 0;
+      document.getElementById('rate-handling-out').value = Number(cfg.handlingOutRate) || 0;
+      document.getElementById('rate-tax-percent').value = Number.isFinite(Number(cfg.taxPercent)) ? Number(cfg.taxPercent) : 11;
+      document.getElementById('rate-due-days').value = Number.isFinite(Number(cfg.dueDays)) ? Number(cfg.dueDays) : 14;
+      document.getElementById('rate-notes').value = cfg.notes || '';
+    }
+
+    async function saveBillingCompanyRate(event) {
+      event.preventDefault();
+      if (state.role !== 'admin') return;
+      const companyName = document.getElementById('rate-company').value.trim();
+      if (!companyName) return showToast('Pilih perusahaan terlebih dahulu.', 'error');
+      const cfg = {
+        companyName,
+        unitType: document.getElementById('rate-unit-type').value || 'm3',
+        storagePrice: Math.max(0, Number(document.getElementById('rate-storage-price').value) || 0),
+        handlingInRate: Math.max(0, Number(document.getElementById('rate-handling-in').value) || 0),
+        handlingOutRate: Math.max(0, Number(document.getElementById('rate-handling-out').value) || 0),
+        taxPercent: Math.max(0, Math.min(100, Number(document.getElementById('rate-tax-percent').value))),
+        dueDays: Math.max(0, Math.min(365, parseInt(document.getElementById('rate-due-days').value, 10) || 14)),
+        notes: document.getElementById('rate-notes').value.trim()
+      };
+      if (!Number.isFinite(cfg.taxPercent)) cfg.taxPercent = 11;
+      const idx = billingStore.configs.findIndex(c => c.companyName === companyName);
+      if (idx >= 0) billingStore.configs[idx] = cfg;
+      else billingStore.configs.push(cfg);
+      if (typeof window.saveWmsBillingConfig === 'function') {
+        await window.saveWmsBillingConfig(cfg);
+      }
+      showToast(`Tarif tagihan ${companyName} berhasil disimpan.`, 'success');
+    }
+
+    function generateInvoiceNumber(periodStart) {
+      const ym = (periodStart || TODAY_STR).slice(0, 7).replace('-', '');
+      const count = (billingStore.invoices || []).filter(inv => String(inv.number || '').includes(ym)).length + 1;
+      return `INV/ATL/${ym}/${String(count).padStart(3, '0')}`;
+    }
+
+    function addDateDays(dateStr, days) {
+      const base = new Date(`${dateStr}T00:00:00`);
+      if (Number.isNaN(base.getTime())) return TODAY_STR;
+      base.setDate(base.getDate() + (Number(days) || 0));
+      return base.toISOString().slice(0, 10);
+    }
+
+    function openBillingInvoiceEditor(invoiceId = null) {
+      if (state.role !== 'admin') return;
+      populateBillingCompanySelects();
+      const editor = document.getElementById('billing-invoice-editor');
+      const titleEl = document.getElementById('billing-editor-title');
+      const editIdEl = document.getElementById('inv-edit-id');
+      const tbody = document.getElementById('inv-items-tbody');
+      tbody.innerHTML = '';
+
+      if (invoiceId) {
+        const inv = billingStore.invoices.find(i => i.id === invoiceId);
+        if (!inv) return;
+        titleEl.textContent = `Edit Invoice ${inv.number}`;
+        editIdEl.value = inv.id;
+        document.getElementById('inv-company').value = inv.companyName;
+        document.getElementById('inv-number').value = inv.number;
+        document.getElementById('inv-status').value = inv.status || 'draft';
+        document.getElementById('inv-period-start').value = inv.periodStart || TODAY_STR;
+        document.getElementById('inv-period-end').value = inv.periodEnd || TODAY_STR;
+        document.getElementById('inv-issue-date').value = inv.issueDate || TODAY_STR;
+        document.getElementById('inv-due-date').value = inv.dueDate || TODAY_STR;
+        document.getElementById('inv-tax-enabled').checked = inv.taxEnabled !== false;
+        document.getElementById('inv-tax-percent').value = Number.isFinite(Number(inv.taxPercent)) ? Number(inv.taxPercent) : 11;
+        document.getElementById('inv-notes').value = inv.notes || '';
+        (inv.items || []).forEach(item => addBillingLineItemRow(item));
+      } else {
+        const range = getActiveBillingPeriodRange();
+        const start = range.start || `${TODAY_STR.slice(0, 7)}-01`;
+        const end = range.end || TODAY_STR;
+        titleEl.textContent = 'Buat Invoice Baru';
+        editIdEl.value = '';
+        const companyName = document.getElementById('inv-company').value;
+        const cfg = getCompanyBillingConfig(companyName);
+        document.getElementById('inv-number').value = generateInvoiceNumber(start);
+        document.getElementById('inv-status').value = 'unpaid';
+        document.getElementById('inv-period-start').value = start;
+        document.getElementById('inv-period-end').value = end;
+        document.getElementById('inv-issue-date').value = TODAY_STR;
+        document.getElementById('inv-due-date').value = addDateDays(TODAY_STR, cfg.dueDays ?? 14);
+        document.getElementById('inv-tax-enabled').checked = true;
+        document.getElementById('inv-tax-percent').value = Number.isFinite(Number(cfg.taxPercent)) ? Number(cfg.taxPercent) : 11;
+        document.getElementById('inv-notes').value = cfg.notes || '';
+        autoPopulateInvoiceItems();
+      }
+
+      editor.classList.remove('hidden');
+      editor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      recalculateInvoiceEditorTotals();
+    }
+
+    function closeBillingInvoiceEditor() {
+      const editor = document.getElementById('billing-invoice-editor');
+      if (editor) editor.classList.add('hidden');
+    }
+
+    function onInvoiceCompanyChange() {
+      const editId = document.getElementById('inv-edit-id')?.value;
+      if (editId) return;
+      const companyName = document.getElementById('inv-company')?.value || '';
+      const cfg = getCompanyBillingConfig(companyName);
+      document.getElementById('inv-tax-percent').value = Number.isFinite(Number(cfg.taxPercent)) ? Number(cfg.taxPercent) : 11;
+      document.getElementById('inv-due-date').value = addDateDays(document.getElementById('inv-issue-date').value || TODAY_STR, cfg.dueDays ?? 14);
+      document.getElementById('inv-notes').value = cfg.notes || '';
+      autoPopulateInvoiceItems();
+    }
+
+    function addBillingLineItemRow(item = {}) {
+      const tbody = document.getElementById('inv-items-tbody');
+      if (!tbody) return;
+      const tr = document.createElement('tr');
+      tr.className = 'inv-item-row';
+      const qty = item.qty !== undefined ? Number(item.qty) : 1;
+      const unitPrice = item.unitPrice !== undefined ? Number(item.unitPrice) : 0;
+      tr.innerHTML = `
+        <td class="px-3 py-2"><input type="text" class="inv-item-desc w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" placeholder="Contoh: Sewa Gudang / Handling In / Wrapping" value="${escBillingHtml(item.description || '')}" required /></td>
+        <td class="px-3 py-2"><input type="number" step="0.01" min="0" class="inv-item-qty w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-mono text-right" value="${Number.isFinite(qty) ? qty : 1}" oninput="recalculateInvoiceEditorTotals()" /></td>
+        <td class="px-3 py-2"><input type="text" class="inv-item-unit w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs" placeholder="m³ / m² / unit" value="${escBillingHtml(item.unit || 'unit')}" /></td>
+        <td class="px-3 py-2"><input type="number" step="100" min="0" class="inv-item-price w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-mono text-right" value="${Number.isFinite(unitPrice) ? unitPrice : 0}" oninput="recalculateInvoiceEditorTotals()" /></td>
+        <td class="px-3 py-2 text-right font-mono font-bold text-slate-900 inv-item-total">${formatRupiah(qty * unitPrice)}</td>
+        <td class="px-3 py-2 text-center"><button type="button" onclick="this.closest('tr').remove(); recalculateInvoiceEditorTotals();" class="p-1 rounded-lg hover:bg-rose-50 text-rose-600" title="Hapus baris">✕</button></td>
+      `;
+      tbody.appendChild(tr);
+      recalculateInvoiceEditorTotals();
+    }
+
+    function readInvoiceEditorItems() {
+      const rows = Array.from(document.querySelectorAll('#inv-items-tbody .inv-item-row'));
+      return rows.map(row => ({
+        description: row.querySelector('.inv-item-desc')?.value.trim() || 'Biaya Layanan',
+        qty: Math.max(0, Number(row.querySelector('.inv-item-qty')?.value) || 0),
+        unit: row.querySelector('.inv-item-unit')?.value.trim() || 'unit',
+        unitPrice: Math.max(0, Number(row.querySelector('.inv-item-price')?.value) || 0)
+      }));
+    }
+
+    function recalculateInvoiceEditorTotals() {
+      const rows = Array.from(document.querySelectorAll('#inv-items-tbody .inv-item-row'));
+      rows.forEach(row => {
+        const qty = Math.max(0, Number(row.querySelector('.inv-item-qty')?.value) || 0);
+        const price = Math.max(0, Number(row.querySelector('.inv-item-price')?.value) || 0);
+        const totalCell = row.querySelector('.inv-item-total');
+        if (totalCell) totalCell.textContent = formatRupiah(qty * price);
+      });
+      const items = readInvoiceEditorItems();
+      const taxEnabled = document.getElementById('inv-tax-enabled')?.checked !== false;
+      const taxPercent = Number(document.getElementById('inv-tax-percent')?.value);
+      const totals = computeInvoiceTotals(items, taxEnabled, Number.isFinite(taxPercent) ? taxPercent : 11);
+      const subEl = document.getElementById('inv-preview-subtotal');
+      const taxLbl = document.getElementById('inv-preview-tax-label');
+      const taxEl = document.getElementById('inv-preview-tax');
+      const grandEl = document.getElementById('inv-preview-grand');
+      if (subEl) subEl.textContent = formatRupiah(totals.subtotal);
+      if (taxLbl) taxLbl.textContent = taxEnabled ? `PPN (${totals.taxPercent}%)` : 'PPN (Nonaktif)';
+      if (taxEl) taxEl.textContent = formatRupiah(totals.taxAmount);
+      if (grandEl) grandEl.textContent = formatRupiah(totals.grandTotal);
+    }
+
+    function autoPopulateInvoiceItems() {
+      const companyName = document.getElementById('inv-company')?.value || '';
+      const periodStart = document.getElementById('inv-period-start')?.value || '';
+      const periodEnd = document.getElementById('inv-period-end')?.value || '';
+      const cfg = getCompanyBillingConfig(companyName);
+      const unitLabel = billingUnitLabel(cfg.unitType);
+      const tbody = document.getElementById('inv-items-tbody');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+
+      // Hitung volume / luas dari stok aktif perusahaan
+      const companyStocks = (state.unlocatedStocks || []).filter(s => s && s.clientName === companyName && (Number(s.qtyRemaining ?? s.qtyTotal) || 0) > 0);
+      let totalMeasure = 0;
+      companyStocks.forEach(s => {
+        const qty = Math.max(0, Number(s.qtyRemaining ?? s.qtyTotal) || 0);
+        const master = typeof findStockMaster === 'function' ? findStockMaster(s.sku, s.clientName) : null;
+        if (cfg.unitType === 'm3') {
+          const vol = Number(s.totalVolumeM3) > 0
+            ? Number(s.totalVolumeM3)
+            : qty * (Number(s.unitVolumeM3) || Number(master?.unitVolumeM3) || ((Number(master?.lengthM) || 0) * (Number(master?.widthM) || 0) * (Number(master?.heightM) || 0)));
+          totalMeasure += Math.max(0, vol);
+        } else if (cfg.unitType === 'm2') {
+          const area = qty * ((Number(master?.lengthM) || 0) * (Number(master?.widthM) || 0));
+          totalMeasure += Math.max(0, area);
+        } else {
+          totalMeasure += qty * (Number(master?.lengthM) || 0);
+        }
+      });
+      const roundedMeasure = Math.round(totalMeasure * 100) / 100;
+
+      addBillingLineItemRow({
+        description: `Sewa Gudang (${companyName} — Basis ${unitLabel})`,
+        qty: roundedMeasure > 0 ? roundedMeasure : 1,
+        unit: unitLabel,
+        unitPrice: Number(cfg.storagePrice) || 0
+      });
+
+      // Hitung qty Handling In / Out dari riwayat gate/inventory pada rentang periode
+      let inboundQty = 0;
+      let outboundQty = 0;
+      (state.gateLogs || []).forEach(g => {
+        if (!g || g.clientName !== companyName) return;
+        const d = String(g.date || g.arrivalDate || '').slice(0, 10);
+        if (periodStart && d && d < periodStart) return;
+        if (periodEnd && d && d > periodEnd) return;
+        const q = Math.max(0, Number(g.qty) || 0);
+        if (String(g.type || '').toLowerCase().includes('in') || String(g.type || '').toLowerCase().includes('bongkar')) inboundQty += q;
+        else outboundQty += q;
+      });
+
+      if ((Number(cfg.handlingInRate) || 0) > 0 || inboundQty > 0) {
+        addBillingLineItemRow({
+          description: 'Handling In (Bongkar / Masuk Gudang)',
+          qty: inboundQty,
+          unit: 'unit',
+          unitPrice: Number(cfg.handlingInRate) || 0
+        });
+      }
+      if ((Number(cfg.handlingOutRate) || 0) > 0 || outboundQty > 0) {
+        addBillingLineItemRow({
+          description: 'Handling Out (Muat / Keluar Gudang)',
+          qty: outboundQty,
+          unit: 'unit',
+          unitPrice: Number(cfg.handlingOutRate) || 0
+        });
+      }
+    }
+
+    async function saveBillingInvoice(event) {
+      event.preventDefault();
+      if (state.role !== 'admin') return;
+      const editId = document.getElementById('inv-edit-id').value.trim();
+      const companyName = document.getElementById('inv-company').value.trim();
+      if (!companyName) return showToast('Pilih perusahaan klien.', 'error');
+      const items = readInvoiceEditorItems();
+      if (!items.length) return showToast('Tambahkan minimal 1 item biaya.', 'error');
+      const taxEnabled = document.getElementById('inv-tax-enabled').checked;
+      const taxPercentRaw = Number(document.getElementById('inv-tax-percent').value);
+      const taxPercent = Number.isFinite(taxPercentRaw) ? taxPercentRaw : 11;
+      const totals = computeInvoiceTotals(items, taxEnabled, taxPercent);
+      const inv = {
+        id: editId || `INV-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+        number: document.getElementById('inv-number').value.trim(),
+        companyName,
+        periodStart: document.getElementById('inv-period-start').value,
+        periodEnd: document.getElementById('inv-period-end').value,
+        issueDate: document.getElementById('inv-issue-date').value,
+        dueDate: document.getElementById('inv-due-date').value,
+        status: document.getElementById('inv-status').value || 'unpaid',
+        items,
+        taxEnabled,
+        taxPercent: totals.taxPercent,
+        subtotal: totals.subtotal,
+        taxAmount: totals.taxAmount,
+        grandTotal: totals.grandTotal,
+        notes: document.getElementById('inv-notes').value.trim()
+      };
+      const idx = billingStore.invoices.findIndex(i => i.id === inv.id);
+      if (idx >= 0) billingStore.invoices[idx] = inv;
+      else billingStore.invoices.unshift(inv);
+      if (typeof window.saveWmsBillingInvoice === 'function') {
+        await window.saveWmsBillingInvoice(inv);
+      }
+      closeBillingInvoiceEditor();
+      renderBillingTab();
+      renderDashboardBillingSummary();
+      showToast(`Invoice ${inv.number} berhasil disimpan.`, 'success');
+    }
+
+    async function deleteBillingInvoice(invoiceId) {
+      if (state.role !== 'admin') return;
+      const inv = billingStore.invoices.find(i => i.id === invoiceId);
+      if (!inv) return;
+      if (!confirm(`Hapus invoice ${inv.number} (${inv.companyName})?`)) return;
+      billingStore.invoices = billingStore.invoices.filter(i => i.id !== invoiceId);
+      if (typeof window.deleteWmsBillingInvoice === 'function') {
+        await window.deleteWmsBillingInvoice(invoiceId);
+      }
+      renderBillingTab();
+      renderDashboardBillingSummary();
+      showToast(`Invoice ${inv.number} dihapus.`, 'success');
+    }
+
+    function viewBillingInvoiceDetail(invoiceId) {
+      const inv = billingStore.invoices.find(i => i.id === invoiceId);
+      if (!inv) return;
+      const viewer = document.getElementById('billing-detail-viewer');
+      document.getElementById('billing-detail-title').textContent = `Rincian ${inv.number} — ${inv.companyName}`;
+      document.getElementById('billing-detail-meta').textContent = `Periode: ${inv.periodStart} s/d ${inv.periodEnd} | Terbit: ${inv.issueDate} | Jatuh Tempo: ${inv.dueDate}`;
+      document.getElementById('btn-billing-detail-print').onclick = () => printBillingInvoice(inv.id);
+      const rowsHtml = (inv.items || []).map(item => `
+        <tr class="border-b border-slate-100">
+          <td class="px-3 py-2">${escBillingHtml(item.description)}</td>
+          <td class="px-3 py-2 text-right font-mono">${Number(item.qty) || 0}</td>
+          <td class="px-3 py-2">${escBillingHtml(item.unit || 'unit')}</td>
+          <td class="px-3 py-2 text-right font-mono">${formatRupiah(item.unitPrice)}</td>
+          <td class="px-3 py-2 text-right font-mono font-bold">${formatRupiah((Number(item.qty) || 0) * (Number(item.unitPrice) || 0))}</td>
+        </tr>
+      `).join('');
+      document.getElementById('billing-detail-body').innerHTML = `
+        <table class="w-full text-xs">
+          <thead class="bg-slate-50 text-slate-500 uppercase text-[10px]">
+            <tr>
+              <th class="px-3 py-2 text-left">Layanan / Deskripsi</th>
+              <th class="px-3 py-2 text-right">Qty</th>
+              <th class="px-3 py-2 text-left">Satuan</th>
+              <th class="px-3 py-2 text-right">Harga Satuan</th>
+              <th class="px-3 py-2 text-right">Total</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+          <tfoot class="font-mono bg-slate-50">
+            <tr><td colspan="4" class="px-3 py-2 text-right font-semibold">Subtotal</td><td class="px-3 py-2 text-right font-bold">${formatRupiah(inv.subtotal)}</td></tr>
+            <tr><td colspan="4" class="px-3 py-2 text-right font-semibold">${inv.taxEnabled !== false ? `PPN (${inv.taxPercent ?? 11}%)` : 'PPN (Nonaktif)'}</td><td class="px-3 py-2 text-right font-bold">${formatRupiah(inv.taxAmount)}</td></tr>
+            <tr class="text-sm text-[#0F2A4A]"><td colspan="4" class="px-3 py-2.5 text-right font-extrabold">Grand Total</td><td class="px-3 py-2.5 text-right font-extrabold">${formatRupiah(inv.grandTotal)}</td></tr>
+          </tfoot>
+        </table>
+        ${inv.notes ? `<p class="mt-3 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3"><strong>Catatan:</strong> ${escBillingHtml(inv.notes)}</p>` : ''}
+      `;
+      viewer.classList.remove('hidden');
+      viewer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function printBillingInvoice(invoiceId) {
+      const inv = billingStore.invoices.find(i => i.id === invoiceId);
+      if (!inv) return;
+      const meta = billingStatusMeta(inv.status);
+      const rowsHtml = (inv.items || []).map((item, i) => `
+        <tr class="border-b border-slate-200">
+          <td class="px-3 py-2.5 text-center font-mono text-slate-500">${i + 1}</td>
+          <td class="px-3 py-2.5 font-semibold text-slate-800">${escBillingHtml(item.description)}</td>
+          <td class="px-3 py-2.5 text-right font-mono">${Number(item.qty) || 0}</td>
+          <td class="px-3 py-2.5 text-center">${escBillingHtml(item.unit || 'unit')}</td>
+          <td class="px-3 py-2.5 text-right font-mono">${formatRupiah(item.unitPrice)}</td>
+          <td class="px-3 py-2.5 text-right font-mono font-bold text-slate-900">${formatRupiah((Number(item.qty) || 0) * (Number(item.unitPrice) || 0))}</td>
+        </tr>
+      `).join('');
+      document.getElementById('invoice-print-content').innerHTML = `
+        <div class="space-y-6 text-slate-800">
+          <div class="flex items-start justify-between gap-4 border-b-2 border-[#0F2A4A] pb-4">
+            <div class="flex items-center gap-3">
+              <img src="../monitoring/artalog-logo.png" alt="ARTALOG" class="w-12 h-12 object-contain" />
+              <div>
+                <h2 class="text-xl font-extrabold text-[#0F2A4A] tracking-tight">PT Artha Tama Logistik</h2>
+                <p class="text-xs text-slate-500">Warehouse Management System — Gunung Putri Hub</p>
+              </div>
+            </div>
+            <div class="text-right">
+              <h3 class="text-2xl font-black tracking-wide text-[#0F2A4A]">INVOICE</h3>
+              <p class="font-mono text-xs font-bold text-slate-700 mt-1">${escBillingHtml(inv.number)}</p>
+              <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full border text-[10px] font-bold uppercase ${meta.cls}">${escBillingHtml(meta.label)}</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-6 text-xs">
+            <div class="space-y-1">
+              <p class="text-[10px] uppercase font-bold text-slate-400">Ditagihkan Kepada</p>
+              <p class="text-sm font-extrabold text-slate-900">${escBillingHtml(inv.companyName)}</p>
+            </div>
+            <div class="space-y-1 text-right font-mono">
+              <p><span class="text-slate-500 font-sans">Periode:</span> <strong>${escBillingHtml(inv.periodStart)} s/d ${escBillingHtml(inv.periodEnd)}</strong></p>
+              <p><span class="text-slate-500 font-sans">Tanggal Terbit:</span> <strong>${escBillingHtml(inv.issueDate)}</strong></p>
+              <p><span class="text-slate-500 font-sans">Jatuh Tempo:</span> <strong>${escBillingHtml(inv.dueDate)}</strong></p>
+            </div>
+          </div>
+          <table class="w-full text-xs border border-slate-300">
+            <thead class="bg-[#0F2A4A] text-white uppercase text-[10px]">
+              <tr>
+                <th class="px-3 py-2.5 text-center w-10">No</th>
+                <th class="px-3 py-2.5 text-left">Deskripsi Layanan</th>
+                <th class="px-3 py-2.5 text-right w-20">Qty</th>
+                <th class="px-3 py-2.5 text-center w-20">Satuan</th>
+                <th class="px-3 py-2.5 text-right w-32">Harga Satuan</th>
+                <th class="px-3 py-2.5 text-right w-32">Total</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+          <div class="flex justify-end">
+            <div class="w-full sm:w-80 space-y-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl p-4">
+              <div class="flex justify-between"><span>Subtotal</span><span class="font-bold">${formatRupiah(inv.subtotal)}</span></div>
+              <div class="flex justify-between"><span>${inv.taxEnabled !== false ? `PPN (${inv.taxPercent ?? 11}%)` : 'PPN (Nonaktif)'}</span><span class="font-bold">${formatRupiah(inv.taxAmount)}</span></div>
+              <div class="flex justify-between text-base font-extrabold text-[#0F2A4A] border-t border-slate-300 pt-2"><span>Grand Total</span><span>${formatRupiah(inv.grandTotal)}</span></div>
+            </div>
+          </div>
+          ${inv.notes ? `<div class="text-xs bg-blue-50 border border-blue-200 rounded-xl p-3.5 text-slate-700"><strong class="text-[#0F2A4A]">Catatan & Pembayaran:</strong><br/>${escBillingHtml(inv.notes)}</div>` : ''}
+          <div class="grid grid-cols-2 gap-8 pt-8 text-xs text-center">
+            <div><p class="text-slate-500 mb-14">Penerima / Klien,</p><p class="font-bold border-t border-slate-300 pt-1 inline-block px-8">${escBillingHtml(inv.companyName)}</p></div>
+            <div><p class="text-slate-500 mb-14">Hormat kami,</p><p class="font-bold border-t border-slate-300 pt-1 inline-block px-8">PT Artha Tama Logistik</p></div>
+          </div>
+        </div>
+      `;
+      document.getElementById('invoice-print-sheet').classList.remove('hidden');
+      if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+    }
+
+    function printLatestBillingInvoice() {
+      const invoices = getFilteredBillingInvoices();
+      if (!invoices.length) return showToast('Belum ada invoice pada periode ini.', 'info');
+      printBillingInvoice(invoices[0].id);
+    }
+
+    function closeInvoicePrintSheet() {
+      document.getElementById('invoice-print-sheet').classList.add('hidden');
+    }
+
+    function renderBillingTab() {
+      const range = getActiveBillingPeriodRange();
+      const descEl = document.getElementById('billing-active-period-desc');
+      if (descEl) descEl.textContent = `Filter aktif: ${range.label}`;
+      populateBillingCompanySelects();
+
+      const invoices = getFilteredBillingInvoices();
+      let subtotal = 0, tax = 0, grand = 0, unpaid = 0;
+      invoices.forEach(inv => {
+        subtotal += Number(inv.subtotal) || 0;
+        tax += Number(inv.taxAmount) || 0;
+        grand += Number(inv.grandTotal) || 0;
+        if (inv.status === 'unpaid' || inv.status === 'overdue') unpaid += Number(inv.grandTotal) || 0;
+      });
+      const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      set('bill-kpi-subtotal', formatRupiah(subtotal));
+      set('bill-kpi-tax', formatRupiah(tax));
+      set('bill-kpi-grand', formatRupiah(grand));
+      set('bill-kpi-unpaid', formatRupiah(unpaid));
+      set('billing-invoice-count', `${invoices.length} Invoice`);
+
+      const navBadge = document.getElementById('nav-billing-count-badge');
+      const unpaidCount = invoices.filter(i => i.status === 'unpaid' || i.status === 'overdue').length;
+      if (navBadge) {
+        navBadge.textContent = String(unpaidCount);
+        navBadge.classList.toggle('hidden', unpaidCount === 0);
+      }
+
+      const tbody = document.getElementById('billing-invoices-tbody');
+      if (!tbody) return;
+      if (!invoices.length) {
+        tbody.innerHTML = '<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">Belum ada invoice pada periode / filter yang dipilih.</td></tr>';
+        return;
+      }
+      const isAdmin = state.role === 'admin';
+      tbody.innerHTML = invoices.map(inv => {
+        const meta = billingStatusMeta(inv.status);
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 font-mono font-bold text-[#0F2A4A]">${escBillingHtml(inv.number)}</td>
+            <td class="px-4 py-3 font-semibold text-slate-800">${escBillingHtml(inv.companyName)}</td>
+            <td class="px-4 py-3 font-mono text-[11px] text-slate-600">${escBillingHtml(inv.periodStart)} s/d ${escBillingHtml(inv.periodEnd)}</td>
+            <td class="px-4 py-3 font-mono text-[11px] text-slate-600">${escBillingHtml(inv.dueDate)}</td>
+            <td class="px-4 py-3 text-right font-mono">${formatRupiah(inv.subtotal)}</td>
+            <td class="px-4 py-3 text-right font-mono">${formatRupiah(inv.taxAmount)}</td>
+            <td class="px-4 py-3 text-right font-mono font-extrabold text-[#0F2A4A]">${formatRupiah(inv.grandTotal)}</td>
+            <td class="px-4 py-3 text-center"><span class="inline-block px-2 py-0.5 rounded-full border text-[10px] font-bold ${meta.cls}">${escBillingHtml(meta.label)}</span></td>
+            <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+              <button type="button" onclick="viewBillingInvoiceDetail('${escBillingHtml(inv.id)}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px]">Detail</button>
+              <button type="button" onclick="printBillingInvoice('${escBillingHtml(inv.id)}')" class="px-2 py-1 rounded-lg bg-[#0F2A4A] hover:bg-blue-900 text-white font-bold text-[11px]">Cetak</button>
+              ${isAdmin ? `<button type="button" onclick="openBillingInvoiceEditor('${escBillingHtml(inv.id)}')" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-[11px]">Edit</button>` : ''}
+              ${isAdmin ? `<button type="button" onclick="deleteBillingInvoice('${escBillingHtml(inv.id)}')" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-[11px]">Hapus</button>` : ''}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderDashboardBillingSummary() {
+      const card = document.getElementById('dash-billing-summary');
+      if (!card) return;
+      const show = state.role === 'admin' || state.role === 'client';
+      card.classList.toggle('hidden', !show);
+      if (!show) return;
+
+      const range = getActiveBillingPeriodRange();
+      const invoices = getFilteredBillingInvoices();
+      let subtotal = 0, tax = 0, grand = 0, unpaid = 0;
+      invoices.forEach(inv => {
+        subtotal += Number(inv.subtotal) || 0;
+        tax += Number(inv.taxAmount) || 0;
+        grand += Number(inv.grandTotal) || 0;
+        if (inv.status === 'unpaid' || inv.status === 'overdue') unpaid += Number(inv.grandTotal) || 0;
+      });
+      const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      set('dash-billing-period-label', range.label);
+      set('dash-billing-title', state.role === 'client' ? `Total Tagihan ${window.wmsClientCompanyName || 'Perusahaan'} & Detail` : 'Ringkasan Total Tagihan Semua Klien & Detail');
+      set('dash-bill-subtotal', formatRupiah(subtotal));
+      set('dash-bill-tax', formatRupiah(tax));
+      set('dash-bill-grand', formatRupiah(grand));
+      set('dash-bill-unpaid', formatRupiah(unpaid));
+
+      const printBtn = document.getElementById('btn-dash-print-latest-invoice');
+      if (printBtn) printBtn.classList.toggle('hidden', invoices.length === 0);
+
+      const listEl = document.getElementById('dash-billing-detail-list');
+      if (!listEl) return;
+      if (!invoices.length) {
+        listEl.innerHTML = '<p class="py-3 text-xs text-slate-400">Belum ada tagihan pada periode yang dipilih.</p>';
+        return;
+      }
+      listEl.innerHTML = invoices.slice(0, 5).map(inv => {
+        const meta = billingStatusMeta(inv.status);
+        return `
+          <div class="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <p class="font-bold text-slate-900">${escBillingHtml(inv.number)} · ${escBillingHtml(inv.companyName)}</p>
+              <p class="text-[11px] text-slate-500 font-mono">Periode: ${escBillingHtml(inv.periodStart)} s/d ${escBillingHtml(inv.periodEnd)} · Jatuh tempo: ${escBillingHtml(inv.dueDate)}</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${meta.cls}">${escBillingHtml(meta.label)}</span>
+              <span class="font-mono font-extrabold text-[#0F2A4A]">${formatRupiah(inv.grandTotal)}</span>
+              <button type="button" onclick="printBillingInvoice('${escBillingHtml(inv.id)}')" class="px-2.5 py-1 rounded-lg bg-[#0F2A4A] hover:bg-blue-900 text-white font-bold text-[10px]">Cetak</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.applyWmsBillingData = ({ configs, invoices }) => {
+      if (Array.isArray(configs)) billingStore.configs = configs;
+      if (Array.isArray(invoices)) billingStore.invoices = invoices;
+      renderBillingTab();
+      renderDashboardBillingSummary();
+    };
   </script>
   <script type="module">
     import { getIdTokenResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
       addDoc,
       collection,
+      deleteDoc,
       doc,
       getDocs,
       limit,
@@ -9126,19 +10336,89 @@
       query,
       runTransaction,
       serverTimestamp,
+      setDoc,
       startAfter,
+      where,
       writeBatch
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
     import { getFirebaseServices } from "../monitoring/auth.js";
 
     const WMS_COLLECTION = "artifacts/artalog-ops-v1/public/data/artalog_wms";
     const ACTIVITY_COLLECTION = "artifacts/artalog-ops-v1/public/data/artalog_wms_activity";
+    const CLIENT_SNAPSHOT_COLLECTION = "artifacts/artalog-ops-v1/public/data/artalog_wms_client_snapshots";
+    const BILLING_COLLECTION = "artifacts/artalog-ops-v1/public/data/artalog_wms_billing";
     const ACTIVITY_PAGE_SIZE = 50;
     const ACTIVITY_VISIBLE_PAGE_SIZE = 20;
     const DATA_KEYS = [
       "warehouse", "kpiConfig", "zones", "masterCompanies", "masterVendors",
       "masterCatalog", "unlocatedStocks", "gateLogs", "opnameRecords", "inventoryHistory"
     ];
+
+    function companyDocKey(name) {
+      return encodeURIComponent(String(name || "").trim().toLowerCase()).replace(/%/g, "_").slice(0, 120) || "unknown";
+    }
+
+    async function syncClientSnapshots(snapshot) {
+      if (!db || !user) return;
+      if (window.wmsAccessRole !== "admin" && window.wmsAccessRole !== "karyawan") return;
+      const companyNames = new Set();
+      (snapshot.masterCompanies || []).forEach(c => { if (c && c.name) companyNames.add(c.name); });
+      (snapshot.unlocatedStocks || []).forEach(s => { if (s && s.clientName && s.clientName !== "Umum") companyNames.add(s.clientName); });
+      (snapshot.gateLogs || []).forEach(g => { if (g && g.clientName && g.clientName !== "Umum") companyNames.add(g.clientName); });
+      (snapshot.opnameRecords || []).forEach(o => { if (o && o.clientName && o.clientName !== "Umum") companyNames.add(o.clientName); });
+      (snapshot.inventoryHistory || []).forEach(h => { if (h && h.clientName && h.clientName !== "Umum") companyNames.add(h.clientName); });
+
+      const batchWrites = [];
+      companyNames.forEach(companyName => {
+        const key = companyDocKey(companyName);
+        const scoped = {
+          companyName,
+          masterCatalog: (snapshot.masterCatalog || []).filter(m => !m.defaultClient || m.defaultClient === companyName),
+          unlocatedStocks: (snapshot.unlocatedStocks || []).filter(s => s && s.clientName === companyName),
+          gateLogs: (snapshot.gateLogs || []).filter(g => g && g.clientName === companyName),
+          opnameRecords: (snapshot.opnameRecords || []).filter(o => o && o.clientName === companyName),
+          inventoryHistory: (snapshot.inventoryHistory || []).filter(h => h && h.clientName === companyName),
+          updatedAt: serverTimestamp(),
+          updatedBy: user.uid
+        };
+        batchWrites.push(batch => batch.set(doc(db, CLIENT_SNAPSHOT_COLLECTION, key), scoped));
+      });
+      for (let offset = 0; offset < batchWrites.length; offset += 400) {
+        const batch = writeBatch(db);
+        batchWrites.slice(offset, offset + 400).forEach(fn => fn(batch));
+        await batch.commit();
+      }
+    }
+
+    window.saveWmsBillingConfig = async (cfg) => {
+      if (!db || !user || window.wmsAccessRole !== "admin") return;
+      const docId = `config__${companyDocKey(cfg.companyName)}`;
+      await setDoc(doc(db, BILLING_COLLECTION, docId), {
+        kind: "billingConfig",
+        companyName: cfg.companyName,
+        value: cfg,
+        updatedAt: serverTimestamp(),
+        updatedBy: user.uid
+      });
+    };
+
+    window.saveWmsBillingInvoice = async (inv) => {
+      if (!db || !user || window.wmsAccessRole !== "admin") return;
+      const docId = `invoice__${encodeURIComponent(inv.id)}`;
+      await setDoc(doc(db, BILLING_COLLECTION, docId), {
+        kind: "invoice",
+        companyName: inv.companyName,
+        value: inv,
+        updatedAt: serverTimestamp(),
+        updatedBy: user.uid
+      });
+    };
+
+    window.deleteWmsBillingInvoice = async (invoiceId) => {
+      if (!db || !user || window.wmsAccessRole !== "admin") return;
+      const docId = `invoice__${encodeURIComponent(invoiceId)}`;
+      await deleteDoc(doc(db, BILLING_COLLECTION, docId));
+    };
     const CONFIG_KEYS = ["warehouse", "kpiConfig", "zones"];
     const ARRAY_KEYS = DATA_KEYS.filter(key => !CONFIG_KEYS.includes(key));
     let db;
@@ -9370,7 +10650,7 @@
 
     function loginUrl(role) {
       const url = new URL("../monitoring/wms-login.html", window.location.href);
-      if (role === "admin" || role === "karyawan") url.searchParams.set("role", role);
+      if (role === "admin" || role === "karyawan" || role === "client") url.searchParams.set("role", role);
       return url.href;
     }
 
@@ -9484,6 +10764,7 @@
         }
         lastSavedState = Object.fromEntries(DATA_KEYS.map(key => [key, clone(snapshot[key])]));
         failedState = null;
+        syncClientSnapshots(snapshot).catch(err => console.warn("Sinkronisasi snapshot klien gagal:", err));
         setSyncStatus("Tersimpan di server");
         if (window.wmsAccessRole === "admin" && changedSections.length) loadWmsActivity(true);
       }).catch(error => {
@@ -9523,7 +10804,9 @@
         button.disabled = true;
         try {
           const role = window.wmsAccessRole;
-          await recordActivity("logout", "Keluar dari sesi WMS");
+          if (role === "admin" || role === "karyawan") {
+            await recordActivity("logout", "Keluar dari sesi WMS");
+          }
           await signOut(auth);
           window.location.replace(loginUrl(role));
         } catch (error) {
@@ -9540,11 +10823,79 @@
 
       const token = await getIdTokenResult(user, true);
       const role = token.claims.role;
-      if (role !== "admin" && role !== "karyawan") {
+      if (role !== "admin" && role !== "karyawan" && role !== "client") {
         window.location.replace(loginUrl());
         return new Promise(() => {});
       }
       window.wmsAccessRole = role;
+
+      if (role === "client") {
+        const clientName = String(token.claims.clientName || "").trim();
+        if (!clientName) {
+          throw new Error("Akun klien belum memiliki nama perusahaan (custom claim clientName). Hubungi admin proyek.");
+        }
+        window.wmsClientCompanyName = clientName;
+        window.setWmsSessionRole();
+
+        await new Promise((resolve, reject) => {
+          let receivedInitial = false;
+          const snapQuery = query(
+            collection(db, CLIENT_SNAPSHOT_COLLECTION),
+            where("companyName", "==", clientName)
+          );
+          onSnapshot(snapQuery, snapshot => {
+            const clientState = window.getWmsDefaultState();
+            clientState.masterCompanies = [{ id: `CMP-CLIENT`, name: clientName }];
+            clientState.masterVendors = [];
+            clientState.masterCatalog = [];
+            clientState.unlocatedStocks = [];
+            clientState.gateLogs = [];
+            clientState.opnameRecords = [];
+            clientState.inventoryHistory = [];
+            snapshot.forEach(docSnap => {
+              const data = docSnap.data() || {};
+              if (Array.isArray(data.masterCatalog)) clientState.masterCatalog = data.masterCatalog;
+              if (Array.isArray(data.unlocatedStocks)) clientState.unlocatedStocks = data.unlocatedStocks;
+              if (Array.isArray(data.gateLogs)) clientState.gateLogs = data.gateLogs;
+              if (Array.isArray(data.opnameRecords)) clientState.opnameRecords = data.opnameRecords;
+              if (Array.isArray(data.inventoryHistory)) clientState.inventoryHistory = data.inventoryHistory;
+            });
+            window.applyWmsCloudState(clientState);
+            setSyncStatus("Terhubung (Data Perusahaan)");
+            document.getElementById("wms-cloud-overlay").classList.add("hidden");
+            if (!receivedInitial) {
+              receivedInitial = true;
+              resolve();
+            }
+          }, error => {
+            if (!receivedInitial) reject(error);
+            else {
+              console.error("Sinkronisasi data klien gagal:", error);
+              setSyncStatus("Sinkronisasi terputus", true);
+            }
+          });
+        });
+
+        const clientBillingQuery = query(
+          collection(db, BILLING_COLLECTION),
+          where("companyName", "==", clientName),
+          where("kind", "==", "invoice")
+        );
+        onSnapshot(clientBillingQuery, snapshot => {
+          const invoices = [];
+          snapshot.forEach(docSnap => {
+            const data = docSnap.data();
+            if (data && data.kind === "invoice" && data.value) invoices.push(data.value);
+          });
+          if (typeof window.applyWmsBillingData === "function") {
+            window.applyWmsBillingData({ configs: [], invoices });
+          }
+        }, error => {
+          console.error("Sinkronisasi tagihan klien gagal:", error);
+        });
+        return true;
+      }
+
       window.setWmsSessionRole();
 
       const defaults = window.getWmsDefaultState();
@@ -9749,7 +11100,27 @@
         });
       });
       await recordActivity("login", "Masuk ke sesi WMS");
-      if (role === "admin") await loadWmsActivity(true);
+      if (role === "admin") {
+        await loadWmsActivity(true);
+        if (lastSavedState) {
+          syncClientSnapshots(lastSavedState).catch(err => console.warn("Sinkronisasi awal snapshot klien gagal:", err));
+        }
+        onSnapshot(collection(db, BILLING_COLLECTION), snapshot => {
+          const configs = [];
+          const invoices = [];
+          snapshot.forEach(docSnap => {
+            const data = docSnap.data();
+            if (!data || !data.value) return;
+            if (data.kind === "billingConfig") configs.push(data.value);
+            if (data.kind === "invoice") invoices.push(data.value);
+          });
+          if (typeof window.applyWmsBillingData === "function") {
+            window.applyWmsBillingData({ configs, invoices });
+          }
+        }, error => {
+          console.error("Sinkronisasi data tagihan admin gagal:", error);
+        });
+      }
       return true;
     }
 

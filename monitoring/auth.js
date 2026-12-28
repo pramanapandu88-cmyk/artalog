@@ -97,7 +97,8 @@ export async function signIn(email, password, expectedRole, application = "fleet
     },
     wms: {
       admin: "../Manajemen/artalog_wms_sistem_manajemen_gudang_2d_2_5d.html",
-      karyawan: "../Manajemen/artalog_wms_sistem_manajemen_gudang_2d_2_5d.html"
+      karyawan: "../Manajemen/artalog_wms_sistem_manajemen_gudang_2d_2_5d.html",
+      client: "../Manajemen/artalog_wms_sistem_manajemen_gudang_2d_2_5d.html"
     }
   };
   const destinations = destinationsByApplication[application];

@@ -156,6 +156,41 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    match /artifacts/{appId}/public/data/artalog_wms_client_snapshots/{companyKey} {
+      allow read: if appId == "artalog-ops-v1"
+        && (isAdmin()
+          || isWmsEmployee()
+          || (isClient() && resource.data.companyName == request.auth.token.clientName));
+      allow create, update: if appId == "artalog-ops-v1"
+        && (isAdmin() || isWmsEmployee())
+        && request.resource.data.keys().hasAll(["companyName", "updatedAt", "updatedBy"])
+        && request.resource.data.companyName is string
+        && request.resource.data.companyName.size() > 0
+        && request.resource.data.companyName.size() <= 120
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == request.auth.uid;
+      allow delete: if appId == "artalog-ops-v1" && isAdmin();
+    }
+
+    match /artifacts/{appId}/public/data/artalog_wms_billing/{docId} {
+      allow read: if appId == "artalog-ops-v1"
+        && (isAdmin()
+          || (isClient()
+            && resource.data.kind == "invoice"
+            && resource.data.companyName == request.auth.token.clientName));
+      allow create, update: if appId == "artalog-ops-v1"
+        && isAdmin()
+        && request.resource.data.kind in ["billingConfig", "invoice"]
+        && request.resource.data.companyName is string
+        && request.resource.data.companyName.size() > 0
+        && request.resource.data.companyName.size() <= 120
+        && request.resource.data.keys().hasOnly(["kind", "companyName", "value", "updatedAt", "updatedBy"])
+        && request.resource.data.keys().hasAll(["kind", "companyName", "value", "updatedAt", "updatedBy"])
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == request.auth.uid;
+      allow delete: if appId == "artalog-ops-v1" && isAdmin();
+    }
+
     match /artifacts/{appId}/public/data/artalog_alerts/{alertId} {
       allow read: if appId == "artalog-ops-v1"
         && (isAdmin() || (isDriver() && resource.data.ownerUid == request.auth.uid));

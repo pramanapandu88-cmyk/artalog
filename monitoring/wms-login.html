@@ -46,6 +46,7 @@
     <nav class="role-links" aria-label="Pilih sesi WMS">
       <a href="./wms-login.html?role=admin" data-login-role="admin">Admin</a>
       <a href="./wms-login.html?role=karyawan" data-login-role="karyawan">Karyawan</a>
+      <a href="./wms-login.html?role=client" data-login-role="client">Klien</a>
     </nav>
     <form id="login-form">
       <label for="email">Email</label>
@@ -69,11 +70,13 @@
     const submit = document.getElementById("submit-login");
     const passwordInput = document.getElementById("password");
     const roleOptions = {
-      admin: { title: "Login Admin WMS", description: "Sesi Admin memiliki kontrol penuh atas konfigurasi, master data, dan operasional WMS." },
-      karyawan: { title: "Login Karyawan WMS", description: "Sesi Karyawan digunakan untuk input bongkar/muat, penempatan stok, dan laporan operasional." }
+      admin: { title: "Login Admin WMS", description: "Sesi Admin memiliki kontrol penuh atas konfigurasi, master data, operasional, dan tagihan WMS." },
+      karyawan: { title: "Login Karyawan WMS", description: "Sesi Karyawan digunakan untuk input bongkar/muat, penempatan stok, dan laporan operasional." },
+      client: { title: "Login Klien WMS", description: "Sesi Klien menampilkan stok gudang, lembar opname, riwayat mutasi, dan tagihan khusus perusahaan Anda." }
     };
     const query = new URLSearchParams(location.search);
-    const expectedRole = query.get("role") === "karyawan" ? "karyawan" : "admin";
+    const requestedRole = query.get("role");
+    const expectedRole = requestedRole === "karyawan" ? "karyawan" : requestedRole === "client" ? "client" : "admin";
     document.getElementById("login-title").textContent = roleOptions[expectedRole].title;
     document.getElementById("login-intro").textContent = roleOptions[expectedRole].description;
     document.querySelector(`[data-login-role="${expectedRole}"]`).setAttribute("aria-current", "page");
