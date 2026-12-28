@@ -133,6 +133,36 @@
         display: none !important;
       }
     }
+    /* Strict Read-Only Client Mode: sembunyikan kontrol ubah/hapus/input */
+    body.client-readonly-mode #tab-stocklist button[onclick*="delete"],
+    body.client-readonly-mode #tab-stocklist button[onclick*="edit"],
+    body.client-readonly-mode #tab-stocklist button[onclick*="open"],
+    body.client-readonly-mode #tab-stocklist button[onclick*="adjust"],
+    body.client-readonly-mode #tab-stocklist button[onclick*="add"],
+    body.client-readonly-mode #tab-opname button[onclick*="delete"],
+    body.client-readonly-mode #tab-opname button[onclick*="edit"],
+    body.client-readonly-mode #tab-opname button[onclick*="apply"],
+    body.client-readonly-mode #tab-opname button[onclick*="save"],
+    body.client-readonly-mode #tab-opname button[onclick*="submit"],
+    body.client-readonly-mode #tab-opname button[onclick*="add"],
+    body.client-readonly-mode #tab-opname form,
+    body.client-readonly-mode #tab-opname input[type="number"],
+    body.client-readonly-mode #tab-opname input[type="text"],
+    body.client-readonly-mode #tab-opname select[onchange*="save"],
+    body.client-readonly-mode #tab-stocklist input[type="number"],
+    body.client-readonly-mode #btn-reset-wms,
+    body.client-readonly-mode #btn-customize-kpi,
+    body.client-readonly-mode #btn-billing-new-invoice,
+    body.client-readonly-mode #btn-billing-toggle-rate,
+    body.client-readonly-mode #billing-rate-panel,
+    body.client-readonly-mode #billing-invoice-editor {
+      display: none !important;
+    }
+    body.client-readonly-mode #tab-opname input[type="date"],
+    body.client-readonly-mode #tab-stocklist input[type="search"],
+    body.client-readonly-mode #tab-stocklist select {
+      pointer-events: auto;
+    }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col">
@@ -294,146 +324,193 @@
          TAB 1: DASHBOARD KPI & INDIKATOR KUSTOM
     ==================================================================== -->
     <section id="tab-dashboard" class="space-y-6">
-      <!-- Hero Banner Eksekutif Dashboard -->
-      <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0F2A4A] via-[#163B68] to-[#1D4ED8] text-white p-6 shadow-lg border border-blue-800/60">
-        <div class="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-sky-400/10 blur-2xl pointer-events-none"></div>
-        <div class="absolute right-24 -bottom-20 w-52 h-52 rounded-full bg-emerald-400/10 blur-2xl pointer-events-none"></div>
-
-        <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div class="space-y-2 max-w-2xl">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-sky-200 text-[11px] font-bold tracking-wide">
-              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span>LIVE OPERATIONAL COMMAND CENTER • GUNUNG PUTRI HUB</span>
+      <!-- =================================================================
+           VIEW KHUSUS KLIEN: GARIS BESAR (OVERVIEW READ-ONLY)
+      ================================================================== -->
+      <div id="client-overview-container" class="hidden space-y-6">
+        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0F2A4A] via-[#133A63] to-[#0D9488] text-white p-6 shadow-lg">
+          <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1.5">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-emerald-100 text-[10px] font-extrabold uppercase tracking-wider">
+                <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                <span>Portal Klien • Mode Lihat Saja (Read-Only)</span>
+              </div>
+              <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight" id="client-ov-company-title">Ringkasan Gudang Perusahaan</h2>
+              <p class="text-xs sm:text-sm text-sky-100/90 max-w-xl">Pantau garis besar stok barang, hasil stock opname, dan status tagihan perusahaan Anda secara langsung.</p>
             </div>
-            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
-              Ringkasan Stok Gudang
-            </h2>
-            <p class="text-xs sm:text-sm text-blue-100/90 leading-relaxed">
-              Pantau saldo unit, SKU, volume, berat tercatat, dan arus keluar-masuk langsung dari satu sumber data stok.
-            </p>
-            <div class="flex flex-wrap items-center gap-2.5 pt-2">
-              <button onclick="openKpiConfigModal()" id="btn-customize-kpi" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow-md transition">
-                <i data-lucide="sliders" class="w-4 h-4"></i>
-                <span>Kustomisasi Indikator</span>
+            <div class="flex flex-wrap gap-2 shrink-0">
+              <button type="button" onclick="switchTab('stocklist')" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-bold text-xs flex items-center gap-1.5 transition">
+                <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+                <span>Stok Gudang</span>
               </button>
-              <button onclick="switchTab('map')" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 font-bold text-xs flex items-center gap-1.5 backdrop-blur-xs transition">
-                <i data-lucide="box" class="w-4 h-4"></i>
-                <span>Buka Denah 2D</span>
-              </button>
-              <button onclick="switchTab('opname')" class="px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/30 font-bold text-xs flex items-center gap-1.5 transition">
+              <button type="button" onclick="switchTab('opname')" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-bold text-xs flex items-center gap-1.5 transition">
                 <i data-lucide="clipboard-check" class="w-4 h-4"></i>
-                <span>Cek Stock Opname</span>
+                <span>Lembar Opname</span>
+              </button>
+              <button type="button" onclick="switchTab('billing')" class="px-4 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow-md transition">
+                <i data-lucide="receipt" class="w-4 h-4"></i>
+                <span>Tagihan</span>
               </button>
             </div>
           </div>
+        </div>
 
-          <div class="grid grid-cols-2 gap-x-6 gap-y-4 bg-slate-950/35 backdrop-blur-md border border-white/15 rounded-2xl p-5 shrink-0 min-w-[280px]">
-            <div class="col-span-2">
-              <span class="text-[10px] uppercase tracking-wider text-sky-200 block font-bold">Total Unit Stok</span>
-              <span id="hero-stock-units" class="font-mono font-extrabold text-3xl text-white">0</span>
-              <span class="text-xs font-bold text-blue-100">unit</span>
+        <!-- 4 KPI Utama Klien (Tanpa Duplikat) -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Total Unit Stok</span>
+              <span class="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center"><i data-lucide="boxes" class="w-4 h-4"></i></span>
             </div>
-            <div>
-              <span class="text-[10px] text-emerald-300 block font-semibold">SKU dengan stok</span>
-              <span id="hero-stock-skus" class="font-mono font-extrabold text-sm text-white">0 SKU</span>
+            <p id="client-ov-units" class="font-mono font-extrabold text-2xl text-[#0F2A4A] mt-3">0</p>
+            <p class="text-[11px] text-slate-400 mt-1">Saldo aktif di gudang</p>
+          </div>
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Total SKU Aktif</span>
+              <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center"><i data-lucide="package" class="w-4 h-4"></i></span>
             </div>
-            <div>
-              <span class="text-[10px] text-amber-300 block font-semibold">Volume stok</span>
-              <span id="hero-stock-volume" class="font-mono font-extrabold text-sm text-white">0 m³</span>
+            <p id="client-ov-skus" class="font-mono font-extrabold text-2xl text-[#0F2A4A] mt-3">0</p>
+            <p id="client-ov-zero-sku" class="text-[11px] text-slate-400 mt-1">0 SKU bersaldo nol</p>
+          </div>
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Total Volume</span>
+              <span class="w-8 h-8 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center"><i data-lucide="box" class="w-4 h-4"></i></span>
             </div>
-            <div>
-              <span class="text-[10px] text-sky-200 block font-semibold">Armada aktif</span>
-              <span id="hero-active-trucks" class="font-mono font-extrabold text-sm text-white">0 mobil</span>
+            <p id="client-ov-volume" class="font-mono font-extrabold text-2xl text-[#0F2A4A] mt-3">0 m³</p>
+            <p id="client-ov-weight" class="text-[11px] text-slate-400 mt-1">0 kg tercatat</p>
+          </div>
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Tagihan Aktif</span>
+              <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center"><i data-lucide="receipt" class="w-4 h-4"></i></span>
             </div>
-            <div>
-              <span class="text-[10px] text-sky-200 block font-semibold">Utilisasi gudang</span>
-              <span id="hero-warehouse-utilization" class="font-mono font-extrabold text-sm text-white">0%</span>
-              <span class="block text-[9px] text-blue-100/70">berdasarkan volume tercatat</span>
+            <p id="client-ov-billing" class="font-mono font-extrabold text-xl text-[#0F2A4A] mt-3">Rp 0</p>
+            <p id="client-ov-billing-sub" class="text-[11px] text-slate-400 mt-1">0 invoice belum lunas</p>
+          </div>
+        </div>
+
+        <!-- 2 Kolom Garis Besar: Stok & Opname Terkini -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h3 class="font-extrabold text-sm text-[#0F2A4A]">Garis Besar Stok Gudang</h3>
+                <p class="text-[11px] text-slate-500">Ringkasan barang aktif milik perusahaan Anda</p>
+              </div>
+              <button type="button" onclick="switchTab('stocklist')" class="text-xs font-bold text-blue-700 hover:underline">Lihat Semua →</button>
             </div>
-            <div class="col-span-2 flex items-center justify-between gap-3 border-t border-white/10 pt-3">
-              <span class="text-[10px] font-semibold text-blue-100">Transaksi belum tersinkron</span>
-              <span id="hero-pending-sync" class="rounded-lg bg-emerald-400/15 px-2 py-1 font-mono text-[10px] font-extrabold text-emerald-200">0 baris</span>
+            <div id="client-ov-stock-list" class="p-4 divide-y divide-slate-100"></div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h3 class="font-extrabold text-sm text-[#0F2A4A]">Ringkasan Opname Terakhir</h3>
+                <p class="text-[11px] text-slate-500">Status kecocokan stok sistem &amp; fisik</p>
+              </div>
+              <button type="button" onclick="switchTab('opname')" class="text-xs font-bold text-blue-700 hover:underline">Lihat Lembar →</button>
             </div>
+            <div id="client-ov-opname-list" class="p-4 divide-y divide-slate-100"></div>
           </div>
         </div>
       </div>
 
-      <!-- Grid Kartu Indikator KPI -->
-      <div id="kpi-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
-
-      <div id="dash-inventory-summary"></div>
-
-      <!-- Baris Analitik Visual: Komposisi Stok, Arus Mutasi & Ringkasan Klien -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- Kiri (4 Kolom): Grafik Donat Status SKU -->
-        <div class="lg:col-span-4 bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col justify-between">
-          <div class="flex items-center justify-between mb-3">
-            <div>
-              <h3 class="font-bold text-sm text-slate-900 flex items-center gap-2">
-                <i data-lucide="pie-chart" class="w-4 h-4 text-[#1D4ED8]"></i>
-                <span>Status SKU</span>
-              </h3>
-              <p class="text-[11px] text-slate-500">Produk dengan stok dan SKU bersaldo nol</p>
+      <!-- =================================================================
+           VIEW ADMIN & KARYAWAN: DASHBOARD BARU (BERSIH, TANPA DUPLIKAT)
+      ================================================================== -->
+      <div id="ops-dashboard-container" class="space-y-6">
+        <!-- Header Ringkas & Bersih (Tanpa Angka Duplikat) -->
+        <div class="rounded-3xl bg-gradient-to-r from-[#0F2A4A] via-[#153966] to-[#1D4ED8] text-white px-6 py-5 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="inline-flex items-center gap-2 text-[11px] font-bold text-sky-200">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span id="dash-today-date-label">Gunung Putri Hub • Data Real-Time</span>
             </div>
-            <span class="text-xs font-mono bg-blue-50 text-[#0F2A4A] px-2.5 py-1 rounded-lg font-bold border border-blue-100" id="dash-stock-count">0 SKU</span>
+            <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">Ringkasan Operasional Gudang</h2>
           </div>
-
-          <!-- SVG Donut Chart -->
-          <div class="my-2 flex items-center justify-center">
-            <div id="dash-stock-donut" class="relative w-44 h-44 flex items-center justify-center"></div>
-          </div>
-
-          <div id="dash-stock-bars" class="space-y-2.5 pt-2 border-t border-slate-100"></div>
-        </div>
-
-        <!-- Tengah (4 Kolom): Grafik Perbandingan Arus & Top Perusahaan Klien -->
-        <div class="lg:col-span-4 space-y-5 flex flex-col">
-          <!-- Visual Perbandingan Arus Inbound vs Outbound -->
-          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs">
-            <div class="flex items-center justify-between mb-3">
-              <div>
-                <h3 class="font-bold text-sm text-slate-900 flex items-center gap-2">
-                  <i data-lucide="bar-chart-3" class="w-4 h-4 text-emerald-600"></i>
-                  <span>Neraca Arus Barang Hari Ini</span>
-                </h3>
-                <p class="text-[11px] text-slate-500">Perbandingan volume unit masuk vs keluar</p>
-              </div>
-              <span id="dash-net-flow-pill" class="font-mono text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">Net +0</span>
-            </div>
-            <div id="dash-flow-visual" class="space-y-3 pt-1"></div>
-          </div>
-
-          <!-- Ringkasan Klien di Gudang -->
-          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex-1">
-            <div class="flex items-center justify-between mb-3">
-              <h3 class="font-bold text-sm text-slate-900 flex items-center gap-2">
-                <i data-lucide="building-2" class="w-4 h-4 text-[#1D4ED8]"></i>
-                <span>Ringkasan Stok per Perusahaan</span>
-              </h3>
-              <button onclick="switchTab('stocklist')" class="text-[11px] font-bold text-[#1D4ED8] hover:underline">Semua Stok →</button>
-            </div>
-            <div id="dash-client-summary" class="space-y-2.5"></div>
-          </div>
-        </div>
-
-        <!-- Kanan (4 Kolom): Jadwal Bongkar & Muat Hari Ini -->
-        <div class="lg:col-span-4 bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col">
-          <div class="flex items-center justify-between gap-2 mb-3">
-            <div>
-              <h3 class="font-bold text-sm text-slate-900 flex items-center gap-2">
-                <i data-lucide="truck" class="w-4 h-4 text-amber-600"></i>
-                <span>Antrean & Aktivitas Armada</span>
-              </h3>
-              <p class="text-[11px] text-slate-500" id="dash-today-date-label">Status real-time pintu dock hari ini</p>
-            </div>
-            <button onclick="switchTab('gate')" class="px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1D4ED8] font-bold text-[11px]">
-              Detail →
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="openKpiConfigModal()" id="btn-customize-kpi" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow-sm transition">
+              <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
+              <span>Atur KPI</span>
+            </button>
+            <button onclick="switchTab('stocklist')" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-bold text-xs flex items-center gap-1.5 transition">
+              <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i>
+              <span>Stok Gudang</span>
+            </button>
+            <button onclick="openBatchGateModal()" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>Input Armada</span>
             </button>
           </div>
-          <div id="dash-active-trucks-list" class="space-y-2.5 flex-1 overflow-y-auto max-h-[430px] pr-1"></div>
-          <button onclick="openBatchGateModal()" class="mt-3 w-full py-2.5 rounded-xl bg-[#0F2A4A] hover:bg-blue-900 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition">
-            <i data-lucide="layers-2" class="w-3.5 h-3.5"></i> + Input Kedatangan Armada
-          </button>
+        </div>
+
+        <!-- 4 Kartu KPI Utama (1 Sumber Angka, Bersih & Modern) -->
+        <div id="dash-primary-kpis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+        <!-- Baris Visual 2 Kolom: Arus Barang & Distribusi Ruang / SKU -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Kiri (7 kolom): Neraca Arus Barang & Distribusi Perusahaan -->
+          <div class="lg:col-span-7 space-y-5">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-extrabold text-sm text-[#0F2A4A] flex items-center gap-2">
+                    <i data-lucide="activity" class="w-4 h-4 text-emerald-600"></i>
+                    <span>Arus Barang Hari Ini (Inbound vs Outbound)</span>
+                  </h3>
+                  <p class="text-[11px] text-slate-500">Perbandingan pergerakan unit masuk dan keluar</p>
+                </div>
+                <span id="dash-net-flow-pill" class="font-mono text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">Net +0</span>
+              </div>
+              <div id="dash-flow-visual" class="space-y-3"></div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-extrabold text-sm text-[#0F2A4A] flex items-center gap-2">
+                  <i data-lucide="building-2" class="w-4 h-4 text-blue-700"></i>
+                  <span>Top Perusahaan Klien Berdasarkan Stok</span>
+                </h3>
+                <button onclick="switchTab('stocklist')" class="text-[11px] font-bold text-blue-700 hover:underline">Lihat Semua →</button>
+              </div>
+              <div id="dash-client-summary" class="space-y-2.5"></div>
+            </div>
+          </div>
+
+          <!-- Kanan (5 kolom): Utilisasi + Antrean Armada Aktif -->
+          <div class="lg:col-span-5 space-y-5 flex flex-col">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="font-extrabold text-sm text-[#0F2A4A] flex items-center gap-2">
+                    <i data-lucide="pie-chart" class="w-4 h-4 text-blue-700"></i>
+                    <span>Kesehatan Stok &amp; Utilisasi</span>
+                  </h3>
+                  <p class="text-[11px] text-slate-500">Rasio SKU aktif terhadap kapasitas ruang</p>
+                </div>
+                <span id="dash-stock-count" class="text-[11px] font-mono font-bold px-2.5 py-1 rounded-lg bg-blue-50 text-[#0F2A4A] border border-blue-100">0 SKU</span>
+              </div>
+              <div class="flex items-center gap-5 pt-1">
+                <div id="dash-stock-donut" class="relative w-28 h-28 shrink-0 flex items-center justify-center"></div>
+                <div id="dash-stock-bars" class="flex-1 space-y-2.5 min-w-0"></div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex-1 flex flex-col">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <h3 class="font-extrabold text-sm text-[#0F2A4A] flex items-center gap-2">
+                    <i data-lucide="truck" class="w-4 h-4 text-amber-600"></i>
+                    <span>Antrean Armada Aktif</span>
+                  </h3>
+                  <p class="text-[11px] text-slate-500">Status bongkar &amp; muat berjalan</p>
+                </div>
+                <button onclick="switchTab('gate')" class="text-[11px] font-bold text-blue-700 hover:underline">Detail →</button>
+              </div>
+              <div id="dash-active-trucks-list" class="space-y-2 flex-1 overflow-y-auto max-h-[260px] pr-1"></div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -443,7 +520,7 @@
           <div>
             <h3 class="flex items-center gap-2 text-sm font-extrabold text-[#0F2A4A]">
               <i data-lucide="receipt" class="h-4 w-4 text-blue-700"></i>
-              <span id="dash-billing-title">Ringkasan Total Tagihan & Detail</span>
+              <span id="dash-billing-title">Ringkasan Total Tagihan &amp; Detail</span>
             </h3>
             <p class="mt-0.5 text-[11px] text-slate-500" id="dash-billing-period-label">Periode berjalan</p>
           </div>
@@ -2472,7 +2549,12 @@
       if (window.wmsAppInitialized) refreshAllUI();
     };
 
+    function isClientReadOnly() {
+      return state.role === 'client' || window.wmsAccessRole === 'client';
+    }
+
     function saveState() {
+      if (isClientReadOnly()) return;
       if (typeof window.queueWmsStateSave === 'function') window.queueWmsStateSave(state);
     }
 
@@ -2556,7 +2638,7 @@
       backdrop.classList.toggle('hidden', !nextOpen);
     }
 
-    const CLIENT_ALLOWED_TABS = new Set(['dashboard', 'stocklist', 'opname', 'gate', 'history', 'master', 'billing']);
+    const CLIENT_ALLOWED_TABS = new Set(['dashboard', 'stocklist', 'opname', 'billing']);
     const KARYAWAN_ALLOWED_TABS = new Set(['dashboard', 'map', 'stocklist', 'gate', 'opname', 'history', 'master', 'partners']);
 
     function setRole() {
@@ -2565,6 +2647,26 @@
       state.role = role;
       const isAdmin = role === 'admin';
       const isClient = role === 'client';
+      document.body.classList.toggle('client-readonly-mode', isClient);
+      const clientLabels = {
+        dashboard: '1. Ringkasan Saya',
+        stocklist: '2. Stok Gudang',
+        opname: '3. Lembar Opname',
+        billing: '4. Tagihan & Invoice'
+      };
+      const defaultLabels = {
+        dashboard: '1. Dashboard KPI',
+        stocklist: '3. Daftar Stok Gudang',
+        opname: '5. Lembar Stock Opname',
+        billing: '9. Tagihan & Invoice'
+      };
+      document.querySelectorAll('.wms-tab').forEach(btn => {
+        const tab = btn.getAttribute('data-tab');
+        const labelSpan = btn.querySelector('span.flex-1');
+        if (!labelSpan) return;
+        if (isClient && clientLabels[tab]) labelSpan.textContent = clientLabels[tab];
+        else if (!isClient && defaultLabels[tab]) labelSpan.textContent = defaultLabels[tab];
+      });
       const pill = document.getElementById('role-badge-pill');
       const accountLabel = document.getElementById('wms-account-label');
       const scopeEl = document.getElementById('sidebar-company-scope');
@@ -5947,13 +6049,14 @@
     // TAB 1: DASHBOARD KPI & KUSTOMISASI INDIKATOR
     // =====================================================================
     function renderDashboard() {
-      const grid = document.getElementById('kpi-cards-grid');
-      if (!grid) return;
-      bindKpiDragAndDrop(grid);
+      const isClient = isClientReadOnly();
+      const clientBox = document.getElementById('client-overview-container');
+      const opsBox = document.getElementById('ops-dashboard-container');
+      if (clientBox) clientBox.classList.toggle('hidden', !isClient);
+      if (opsBox) opsBox.classList.toggle('hidden', isClient);
 
       const inventory = getDashboardInventory();
       const totalQty = inventory.reduce((sum, item) => sum + item.quantity, 0);
-      const unlocatedQty = inventory.reduce((sum, item) => sum + item.unlocatedQty, 0);
       const totalVolume = inventory.reduce((sum, item) => sum + item.volumeM3, 0);
       const totalWeight = inventory.reduce((sum, item) => sum + item.weightKg, 0);
       const skuCount = inventory.length;
@@ -5972,10 +6075,6 @@
           .filter(g => g.status !== 'Selesai' && g.status !== 'Selesai / Keluar')
           .map(getGateVehicleKey)
       ).size;
-      const completedStatuses = ['Selesai', 'Selesai / Keluar'];
-      const pendingSyncCount = state.gateLogs.filter(g =>
-        completedStatuses.includes(g.status) && !g.syncedToStock && getGateLogQty(g) > 0
-      ).length;
       const warehouseCapacityM3 =
         (Number(state.warehouse.lengthM) || 0) *
         (Number(state.warehouse.widthM) || 0) *
@@ -5984,115 +6083,128 @@
         ? (totalVolume / warehouseCapacityM3) * 100
         : null;
 
-      const heroStockUnits = document.getElementById('hero-stock-units');
-      if (heroStockUnits) heroStockUnits.textContent = totalQty.toLocaleString('id-ID');
-      const heroStockSkus = document.getElementById('hero-stock-skus');
-      if (heroStockSkus) heroStockSkus.textContent = `${stockedSkuCount.toLocaleString('id-ID')} SKU`;
-      const heroStockVolume = document.getElementById('hero-stock-volume');
-      if (heroStockVolume) {
-        heroStockVolume.textContent = `${totalVolume.toLocaleString('id-ID', { maximumFractionDigits: 4 })} m³`;
-      }
-      const heroActiveTrucks = document.getElementById('hero-active-trucks');
-      if (heroActiveTrucks) heroActiveTrucks.textContent = `${activeTruckCount.toLocaleString('id-ID')} mobil`;
-      const heroWarehouseUtilization = document.getElementById('hero-warehouse-utilization');
-      if (heroWarehouseUtilization) {
-        heroWarehouseUtilization.textContent = warehouseUtilization === null
-          ? '—'
-          : `${warehouseUtilization.toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`;
-      }
-      const heroPendingSync = document.getElementById('hero-pending-sync');
-      if (heroPendingSync) {
-        heroPendingSync.textContent = `${pendingSyncCount.toLocaleString('id-ID')} baris`;
-        heroPendingSync.className = `rounded-lg px-2 py-1 font-mono text-[10px] font-extrabold ${
-          pendingSyncCount
-            ? 'bg-amber-400/20 text-amber-100'
-            : 'bg-emerald-400/15 text-emerald-200'
-        }`;
+      // ===== MODE KLIEN: GARIS BESAR (READ-ONLY) =====
+      if (isClient) {
+        const companyName = window.wmsClientCompanyName || 'Perusahaan Anda';
+        const setEl = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+        setEl('client-ov-company-title', companyName);
+        setEl('client-ov-units', totalQty.toLocaleString('id-ID'));
+        setEl('client-ov-skus', stockedSkuCount.toLocaleString('id-ID'));
+        setEl('client-ov-zero-sku', `${zeroStockSkuCount.toLocaleString('id-ID')} SKU bersaldo nol`);
+        setEl('client-ov-volume', `${totalVolume.toLocaleString('id-ID', { maximumFractionDigits: 2 })} m³`);
+        setEl('client-ov-weight', `${Math.round(totalWeight).toLocaleString('id-ID')} kg tercatat`);
+
+        const invs = typeof getFilteredBillingInvoices === 'function' ? getFilteredBillingInvoices() : [];
+        const unpaidInvs = invs.filter(i => i.status === 'unpaid' || i.status === 'overdue');
+        const unpaidTotal = unpaidInvs.reduce((s, i) => s + (Number(i.grandTotal) || 0), 0);
+        setEl('client-ov-billing', typeof formatRupiah === 'function' ? formatRupiah(unpaidTotal) : 'Rp 0');
+        setEl('client-ov-billing-sub', `${unpaidInvs.length} invoice belum lunas`);
+
+        const stockListEl = document.getElementById('client-ov-stock-list');
+        if (stockListEl) {
+          const topStocks = [...inventory].filter(i => i.quantity > 0).sort((a, b) => b.quantity - a.quantity).slice(0, 6);
+          if (!topStocks.length) {
+            stockListEl.innerHTML = '<p class="py-6 text-center text-xs text-slate-400">Belum ada stok aktif tercatat untuk perusahaan Anda.</p>';
+          } else {
+            stockListEl.innerHTML = topStocks.map(item => `
+              <div class="py-2.5 flex items-center justify-between gap-3 text-xs">
+                <div class="min-w-0">
+                  <p class="font-bold text-slate-900 truncate">${typeof escBillingHtml === 'function' ? escBillingHtml(item.name || item.sku) : (item.name || item.sku)}</p>
+                  <p class="font-mono text-[10px] text-slate-500">${typeof escBillingHtml === 'function' ? escBillingHtml(item.sku || '-') : (item.sku || '-')}</p>
+                </div>
+                <div class="text-right shrink-0">
+                  <p class="font-mono font-extrabold text-[#0F2A4A]">${item.quantity.toLocaleString('id-ID')} unit</p>
+                  <p class="font-mono text-[10px] text-slate-400">${(item.volumeM3 || 0).toLocaleString('id-ID', { maximumFractionDigits: 2 })} m³</p>
+                </div>
+              </div>
+            `).join('');
+          }
+        }
+
+        const opnameListEl = document.getElementById('client-ov-opname-list');
+        if (opnameListEl) {
+          const recentOpnames = [...(state.opnameRecords || [])]
+            .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))
+            .slice(0, 6);
+          if (!recentOpnames.length) {
+            opnameListEl.innerHTML = '<p class="py-6 text-center text-xs text-slate-400">Belum ada hasil stock opname tercatat.</p>';
+          } else {
+            opnameListEl.innerHTML = recentOpnames.map(r => {
+              const sysQty = Number(r.systemQty) || 0;
+              const physQty = Number(r.physicalQty ?? r.countedQty) || 0;
+              const diff = physQty - sysQty;
+              const ok = diff === 0;
+              return `
+                <div class="py-2.5 flex items-center justify-between gap-3 text-xs">
+                  <div class="min-w-0">
+                    <p class="font-bold text-slate-900 truncate">${typeof escBillingHtml === 'function' ? escBillingHtml(r.name || r.sku) : (r.name || r.sku)}</p>
+                    <p class="font-mono text-[10px] text-slate-500">${r.date || '-'} • Sistem: ${sysQty.toLocaleString('id-ID')} | Fisik: ${physQty.toLocaleString('id-ID')}</p>
+                  </div>
+                  <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold border ${ok ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'}">
+                    ${ok ? 'Sesuai' : `Selisih ${diff > 0 ? '+' : ''}${diff}`}
+                  </span>
+                </div>
+              `;
+            }).join('');
+          }
+        }
+        if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+        return;
       }
 
-      const metricValues = {
-        stockUnits: totalQty,
-        skuWithStock: stockedSkuCount,
-        stockVolume: totalVolume,
-        unlocatedUnits: stockedSkuCount,
-        knownWeight: Math.round(totalWeight),
-        zeroStockSku: zeroStockSkuCount,
-        inflow: inToday,
-        outflow: outToday
-      };
-
-      const visibleKpis = (state.kpiConfig || DEFAULT_KPI_CONFIG).filter(k => k.visible);
-      const canReorderKpis = state.role === 'admin';
-      grid.innerHTML = visibleKpis.map(k => {
-        const val = metricValues[k.id] ?? 0;
-        const pct = Math.min(100, (val / Math.max(1, k.target)) * 100);
-        const isHigh = val > k.target;
-        return `
-          <div data-kpi-id="${k.id}" draggable="${canReorderKpis}" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs flex flex-col justify-between ${canReorderKpis ? 'cursor-grab active:cursor-grabbing' : ''}">
-            <div class="flex items-start justify-between gap-2">
-              <span class="text-xs font-bold text-slate-600">${k.label}</span>
-              <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isHigh ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">
-                ${isHigh ? 'Melebihi Target' : 'Optimal'}
+      // ===== MODE ADMIN & KARYAWAN: DASHBOARD BARU (4 KPI TANPA DUPLIKAT) =====
+      const primaryGrid = document.getElementById('dash-primary-kpis');
+      if (primaryGrid) {
+        const utilText = warehouseUtilization === null ? '—' : `${warehouseUtilization.toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`;
+        const cards = [
+          {
+            title: 'Total Unit Stok',
+            value: totalQty.toLocaleString('id-ID'),
+            unit: 'unit',
+            sub: `${stockedSkuCount.toLocaleString('id-ID')} SKU berstok • ${Math.round(totalWeight).toLocaleString('id-ID')} kg`,
+            icon: 'boxes',
+            tone: 'bg-blue-50 text-blue-700'
+          },
+          {
+            title: 'Volume & Utilisasi',
+            value: totalVolume.toLocaleString('id-ID', { maximumFractionDigits: 2 }),
+            unit: 'm³',
+            sub: `Utilisasi ruang: ${utilText}`,
+            icon: 'box',
+            tone: 'bg-indigo-50 text-indigo-700'
+          },
+          {
+            title: 'Arus Barang Hari Ini',
+            value: (inToday + outToday).toLocaleString('id-ID'),
+            unit: 'unit',
+            sub: `Masuk +${inToday.toLocaleString('id-ID')} • Keluar −${outToday.toLocaleString('id-ID')}`,
+            icon: 'arrow-left-right',
+            tone: 'bg-emerald-50 text-emerald-700'
+          },
+          {
+            title: 'Armada Aktif',
+            value: activeTruckCount.toLocaleString('id-ID'),
+            unit: 'mobil',
+            sub: `Sedang proses bongkar / muat`,
+            icon: 'truck',
+            tone: 'bg-amber-50 text-amber-700'
+          }
+        ];
+        primaryGrid.innerHTML = cards.map(c => `
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:border-blue-200 transition flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">${c.title}</span>
+              <span class="w-9 h-9 rounded-xl ${c.tone} flex items-center justify-center shrink-0">
+                <i data-lucide="${c.icon}" class="w-4 h-4"></i>
               </span>
             </div>
-            <div class="my-2.5 flex items-baseline gap-1.5">
-              <span class="font-mono font-extrabold text-2xl text-[#0F2A4A]">${val.toLocaleString('id-ID', { maximumFractionDigits: 4 })}</span>
-              <span class="text-xs font-bold text-slate-400">${k.unit}</span>
+            <div class="mt-3 flex items-baseline gap-1.5">
+              <span class="font-mono font-extrabold text-2xl sm:text-3xl text-[#0F2A4A]">${c.value}</span>
+              <span class="text-xs font-bold text-slate-400">${c.unit}</span>
             </div>
-            <div class="space-y-1">
-              <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                <div class="h-full ${isHigh ? 'bg-amber-500' : 'bg-[#1D4ED8]'} transition-all" style="width:${pct}%"></div>
-              </div>
-              <div class="flex justify-between text-[10px] text-slate-400 font-mono">
-                <span>Target SLA: ${k.target.toLocaleString('id-ID')} ${k.unit}</span>
-                <span>${pct.toFixed(0)}%</span>
-              </div>
-            </div>
+            <p class="mt-1.5 text-[11px] text-slate-500 font-medium">${c.sub}</p>
           </div>
-        `;
-      }).join('');
-
-      const inventorySummary = document.getElementById('dash-inventory-summary');
-      if (inventorySummary) {
-        const balances = state.unlocatedStocks || [];
-        const latestSnapshot = balances
-          .map(item => item.snapshotDate)
-          .filter(Boolean)
-          .sort()
-          .slice(-1)[0];
-        const locatedQty = Math.max(0, totalQty - unlocatedQty);
-        inventorySummary.innerHTML = `
-          <section class="bg-white rounded-2xl p-5 border border-blue-200 shadow-xs">
-            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-              <div>
-                <h3 class="font-bold text-sm text-slate-900">Saldo Inventaris Tersimpan Online</h3>
-                <p class="text-[11px] text-slate-500 mt-1">
-                  KPI dihitung langsung dari satu sumber saldo stok gudang (independen dari denah visual 2D). Berat hanya menjumlahkan data berat yang tersedia.
-                </p>
-              </div>
-              <button onclick="switchTab('stocklist')" class="px-3 py-2 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 text-xs font-bold shrink-0">
-                Lihat daftar stok
-              </button>
-            </div>
-            <div class="grid grid-cols-2 lg:grid-cols-3 gap-3 mt-4">
-              <div class="rounded-xl bg-slate-50 p-3">
-                <span class="text-[10px] uppercase tracking-wide text-slate-500 font-bold">Saldo Total</span>
-                <div class="font-mono font-extrabold text-lg text-[#0F2A4A]">${totalQty.toLocaleString('id-ID')} <span class="text-xs">unit</span></div>
-              </div>
-              <div class="rounded-xl bg-slate-50 p-3">
-                <span class="text-[10px] uppercase tracking-wide text-slate-500 font-bold">SKU Terdaftar</span>
-                <div class="font-mono font-extrabold text-lg text-[#0F2A4A]">${skuCount.toLocaleString('id-ID')} <span class="text-xs">SKU</span></div>
-              </div>
-              <div class="rounded-xl bg-slate-50 p-3">
-                <span class="text-[10px] uppercase tracking-wide text-slate-500 font-bold">Volume Saldo</span>
-                <div class="font-mono font-extrabold text-lg text-[#0F2A4A]">${totalVolume.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 4 })} <span class="text-xs">m³</span></div>
-              </div>
-            </div>
-            <p class="text-[10px] text-slate-500 mt-3">
-              ${stockedSkuCount.toLocaleString('id-ID')} SKU aktif memiliki saldo${latestSnapshot ? ` • Snapshot ${latestSnapshot}` : ''}.
-            </p>
-          </section>
-        `;
+        `).join('');
       }
 
       // Komposisi SKU berdasarkan saldo stok, bukan okupansi peta.
@@ -6112,7 +6224,7 @@
       }).join('');
 
       document.getElementById('dash-stock-donut').innerHTML = `
-        <svg class="w-40 h-40 -rotate-90" viewBox="0 0 100 100">
+        <svg class="w-28 h-28 -rotate-90" viewBox="0 0 100 100">
           <circle cx="50" cy="50" r="${radius}" fill="none" stroke="#E2E8F0" stroke-width="12" />
           ${circles}
         </svg>
