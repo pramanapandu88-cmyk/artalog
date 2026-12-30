@@ -17,6 +17,17 @@ service cloud.firestore {
       return signedIn() && request.auth.token.role == "client";
     }
 
+    function clientCanReadShipment() {
+      return isClient()
+        && (
+          resource.data.clientName == request.auth.token.clientName
+          || (
+            resource.data.clientVisibleTo is list
+            && resource.data.clientVisibleTo.hasAny([request.auth.token.clientName])
+          )
+        );
+    }
+
     function isWmsEmployee() {
       return signedIn() && request.auth.token.role == "karyawan";
     }
@@ -41,11 +52,11 @@ service cloud.firestore {
           || (isDriver()
             && !("deletedAt" in resource.data)
             && driverHasClaimedTrip(appId, shipmentId, resource.data.tripCode))
-          || (isClient() && resource.data.clientName == request.auth.token.clientName));
+          || clientCanReadShipment());
 
       allow list: if appId == "artalog-ops-v1"
         && (isAdmin()
-          || (isClient() && resource.data.clientName == request.auth.token.clientName));
+          || clientCanReadShipment());
 
       allow create, delete: if appId == "artalog-ops-v1" && isAdmin();
 

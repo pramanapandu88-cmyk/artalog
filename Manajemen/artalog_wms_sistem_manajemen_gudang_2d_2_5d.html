@@ -376,13 +376,15 @@
           <span class="flex-1 min-w-0 break-words">9. Tagihan & Invoice</span>
           <span id="nav-billing-count-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-100 text-rose-700">0</span>
         </button>
-        <a id="wms-client-fleet-link" href="../monitoring/client.html" class="hidden wms-tab w-full mt-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2.5 text-left border border-white/15 bg-white/5 transition no-underline" aria-label="Buka Fleet Monitoring Klien">
-          <i data-lucide="truck" class="w-4 h-4 shrink-0"></i>
+        <a id="wms-client-fleet-link" href="../monitoring/client.html" class="hidden wms-tab w-full mt-3 px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 text-left border border-blue-600 bg-blue-700 text-white shadow-sm transition hover:bg-blue-600 hover:border-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 no-underline" aria-label="Buka Fleet Monitoring Klien">
+          <i data-lucide="truck" class="w-4 h-4 shrink-0 text-blue-100"></i>
           <span class="flex-1 min-w-0 break-words">Fleet Monitoring Klien</span>
+          <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 shrink-0 text-blue-100"></i>
         </a>
-        <a id="wms-admin-fleet-link" href="../monitoring/admin.html" class="hidden wms-tab w-full mt-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2.5 text-left border border-white/15 bg-white/5 transition no-underline" aria-label="Buka Fleet Monitoring Admin">
-          <i data-lucide="map-pinned" class="w-4 h-4 shrink-0"></i>
+        <a id="wms-admin-fleet-link" href="../monitoring/admin.html" class="hidden wms-tab w-full mt-2 px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 text-left border border-blue-600 bg-blue-700 text-white shadow-sm transition hover:bg-blue-600 hover:border-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 no-underline" aria-label="Buka Fleet Monitoring Admin">
+          <i data-lucide="map-pinned" class="w-4 h-4 shrink-0 text-blue-100"></i>
           <span class="flex-1 min-w-0 break-words">Fleet Monitoring Admin</span>
+          <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 shrink-0 text-blue-100"></i>
         </a>
       </nav>
       <div class="sidebar-footer p-3 border-t text-[11px]">
@@ -881,6 +883,10 @@
           <button onclick="switchTab('gate')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition">
             <i data-lucide="plus" class="w-4 h-4"></i>
             <span>Input Inbound</span>
+          </button>
+          <button id="btn-opening-balance" type="button" onclick="openOpeningBalanceModal()" class="px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition">
+            <i data-lucide="package-plus" class="w-4 h-4"></i>
+            <span>Tambah Stok Awal</span>
           </button>
           <button onclick="exportDailyStockToExcel()" class="px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs flex items-center gap-1.5 shadow-md transition">
             <i data-lucide="calendar-days" class="w-4 h-4"></i>
@@ -2229,6 +2235,52 @@
     </div>
   </div>
 
+  <div id="modal-gate-transaction-edit" class="hidden fixed inset-0 bg-slate-950/65 backdrop-blur-xs z-[55] flex items-center justify-center p-4 overflow-y-auto">
+    <div class="my-auto w-full max-w-5xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+      <div class="flex items-center justify-between gap-3 bg-[#0F2A4A] px-5 py-4 text-white">
+        <div>
+          <h3 class="text-base font-extrabold">Edit Transaksi Armada Aktif</h3>
+          <p class="mt-1 text-xs text-blue-200">Perubahan berlaku pada transaksi WMS yang belum selesai dan belum tersinkron ke stok.</p>
+        </div>
+        <button type="button" onclick="closeGateTransactionEditModal()" class="rounded-lg p-1.5 hover:bg-white/15" aria-label="Tutup">
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </div>
+      <form onsubmit="saveGateTransactionEdit(event)" class="space-y-4 p-5 text-xs">
+        <input type="hidden" id="gate-transaction-edit-log-id" />
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <label class="block font-bold text-slate-700">Tanggal transaksi
+            <input id="gate-transaction-edit-date" type="date" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
+          </label>
+          <label class="block font-bold text-slate-700">Nomor polisi
+            <input id="gate-transaction-edit-plate" type="text" maxlength="20" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono uppercase font-normal" />
+          </label>
+          <label class="block font-bold text-slate-700">Nama supir
+            <input id="gate-transaction-edit-driver" type="text" maxlength="120" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
+          </label>
+          <label class="block font-bold text-slate-700">Vendor
+            <input id="gate-transaction-edit-vendor" type="text" maxlength="120" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
+          </label>
+          <label class="block font-bold text-slate-700">Dock
+            <input id="gate-transaction-edit-dock" type="text" maxlength="80" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
+          </label>
+        </div>
+        <div>
+          <h4 class="font-extrabold text-[#0F2A4A]">Data DO dan SKU</h4>
+          <p class="mt-1 text-[10px] leading-relaxed text-slate-500">Arus Inbound/Outbound, status, dan tahapan waktu tidak berubah. Perubahan di sini hanya memperbarui transaksi WMS, bukan DO sumber Fleet Monitoring.</p>
+          <div id="gate-transaction-edit-items" class="mt-2 max-h-[36vh] space-y-2 overflow-y-auto rounded-xl border border-slate-200 p-2"></div>
+        </div>
+        <label class="block font-bold text-slate-700">Alasan perubahan *
+          <textarea id="gate-transaction-edit-reason" rows="2" maxlength="500" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" placeholder="Jelaskan koreksi yang dilakukan"></textarea>
+        </label>
+        <div class="flex justify-end gap-2 border-t border-slate-100 pt-3">
+          <button type="button" onclick="closeGateTransactionEditModal()" class="rounded-xl bg-slate-100 px-4 py-2 font-bold text-slate-700">Batal</button>
+          <button type="submit" class="rounded-xl bg-blue-700 px-5 py-2 font-bold text-white hover:bg-blue-800">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="modal-gate-adjustment" class="hidden fixed inset-0 bg-slate-950/65 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
       <div class="bg-[#0F2A4A] text-white px-5 py-4 flex items-center justify-between">
@@ -2352,15 +2404,100 @@
        MODAL 6: KONFIRMASI RESET DATA
   ====================================================================== -->
   <div id="modal-reset" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-    <form onsubmit="confirmWipeoutData(event)" class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-rose-200 space-y-4 text-xs">
+    <form onsubmit="confirmWipeoutData(event)" class="bg-white rounded-2xl max-w-2xl w-full p-5 shadow-2xl border border-rose-200 space-y-4 text-xs max-h-[90vh] overflow-y-auto">
       <div class="flex items-start gap-3">
         <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
           <i data-lucide="shield-alert" class="w-5 h-5"></i>
         </div>
-        <div>
-          <h3 class="font-extrabold text-base text-rose-800">Wipeout Semua Data WMS</h3>
-          <p class="text-slate-600 leading-relaxed mt-1">Tindakan khusus <strong>Admin</strong> ini akan menghapus <strong>seluruh data WMS</strong> dari server: stok, produk, perusahaan, vendor, bongkar muat, stock opname, riwayat mutasi, snapshot klien, serta tarif &amp; invoice tagihan agar dapat memulai data baru. Data monitoring armada tidak terpengaruh.</p>
+
+        <div id="modal-opening-balance" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-[60] flex items-center justify-center p-4 overflow-y-auto">
+          <form onsubmit="saveOpeningBalance(event)" class="bg-white rounded-2xl max-w-xl w-full p-5 shadow-2xl border border-violet-200 space-y-4 text-xs my-auto">
+            <div class="flex items-start gap-3">
+              <div class="w-10 h-10 rounded-xl bg-violet-100 text-violet-700 flex items-center justify-center shrink-0">
+                <i data-lucide="package-plus" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="font-extrabold text-base text-violet-900">Tambah Stok Awal Produk</h3>
+                <p class="text-slate-600 leading-relaxed mt-1">Tambahkan saldo awal tanpa membuat mobil, DO, vendor, atau transaksi Inbound palsu. Saldo ditambahkan ke stok saat ini dan dicatat sebagai Opening Balance.</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label class="block font-bold text-slate-700 sm:col-span-2">Perusahaan klien *
+                <select id="opening-balance-company" required class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal"></select>
+              </label>
+              <label class="block font-bold text-slate-700 sm:col-span-2">Produk / SKU *
+                <input id="opening-balance-master-search" type="search" list="opening-balance-master-options" required autocomplete="off" oninput="onOpeningBalanceMasterSearch()" placeholder="Ketik kode SKU atau nama produk/pallet..." class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 placeholder:text-slate-400 focus:border-violet-500 focus:outline-none" />
+                <datalist id="opening-balance-master-options"></datalist>
+                <input type="hidden" id="opening-balance-master-id" />
+              </label>
+              <label class="block font-bold text-slate-700">Kuantitas awal *
+                <input id="opening-balance-qty" type="number" min="1" max="100000000" step="1" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono font-bold" />
+              </label>
+              <label class="block font-bold text-slate-700">Tanggal awal *
+                <input id="opening-balance-date" type="date" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono font-normal" />
+              </label>
+              <label class="block font-bold text-slate-700 sm:col-span-2">Alasan / referensi awal *
+                <textarea id="opening-balance-reason" rows="3" maxlength="500" required placeholder="Contoh: saldo fisik awal migrasi dari gudang lama" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal"></textarea>
+              </label>
+            </div>
+            <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900">
+              Kuantitas awal ditambahkan ke saldo saat ini. Jika produk sudah memiliki stok, nilai awal akan dijumlahkan. Gunakan Stock Opname jika ingin mengganti saldo fisik menjadi jumlah tertentu.
+            </div>
+            <div class="flex justify-end gap-2 pt-1">
+              <button type="button" onclick="closeModal('modal-opening-balance')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">Batal</button>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-extrabold shadow-xs">Tambah Stok Awal</button>
+            </div>
+          </form>
         </div>
+        <div>
+          <h3 class="font-extrabold text-base text-rose-800">Wipeout Data WMS Terfilter</h3>
+          <p class="text-slate-600 leading-relaxed mt-1">Tindakan khusus <strong>Admin</strong>. Pilih kategori, perusahaan, rentang tanggal, arus, dan status untuk menghapus hanya data yang cocok. Data monitoring armada tidak terpengaruh.</p>
+        </div>
+      </div>
+      <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-3">
+        <div>
+          <span class="block font-extrabold text-slate-800 mb-2">Kategori data yang akan dihapus</span>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <label class="flex items-center gap-2"><input type="checkbox" class="wipeout-category accent-rose-600" value="all" onchange="onWipeoutCategoryChange(this)" /> Semua data WMS</label>
+            <label class="flex items-center gap-2"><input type="checkbox" class="wipeout-category accent-rose-600" value="gate" checked onchange="onWipeoutCategoryChange(this)" /> Proses Inbound / Outbound</label>
+            <label class="flex items-center gap-2"><input type="checkbox" class="wipeout-category accent-rose-600" value="opname" onchange="onWipeoutCategoryChange(this)" /> Stock Opname</label>
+            <label class="flex items-center gap-2"><input type="checkbox" class="wipeout-category accent-rose-600" value="history" onchange="onWipeoutCategoryChange(this)" /> Riwayat Mutasi</label>
+            <label class="flex items-center gap-2"><input type="checkbox" class="wipeout-category accent-rose-600" value="stock" onchange="onWipeoutCategoryChange(this)" /> Stok Saat Ini per Perusahaan</label>
+            <label class="flex items-center gap-2"><input type="checkbox" class="wipeout-category accent-rose-600" value="master" onchange="onWipeoutCategoryChange(this)" /> Produk & Perusahaan Master</label>
+            <label class="flex items-center gap-2"><input type="checkbox" class="wipeout-category accent-rose-600" value="billing" onchange="onWipeoutCategoryChange(this)" /> Tarif & Invoice Tagihan</label>
+            <label class="flex items-center gap-2"><input type="checkbox" class="wipeout-category accent-rose-600" value="snapshot" onchange="onWipeoutCategoryChange(this)" /> Snapshot Klien Server</label>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="block font-bold text-slate-700">Perusahaan klien
+            <select id="wipeout-company" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal">
+              <option value="all">Semua perusahaan</option>
+            </select>
+          </label>
+          <label class="block font-bold text-slate-700">Arus proses
+            <select id="wipeout-flow" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal">
+              <option value="all">Semua arus</option>
+              <option value="Inbound">Inbound / Bongkar</option>
+              <option value="Outbound">Outbound / Muat</option>
+            </select>
+          </label>
+          <label class="block font-bold text-slate-700">Tanggal awal operasional
+            <input id="wipeout-date-from" type="date" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono font-normal" />
+          </label>
+          <label class="block font-bold text-slate-700">Tanggal akhir operasional
+            <input id="wipeout-date-to" type="date" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono font-normal" />
+          </label>
+          <label class="block font-bold text-slate-700 sm:col-span-2">Status proses
+            <select id="wipeout-status" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal">
+              <option value="all">Semua status</option>
+              <option value="active">Aktif / belum selesai</option>
+              <option value="done">Selesai</option>
+              <option value="unsynced">Belum tersinkron stok</option>
+              <option value="synced">Sudah tersinkron stok</option>
+            </select>
+          </label>
+        </div>
+        <p class="text-[10px] leading-relaxed text-amber-800">Rentang tanggal hanya berlaku pada data bertanggal: proses gate, stock opname, riwayat mutasi, dan invoice. Stok saat ini, master produk/perusahaan, serta snapshot klien tidak memiliki tanggal operasional dan tidak akan dihapus oleh filter tanggal saja.</p>
       </div>
       <div class="rounded-xl bg-rose-50 border border-rose-200 p-3 space-y-2">
         <label for="wipeout-password-input" class="block font-extrabold text-rose-900">Masukkan Sandi Khusus Wipeout</label>
@@ -2369,7 +2506,7 @@
       </div>
       <div class="flex justify-end gap-2 pt-1">
         <button type="button" onclick="closeModal('modal-reset')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">Batal</button>
-        <button type="submit" id="btn-confirm-wipeout" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold shadow-xs">Wipeout Semua Data</button>
+        <button type="submit" id="btn-confirm-wipeout" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold shadow-xs">Wipeout Data Terfilter</button>
       </div>
     </form>
   </div>
@@ -2595,6 +2732,7 @@
     let gateDatePreset = 'today';
     let gateFlowFilter = 'all';
     let gateReportView = 'inout'; // 'inout' (Mutasi Barang Klien) | 'fleet' (Log Armada & Dock)
+    let gateTransactionEditSnapshot = new Map();
     let masterCatFilter = 'all';
 
     function normalizeKpiConfig(config) {
@@ -2717,17 +2855,140 @@
 
     const WIPEOUT_PIN = '1225';
 
+    function onWipeoutCategoryChange(changed) {
+      const allCheckbox = document.querySelector('.wipeout-category[value="all"]');
+      if (changed?.value === 'all') {
+        if (allCheckbox?.checked) {
+          document.querySelectorAll('.wipeout-category:not([value="all"])')
+            .forEach(input => { input.checked = true; });
+        }
+      } else if (changed && allCheckbox?.checked) {
+        allCheckbox.checked = false;
+      }
+    }
+
     function openWipeoutModal() {
       if (state.role !== 'admin') return;
       const input = document.getElementById('wipeout-password-input');
       const err = document.getElementById('wipeout-error-msg');
+      const companySelect = document.getElementById('wipeout-company');
+      const companies = [...new Set([
+        ...state.masterCompanies.map(company => company.name),
+        ...state.gateLogs.map(log => log.clientName),
+        ...state.opnameRecords.map(record => record.clientName),
+        ...state.inventoryHistory.map(history => history.clientName),
+        ...state.unlocatedStocks.map(stock => stock.clientName),
+        ...(typeof billingStore !== 'undefined' ? (billingStore.invoices || []).map(inv => inv.companyName) : [])
+      ].filter(Boolean))].sort((left, right) => left.localeCompare(right, 'id'));
+      if (companySelect) {
+        companySelect.innerHTML = '<option value="all">Semua perusahaan</option>' +
+          companies.map(company => `<option value="${escapeHtml(company)}">${escapeHtml(company)}</option>`).join('');
+      }
       if (input) input.value = '';
       if (err) {
         err.textContent = '';
         err.classList.add('hidden');
       }
+      document.querySelectorAll('.wipeout-category').forEach(check => {
+        check.checked = check.value === 'gate';
+      });
+      document.getElementById('wipeout-date-from').value = '';
+      document.getElementById('wipeout-date-to').value = '';
+      document.getElementById('wipeout-flow').value = 'all';
+      document.getElementById('wipeout-status').value = 'all';
+      if (companySelect) companySelect.value = 'all';
       openModal('modal-reset');
       setTimeout(() => { if (input) input.focus(); }, 50);
+    }
+
+    function openOpeningBalanceModal() {
+      if (state.role !== 'admin' && window.wmsAccessRole !== 'admin') return;
+      const companySelect = document.getElementById('opening-balance-company');
+      const companies = [...new Set([
+        ...state.masterCompanies.map(company => company.name),
+        ...state.gateLogs.map(log => log.clientName),
+        ...state.unlocatedStocks.map(stock => stock.clientName)
+      ].filter(Boolean))].sort((left, right) => left.localeCompare(right, 'id'));
+      if (companySelect) {
+        companySelect.innerHTML = '<option value="">Pilih perusahaan klien…</option>' +
+          companies.map(company => `<option value="${escapeHtml(company)}">${escapeHtml(company)}</option>`).join('');
+      }
+      const datalist = document.getElementById('opening-balance-master-options');
+      if (datalist) {
+        datalist.innerHTML = state.masterCatalog.map(master =>
+          `<option value="${escapeHtml(getGateMasterDisplayLabel(master))}" data-master-id="${escapeHtml(master.id)}"></option>`
+        ).join('');
+      }
+      document.getElementById('opening-balance-master-search').value = '';
+      document.getElementById('opening-balance-master-id').value = '';
+      document.getElementById('opening-balance-qty').value = '';
+      document.getElementById('opening-balance-date').value = TODAY_STR;
+      document.getElementById('opening-balance-reason').value = '';
+      openModal('modal-opening-balance');
+      setTimeout(() => document.getElementById('opening-balance-company')?.focus(), 50);
+    }
+
+    function onOpeningBalanceMasterSearch() {
+      const input = document.getElementById('opening-balance-master-search');
+      const hidden = document.getElementById('opening-balance-master-id');
+      const master = state.masterCatalog.find(item =>
+        getGateMasterDisplayLabel(item) === input.value.trim()
+      );
+      hidden.value = master?.id || '';
+      if (master && !document.getElementById('opening-balance-company').value && master.defaultClient) {
+        document.getElementById('opening-balance-company').value = master.defaultClient;
+      }
+    }
+
+    function saveOpeningBalance(event) {
+      event.preventDefault();
+      if (state.role !== 'admin' && window.wmsAccessRole !== 'admin') return;
+      const companyName = document.getElementById('opening-balance-company').value.trim();
+      const masterId = document.getElementById('opening-balance-master-id').value;
+      const master = state.masterCatalog.find(item => item.id === masterId);
+      const qty = Number(document.getElementById('opening-balance-qty').value);
+      const date = document.getElementById('opening-balance-date').value;
+      const reason = document.getElementById('opening-balance-reason').value.trim();
+      if (!companyName || !master || !Number.isInteger(qty) || qty < 1 || qty > 100000000 || !date || !reason) {
+        showToast('Lengkapi perusahaan, pilih produk dari daftar, jumlah, tanggal, dan alasan.', 'warning');
+        return;
+      }
+      const openingBalanceId = makeEntityId('OPB');
+      const fakeInbound = {
+        sku: master.sku,
+        itemName: master.name,
+        clientName: companyName,
+        date,
+        weightKg: Number(master.weightKg) > 0 ? Number(master.weightKg) * qty : 0,
+        volumeM3: Number(master.unitVolumeM3) > 0 ? Number(master.unitVolumeM3) * qty : 0
+      };
+      const result = addInboundToUnlocatedStock(fakeInbound, master, qty);
+      if (!result.ok) {
+        showToast(result.msg, 'error');
+        return;
+      }
+      const balance = state.unlocatedStocks.find(item =>
+        item.sku === master.sku && item.clientName === companyName
+      );
+      recordInventoryHistory({
+        date,
+        activityType: 'Opening Balance',
+        sku: master.sku,
+        itemName: master.name,
+        clientName: companyName,
+        zoneId: 'Gudang Utama',
+        deltaQty: qty,
+        balanceQty: getInventoryQtyBySku(master.sku, companyName),
+        actor: 'Admin WMS',
+        refNote: `Stok awal • ${reason}`,
+        reason,
+        openingBalanceId
+      });
+      if (balance) balance.openingBalanceId = openingBalanceId;
+      saveState();
+      closeModal('modal-opening-balance');
+      refreshAllUI();
+      showToast(`Stok awal ${qty.toLocaleString('id-ID')} unit ${master.sku} untuk ${companyName} ditambahkan.`, 'success');
     }
 
     async function confirmWipeoutData(event) {
@@ -2749,16 +3010,50 @@
         return;
       }
       if (err) err.classList.add('hidden');
+      const dateFrom = document.getElementById('wipeout-date-from')?.value || '';
+      const dateTo = document.getElementById('wipeout-date-to')?.value || '';
+      if ((dateFrom && !dateTo) || (!dateFrom && dateTo)) {
+        showToast('Isi tanggal awal dan tanggal akhir untuk filter rentang tanggal.', 'warning');
+        return;
+      }
+      if (dateFrom && dateTo && dateFrom > dateTo) {
+        showToast('Tanggal awal tidak boleh setelah tanggal akhir.', 'warning');
+        return;
+      }
+      const selectedCategories = Array.from(document.querySelectorAll('.wipeout-category:checked'))
+        .map(check => check.value);
+      if (!selectedCategories.length) {
+        showToast('Pilih minimal satu kategori data untuk di-wipeout.', 'warning');
+        return;
+      }
+      const allCategories = selectedCategories.includes('all');
+      const categories = allCategories
+        ? ['gate', 'opname', 'history', 'stock', 'master', 'billing', 'snapshot']
+        : selectedCategories;
+      const options = {
+        categories,
+        company: document.getElementById('wipeout-company')?.value || 'all',
+        dateFrom,
+        dateTo,
+        flow: document.getElementById('wipeout-flow')?.value || 'all',
+        status: document.getElementById('wipeout-status')?.value || 'all'
+      };
+      const hasFilters = options.company !== 'all' || options.dateFrom || options.flow !== 'all' || options.status !== 'all';
+      const isFullWipeout = allCategories && !hasFilters;
       if (btn) {
         btn.disabled = true;
-        btn.textContent = 'Menghapus semua data…';
+        btn.textContent = isFullWipeout ? 'Menghapus semua data…' : 'Menghapus data terfilter…';
       }
       try {
-        await resetToDefaultData();
+        if (isFullWipeout) {
+          await resetToDefaultData();
+        } else {
+          await resetFilteredData(options);
+        }
       } finally {
         if (btn) {
           btn.disabled = false;
-          btn.textContent = 'Wipeout Semua Data';
+          btn.textContent = 'Wipeout Data Terfilter';
         }
       }
     }
@@ -2780,6 +3075,105 @@
       closeModal('modal-reset');
       refreshAllUI();
       showToast('Seluruh data WMS, snapshot klien, dan tagihan berhasil di-wipeout.', 'success');
+    }
+
+    function matchesWipeoutDate(dateValue, dateFrom, dateTo) {
+      if (!dateFrom && !dateTo) return true;
+      const date = String(dateValue || '');
+      return Boolean(date && date >= dateFrom && date <= dateTo);
+    }
+
+    function matchesWipeoutGateStatus(log, statusFilter) {
+      if (statusFilter === 'all') return true;
+      const done = log.status === 'Selesai' || log.status === 'Selesai / Keluar';
+      if (statusFilter === 'active') return !done;
+      if (statusFilter === 'done') return done;
+      if (statusFilter === 'unsynced') return !log.syncedToStock;
+      if (statusFilter === 'synced') return Boolean(log.syncedToStock);
+      return true;
+    }
+
+    async function resetFilteredData(options) {
+      if (state.role !== 'admin') return;
+      const { categories, company, dateFrom, dateTo, flow, status } = options;
+      const companyFilter = company !== 'all' ? company : '';
+      const hasDateFilter = Boolean(dateFrom && dateTo);
+      const gateFilter = log => {
+        const logFlow = log.flowType || (log.type === 'Bongkar' ? 'Inbound' : 'Outbound');
+        if (companyFilter && log.clientName !== companyFilter) return false;
+        if (hasDateFilter && !matchesWipeoutDate(log.date, dateFrom, dateTo)) return false;
+        if (flow !== 'all' && logFlow !== flow) return false;
+        return matchesWipeoutGateStatus(log, status);
+      };
+      let deletedCount = 0;
+      const filterAndCount = (records, predicate) => {
+        const next = records.filter(item => !predicate(item));
+        deletedCount += records.length - next.length;
+        return next;
+      };
+
+      if (categories.includes('gate')) {
+        state.gateLogs = filterAndCount(state.gateLogs, gateFilter);
+      }
+      if (categories.includes('opname')) {
+        state.opnameRecords = filterAndCount(state.opnameRecords, record =>
+          (!companyFilter || record.clientName === companyFilter) &&
+          (!hasDateFilter || matchesWipeoutDate(record.date, dateFrom, dateTo))
+        );
+      }
+      if (categories.includes('history')) {
+        state.inventoryHistory = filterAndCount(state.inventoryHistory, history =>
+          (!companyFilter || history.clientName === companyFilter) &&
+          (!hasDateFilter || matchesWipeoutDate(history.date, dateFrom, dateTo))
+        );
+      }
+      if (categories.includes('stock') && !hasDateFilter && companyFilter) {
+        state.unlocatedStocks = filterAndCount(state.unlocatedStocks, stock =>
+          stock.clientName === companyFilter
+        );
+      } else if (categories.includes('stock') && !hasDateFilter && !companyFilter) {
+        deletedCount += state.unlocatedStocks.length;
+        state.unlocatedStocks = [];
+      }
+      if (categories.includes('master') && !hasDateFilter && companyFilter) {
+        state.masterCatalog = filterAndCount(state.masterCatalog, master =>
+          master.defaultClient === companyFilter
+        );
+        state.masterCompanies = filterAndCount(state.masterCompanies, item =>
+          item.name === companyFilter
+        );
+      } else if (categories.includes('master') && !companyFilter && !hasDateFilter) {
+        deletedCount += state.masterCatalog.length + state.masterCompanies.length;
+        state.masterCatalog = [];
+        state.masterCompanies = [];
+      }
+      if (categories.includes('billing')) {
+        const invoicePredicate = inv => {
+          if (companyFilter && inv.companyName !== companyFilter) return false;
+          if (!hasDateFilter) return true;
+          const start = inv.periodStart || inv.issueDate || '';
+          const end = inv.periodEnd || inv.issueDate || '';
+          return Boolean(start && end && start <= dateTo && end >= dateFrom);
+        };
+        const configPredicate = cfg => {
+          if (hasDateFilter) return false;
+          return Boolean(companyFilter && cfg.companyName === companyFilter) ||
+            (!companyFilter);
+        };
+        const oldInvoices = billingStore.invoices || [];
+        const oldConfigs = billingStore.configs || [];
+        billingStore.invoices = oldInvoices.filter(inv => !invoicePredicate(inv));
+        billingStore.configs = oldConfigs.filter(cfg => !configPredicate(cfg));
+        deletedCount += oldInvoices.length - billingStore.invoices.length;
+        deletedCount += oldConfigs.length - billingStore.configs.length;
+      }
+      if (typeof window.wipeoutFilteredWmsCollections === 'function') {
+        await window.wipeoutFilteredWmsCollections(options);
+      }
+      saveState();
+      closeModal('modal-reset');
+      refreshAllUI();
+      showToast(`${deletedCount} data cocok terfilter berhasil di-wipeout.${hasDateFilter ? ' Data tanpa tanggal operasional tidak dihapus.' : ''}`, deletedCount ? 'success' : 'info');
     }
 
     // =====================================================================
@@ -2912,6 +3306,7 @@
       const addToolbar = document.getElementById('layout-add-toolbar');
       if (addToolbar) addToolbar.classList.toggle('hidden', !isAdmin);
       document.getElementById('btn-reset-wms').classList.toggle('hidden', !isAdmin);
+      document.getElementById('btn-opening-balance')?.classList.toggle('hidden', !isAdmin);
       document.getElementById('btn-customize-kpi').classList.toggle('hidden', !isAdmin);
       document.getElementById('btn-admin-zones').classList.toggle('hidden', !isAdmin);
       document.getElementById('btn-add-master-item').classList.toggle('hidden', !isAdmin);
@@ -2969,7 +3364,7 @@
         if (sec) sec.classList.toggle('hidden', t !== tabId);
       });
 
-      document.querySelectorAll('.wms-tab').forEach(btn => {
+      document.querySelectorAll('.wms-tab[data-tab]').forEach(btn => {
         const tab = btn.getAttribute('data-tab');
         const active = tab === tabId;
         let allowed = true;
@@ -3495,6 +3890,7 @@
         row.history.forEach(event => {
           if (!isDateInRange(event.date, filters.range)) return;
           const delta = Number(event.deltaQty) || 0;
+          if (event.activityType === 'Opening Balance') return;
           if (event.activityType === 'Inbound') row.inbound += Math.max(0, delta);
           else if (event.activityType === 'Outbound') row.outbound += Math.abs(delta);
           else row.adjustment += delta;
@@ -4234,6 +4630,31 @@
       );
     }
 
+    function isGateTransactionEditable(logs) {
+      return state.role === 'admin' &&
+        logs.length > 0 &&
+        logs.every(log =>
+          !log.syncedToStock &&
+          log.status !== 'Selesai' &&
+          log.status !== 'Selesai / Keluar'
+        );
+    }
+
+    function isGateProcessDeletable(logs) {
+      return state.role === 'admin' &&
+        logs.length > 0 &&
+        logs.every(log => !log.syncedToStock);
+    }
+
+    function getGateTransactionEditSignature(log) {
+      return JSON.stringify([
+        log.date, log.plate, log.driver, log.vendor, log.dock,
+        log.clientName, log.doNumber, log.masterId, log.sku, log.itemName,
+        getGateLogQty(log), log.weightKg, log.volumeM3, log.notes,
+        log.status, Boolean(log.syncedToStock), log.movementPairId
+      ]);
+    }
+
     function getGateVehicleKey(log) {
       return log.movementPairId ? `pair:${log.movementPairId}` : getGateTripKey(log);
     }
@@ -4845,6 +5266,286 @@
       showToast('Jam operasional armada diperbarui untuk seluruh SKU dalam mobil.', 'info');
     }
 
+    function openGateTransactionEditModal(id) {
+      if (state.role !== 'admin') return;
+      const selectedLog = state.gateLogs.find(log => log.id === id);
+      if (!selectedLog) {
+        showToast('Transaksi armada tidak ditemukan. Muat ulang daftar lalu coba lagi.', 'error');
+        return;
+      }
+      const linkedLogs = getGateLinkedMovementLogs(selectedLog);
+      if (!isGateTransactionEditable(linkedLogs)) {
+        showToast('Transaksi hanya bisa diedit saat seluruh arus terkait masih aktif dan belum tersinkron ke stok.', 'warning');
+        return;
+      }
+
+      gateTransactionEditSnapshot = new Map(linkedLogs.map(log => [
+        log.id,
+        getGateTransactionEditSignature(log)
+      ]));
+      document.getElementById('gate-transaction-edit-log-id').value = selectedLog.id;
+      document.getElementById('gate-transaction-edit-date').value = selectedLog.date || TODAY_STR;
+      document.getElementById('gate-transaction-edit-plate').value = selectedLog.plate || '';
+      document.getElementById('gate-transaction-edit-driver').value = selectedLog.driver || '';
+      document.getElementById('gate-transaction-edit-vendor').value = selectedLog.vendor || '';
+      document.getElementById('gate-transaction-edit-dock').value = selectedLog.dock || '';
+      document.getElementById('gate-transaction-edit-reason').value = '';
+
+      const clients = [...new Set([
+        ...state.masterCompanies.map(company => company.name),
+        ...linkedLogs.map(log => log.clientName)
+      ].filter(Boolean))].sort((left, right) => left.localeCompare(right, 'id'));
+      const tripGroups = groupGateLogsByTrip(linkedLogs);
+      const tripGroupMarkup = tripGroups.map((tripGroup, groupIndex) => {
+        const representative = tripGroup.logs[0];
+        const flow = representative.flowType || (representative.type === 'Bongkar' ? 'Inbound' : 'Outbound');
+        const clientOptions = clients.map(client =>
+          `<option value="${escapeHtml(client)}" ${client === representative.clientName ? 'selected' : ''}>${escapeHtml(client)}</option>`
+        ).join('');
+        const itemRows = tripGroup.logs.map(log => {
+          const currentMaster = state.masterCatalog.find(master =>
+            master.id === log.masterId || (master.sku === log.sku && (!log.clientName || master.defaultClient === log.clientName))
+          );
+          const masterOptions = state.masterCatalog.map(master =>
+            `<option value="${escapeHtml(master.id)}" ${currentMaster?.id === master.id ? 'selected' : ''}>${escapeHtml(getGateMasterDisplayLabel(master))}</option>`
+          );
+          if (!currentMaster) {
+            masterOptions.unshift(`<option value="__preserve__" selected>SKU ${escapeHtml(log.sku || log.itemName || 'lama')} (pertahankan)</option>`);
+          }
+          return `
+            <div class="gate-transaction-edit-row rounded-lg border border-slate-200 bg-slate-50 p-3" data-gate-edit-log-id="${escapeHtml(log.id)}">
+              <div class="mb-2 font-mono text-[10px] text-slate-500">${escapeHtml(log.id)}</div>
+              <div class="grid grid-cols-1 gap-2 md:grid-cols-2">
+                <label class="text-[10px] font-bold text-slate-600">SKU / Produk
+                  <select class="gate-edit-master mt-1 w-full rounded border border-slate-300 bg-white px-2 py-1.5 font-normal" required>${masterOptions.join('')}</select>
+                </label>
+                <label class="text-[10px] font-bold text-slate-600">Jumlah (unit)
+                  <input class="gate-edit-qty mt-1 w-full rounded border border-slate-300 px-2 py-1.5 font-mono font-normal" type="number" min="1" max="100000" step="1" value="${getGateLogQty(log)}" required />
+                </label>
+                <label class="text-[10px] font-bold text-slate-600 md:col-span-2">Catatan
+                  <input class="gate-edit-notes mt-1 w-full rounded border border-slate-300 px-2 py-1.5 font-normal" type="text" maxlength="1000" value="${escapeHtml(log.notes || '')}" />
+                </label>
+              </div>
+            </div>
+          `;
+        }).join('');
+        return `
+          <section class="gate-transaction-edit-group space-y-2 rounded-xl border border-slate-200 p-3" data-gate-edit-group-index="${groupIndex}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="rounded-full px-2 py-1 text-[10px] font-extrabold ${flow === 'Inbound' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}">${flow}</span>
+              <span class="text-[10px] font-semibold text-slate-500">${tripGroup.logs.length} SKU</span>
+            </div>
+            <div class="grid grid-cols-1 gap-2 md:grid-cols-2">
+              <label class="text-[10px] font-bold text-slate-600">Perusahaan
+                <select class="gate-edit-client mt-1 w-full rounded border border-slate-300 bg-white px-2 py-1.5 font-normal" required>${clientOptions}</select>
+              </label>
+              <label class="text-[10px] font-bold text-slate-600">No. DO / SJ
+                <input class="gate-edit-do mt-1 w-full rounded border border-slate-300 px-2 py-1.5 font-normal" type="text" maxlength="100" value="${escapeHtml(representative.doNumber || '')}" required />
+              </label>
+            </div>
+            ${itemRows}
+          </section>
+        `;
+      }).join('');
+      document.getElementById('gate-transaction-edit-items').innerHTML = tripGroupMarkup;
+      openModal('modal-gate-transaction-edit');
+      lucide.createIcons();
+    }
+
+    function deleteGateProcess(id) {
+      if (state.role !== 'admin') return;
+      const selectedLog = state.gateLogs.find(log => log.id === id);
+      if (!selectedLog) {
+        showToast('Proses armada tidak ditemukan.', 'error');
+        return;
+      }
+      const tripKey = getGateTripKey(selectedLog);
+      const tripLogs = state.gateLogs.filter(log => getGateTripKey(log) === tripKey);
+      if (!isGateProcessDeletable(tripLogs)) {
+        showToast('Proses hanya bisa dihapus saat seluruh SKU belum tersinkron ke stok.', 'warning');
+        return;
+      }
+      const flow = selectedLog.flowType || (selectedLog.type === 'Bongkar' ? 'Inbound' : 'Outbound');
+      const confirmed = window.confirm(
+        `Hapus proses ${flow} mobil ${selectedLog.plate || '-'} dengan ${tripLogs.length} baris SKU?\n\n` +
+        'Data proses aktif yang belum tersinkron akan dihapus. Stok gudang tidak berubah.'
+      );
+      if (!confirmed) return;
+      const tripLogIds = new Set(tripLogs.map(log => log.id));
+      state.gateLogs = state.gateLogs.filter(log => !tripLogIds.has(log.id));
+      saveState();
+      refreshAllUI();
+      showToast(`Proses ${flow} mobil ${selectedLog.plate || '-'} dan ${tripLogs.length} baris SKU telah dihapus.`, 'success');
+    }
+
+    function closeGateTransactionEditModal() {
+      closeModal('modal-gate-transaction-edit');
+      gateTransactionEditSnapshot.clear();
+    }
+
+    function saveGateTransactionEdit(event) {
+      event.preventDefault();
+      if (state.role !== 'admin') return;
+
+      const selectedLog = state.gateLogs.find(log =>
+        log.id === document.getElementById('gate-transaction-edit-log-id').value
+      );
+      if (!selectedLog) {
+        showToast('Transaksi armada tidak ditemukan; perubahan tidak disimpan.', 'error');
+        return;
+      }
+      const linkedLogs = getGateLinkedMovementLogs(selectedLog);
+      if (!isGateTransactionEditable(linkedLogs)) {
+        showToast('Status transaksi berubah atau stok sudah tersinkron. Tutup editor dan periksa ulang transaksi.', 'warning');
+        return;
+      }
+      const currentIds = linkedLogs.map(log => log.id).sort();
+      const snapshotIds = [...gateTransactionEditSnapshot.keys()].sort();
+      if (currentIds.length !== snapshotIds.length || currentIds.some((logId, index) => logId !== snapshotIds[index])) {
+        showToast('Daftar SKU transaksi berubah sejak editor dibuka. Tutup lalu buka kembali sebelum menyimpan.', 'warning');
+        return;
+      }
+      if (linkedLogs.some(log => gateTransactionEditSnapshot.get(log.id) !== getGateTransactionEditSignature(log))) {
+        showToast('Data transaksi berubah sejak editor dibuka. Tutup lalu buka kembali sebelum menyimpan.', 'warning');
+        return;
+      }
+
+      const date = document.getElementById('gate-transaction-edit-date').value;
+      const plate = document.getElementById('gate-transaction-edit-plate').value.trim().toUpperCase();
+      const driver = document.getElementById('gate-transaction-edit-driver').value.trim();
+      const vendor = document.getElementById('gate-transaction-edit-vendor').value.trim();
+      const dock = document.getElementById('gate-transaction-edit-dock').value.trim();
+      const reason = document.getElementById('gate-transaction-edit-reason').value.trim();
+      if (!date || !plate || !driver || !vendor || !reason) {
+        showToast('Lengkapi tanggal, nomor polisi, supir, vendor, dan alasan perubahan.', 'warning');
+        return;
+      }
+
+      const tripGroups = groupGateLogsByTrip(linkedLogs);
+      const groupElements = Array.from(document.querySelectorAll('#gate-transaction-edit-items .gate-transaction-edit-group'));
+      if (groupElements.length !== tripGroups.length) {
+        showToast('Rincian arus transaksi tidak lengkap. Tutup editor lalu buka kembali.', 'error');
+        return;
+      }
+      const seenItems = new Set();
+      const updates = [];
+      for (let groupIndex = 0; groupIndex < tripGroups.length; groupIndex += 1) {
+        const tripGroup = tripGroups[groupIndex];
+        const groupElement = groupElements[groupIndex];
+        const clientName = groupElement.querySelector('.gate-edit-client')?.value || '';
+        const doNumber = groupElement.querySelector('.gate-edit-do')?.value.trim() || '';
+        const rows = Array.from(groupElement.querySelectorAll('.gate-transaction-edit-row'));
+        if (!clientName || !doNumber || rows.length !== tripGroup.logs.length) {
+          showToast('Periksa perusahaan, nomor DO, dan rincian setiap arus transaksi.', 'warning');
+          groupElement.querySelector('.gate-edit-do')?.focus();
+          return;
+        }
+
+        for (const row of rows) {
+          const log = tripGroup.logs.find(item => item.id === row.dataset.gateEditLogId);
+          const masterId = row.querySelector('.gate-edit-master')?.value || '';
+          const qtyText = row.querySelector('.gate-edit-qty')?.value || '';
+          const qty = Number(qtyText);
+          const notes = row.querySelector('.gate-edit-notes')?.value.trim() || '';
+          const master = masterId === '__preserve__'
+            ? null
+            : state.masterCatalog.find(item => item.id === masterId);
+          const itemIdentity = master?.id || log?.masterId || log?.sku;
+          const flow = log?.flowType || (log?.type === 'Bongkar' ? 'Inbound' : 'Outbound');
+          if (!log || (!master && masterId !== '__preserve__')
+            || !Number.isInteger(qty) || qty < 1 || qty > 100000) {
+            showToast('Periksa SKU dan jumlah setiap baris. Jumlah harus 1–100.000 unit.', 'warning');
+            row.querySelector('.gate-edit-qty')?.focus();
+            return;
+          }
+          const duplicateKey = JSON.stringify([flow, clientName, doNumber, itemIdentity]);
+          if (seenItems.has(duplicateKey)) {
+            showToast(`SKU ${master?.sku || log.sku || ''} tercantum lebih dari sekali dalam arus ${flow} dan DO ${doNumber}.`, 'warning');
+            row.querySelector('.gate-edit-master')?.focus();
+            return;
+          }
+          seenItems.add(duplicateKey);
+
+          let metrics;
+          if (master) {
+            metrics = getGateItemMetrics(master, qty);
+          } else {
+            const scaledLog = { ...log };
+            scaleGateLogMetricsForQty(scaledLog, getGateLogQty(log), qty);
+            metrics = { weightKg: scaledLog.weightKg, volumeM3: scaledLog.volumeM3 };
+          }
+          updates.push({ log, clientName, doNumber, master, qty, notes, metrics });
+        }
+      }
+
+      const updatedAt = new Date().toISOString();
+      let changedCount = 0;
+      const commonValues = { date, plate, driver, vendor, dock };
+      const commonFields = Object.keys(commonValues);
+      updates.forEach(update => {
+        const { log, clientName, doNumber, master, qty, notes, metrics } = update;
+        const changes = {};
+        const recordChange = (field, previous, next) => {
+          if (String(previous ?? '') !== String(next ?? '')) {
+            changes[field] = { from: String(previous ?? ''), to: String(next ?? '') };
+          }
+        };
+        commonFields.forEach(field => recordChange(field, log[field], commonValues[field]));
+        recordChange('clientName', log.clientName, clientName);
+        recordChange('doNumber', log.doNumber, doNumber);
+        recordChange('masterId', log.masterId, master?.id || log.masterId || '');
+        recordChange('sku', log.sku, master?.sku || log.sku);
+        recordChange('qty', getGateLogQty(log), qty);
+        recordChange('notes', log.notes, notes);
+        if (!Object.keys(changes).length) return;
+
+        Object.assign(log, commonValues, {
+          clientName,
+          doNumber,
+          qty,
+          weightKg: metrics.weightKg,
+          volumeM3: metrics.volumeM3,
+          notes
+        });
+        if (master) {
+          log.masterId = master.id;
+          log.sku = master.sku;
+          log.itemName = master.name;
+          log.mainType = master.mainType;
+          log.subType = master.subType || '';
+        }
+        log.editHistory = [
+          ...(Array.isArray(log.editHistory) ? log.editHistory : []),
+          { editedAt: updatedAt, actor: 'Admin WMS', reason, changes }
+        ].slice(-20);
+        if (changes.qty) {
+          const previousQty = Number(changes.qty.from);
+          const actualQty = Number(changes.qty.to);
+          log.quantityAdjustments = [
+            ...(Array.isArray(log.quantityAdjustments) ? log.quantityAdjustments : []),
+            {
+              previousQty,
+              actualQty,
+              deltaQty: actualQty - previousQty,
+              reason,
+              adjustedAt: updatedAt,
+              actor: 'Admin WMS'
+            }
+          ];
+        }
+        changedCount++;
+      });
+
+      closeGateTransactionEditModal();
+      if (!changedCount) {
+        showToast('Tidak ada perubahan data untuk disimpan.', 'info');
+        return;
+      }
+      saveState();
+      refreshAllUI();
+      showToast(`Perubahan transaksi WMS tersimpan pada ${changedCount} baris SKU. Status proses dan sinkronisasi stok tidak berubah.`, 'success');
+    }
+
     function openGateAdjustmentModal(id) {
       if (state.role !== 'admin') return;
       const log = state.gateLogs.find(item => item.id === id);
@@ -5157,6 +5858,8 @@
           const t = groupLogs[0];
           const flow = t.flowType || (t.type === 'Bongkar' ? 'Inbound' : 'Outbound');
           const isIn = flow === 'Inbound';
+          const canEdit = isGateTransactionEditable(getGateLinkedMovementLogs(t));
+          const canDelete = isGateProcessDeletable(groupLogs);
           const statuses = Array.from(new Set(groupLogs.map(log => log.status || 'Menunggu Antrian')));
           const isDone = groupLogs.every(log => log.status === 'Selesai' || log.status === 'Selesai / Keluar');
           const unsyncedCount = groupLogs.filter(log => !log.syncedToStock).length;
@@ -5198,6 +5901,11 @@
                 return `<div class="mt-1 text-[10px] text-amber-900"><strong>Adj ${index + 1}:</strong> ${Number(adjustment.previousQty).toLocaleString('id-ID')} → ${Number(adjustment.actualQty).toLocaleString('id-ID')} unit (${deltaQty > 0 ? '+' : ''}${deltaQty.toLocaleString('id-ID')})</div><div class="text-[10px] text-slate-600 break-words">Alasan: ${escapeHtml(adjustment.reason || '-')}</div><div class="text-[10px] text-slate-500">${escapeHtml(adjustment.actor || 'Admin WMS')}${adjustedAt ? ` • ${adjustedAt}` : ''}</div>`;
               }).join('')
               : '<div class="mt-1 text-[10px] text-slate-500">Tanpa adjustment; jumlah dianggap sesuai.</div>';
+            const editHistory = Array.isArray(log.editHistory) ? log.editHistory : [];
+            const latestEdit = editHistory[editHistory.length - 1];
+            const editHistoryDetails = latestEdit
+              ? `<div class="mt-1 text-[10px] text-blue-800">Data diedit ${latestEdit.editedAt ? new Date(latestEdit.editedAt).toLocaleString('id-ID') : ''}: ${escapeHtml(latestEdit.reason || 'Alasan tidak tersedia')}</div>`
+              : '';
             const adjustmentAction = state.role === 'admin'
               ? (log.syncedToStock
                 ? '<span class="block mt-1 text-[10px] text-slate-500">Tersinkron; koreksi melalui Stock Opname.</span>'
@@ -5221,6 +5929,7 @@
                 <td class="py-2 px-2 min-w-[180px]">
                   <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${adjustments.length ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-800'}">${adjustments.length ? 'Di-adjust' : 'Sesuai'}</span>
                   ${adjustmentDetails}
+                  ${editHistoryDetails}
                   ${adjustmentAction}
                 </td>
                 <td class="py-2 px-2 text-right whitespace-nowrap">
@@ -5264,6 +5973,8 @@
                     <span>${isDone ? (unsyncedCount ? `✓ 3. Selesai • Konfirmasi sinkronisasi ${unsyncedCount} SKU` : '✓ 3. Mobil Selesai') : `3. Selesai • Konfirmasi & Sinkronkan ${unsyncedCount} SKU`}</span>
                     <span class="font-mono text-[10px]">${timeOut ? timeOut + ' WIB' : (hasStart ? 'Klik' : 'Tunggu')}</span>
                   </button>
+                  ${canEdit ? `<button type="button" onclick="openGateTransactionEditModal('${escapeHtml(t.id)}')" class="w-full rounded-lg border border-blue-300 bg-blue-50 px-2.5 py-1.5 text-[11px] font-bold text-blue-800 transition hover:bg-blue-100"><i data-lucide="pencil" class="mr-1 inline h-3.5 w-3.5"></i>Edit Data Transaksi</button>` : ''}
+                  ${canDelete ? `<button type="button" onclick="deleteGateProcess('${escapeHtml(t.id)}')" class="w-full rounded-lg border border-red-300 bg-red-50 px-2.5 py-1.5 text-[11px] font-bold text-red-800 transition hover:bg-red-100"><i data-lucide="trash-2" class="mr-1 inline h-3.5 w-3.5"></i>Hapus Proses ${isIn ? 'Inbound' : 'Outbound'}</button>` : ''}
                 </div>
               </td>
               <td class="py-3 px-3 font-mono text-[11px] space-y-1 min-w-[170px]">
@@ -5473,18 +6184,16 @@
 
     function addBatchGateSkuRow(vehicleRow, direction = 'inbound') {
       if (!vehicleRow || !state.masterCatalog.length) return;
-      const masterOpts = state.masterCatalog.map(master =>
-        `<option value="${escapeHtml(master.id)}">${escapeHtml(getGateMasterDisplayLabel(master))}</option>`
-      ).join('');
       const isOutbound = direction === 'outbound';
+      const optionsId = `batch-master-options-${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const skuRow = document.createElement('div');
       skuRow.className = `batch-gate-sku-row grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_8rem_auto] items-end gap-2 rounded-lg border ${isOutbound ? 'border-amber-100' : 'border-slate-200'} bg-white p-2`;
       skuRow.innerHTML = `
-        <label class="block">
+        <label class="block relative">
           <span class="block text-[10px] font-bold text-slate-600 mb-1">${isOutbound ? 'Barang / SKU Outbound' : 'Barang / SKU Inbound'}</span>
-          <select onchange="onBatchMasterChange(this)" class="b-master w-full px-2 py-1.5 rounded-lg border border-slate-300 font-semibold bg-white">
-            <option value="">Pilih SKU / barang…</option>${masterOpts}
-          </select>
+          <input type="search" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="${optionsId}" aria-expanded="false" required oninput="filterBatchMasterOptions(this)" onfocus="openBatchMasterOptions(this)" onkeydown="handleBatchMasterSearchKeydown(event, this)" onblur="handleBatchMasterFocusOut(this)" placeholder="Cari kode atau nama barang/pallet..." autocomplete="off" class="b-master-search w-full px-2.5 py-2 rounded-lg border border-slate-300 text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none" />
+          <input type="hidden" class="b-master" />
+          <div id="${optionsId}" role="listbox" class="hidden absolute top-full left-0 right-0 z-40 mt-1 max-h-60 overflow-y-auto rounded-lg border border-slate-300 bg-white shadow-xl"></div>
         </label>
         <label class="block">
           <span class="block text-[10px] font-bold text-slate-600 mb-1">Qty Produk</span>
@@ -5494,6 +6203,122 @@
       `;
       vehicleRow.querySelector(isOutbound ? '.batch-outbound-sku-list' : '.batch-inbound-sku-list').appendChild(skuRow);
       updateBatchRowCounter();
+    }
+
+    function getBatchMasterOptionsId(input) {
+      return input.getAttribute('aria-controls');
+    }
+
+    function filterBatchMasterOptions(input, showDropdown = true) {
+      const optionsId = getBatchMasterOptionsId(input);
+      const optionList = document.getElementById(optionsId);
+      const hiddenMaster = input.closest('.batch-gate-sku-row')?.querySelector('.b-master');
+      if (!optionList || !hiddenMaster) return;
+      const selectedMaster = state.masterCatalog.find(master => master.id === hiddenMaster.value);
+      const searchValue = input.value.trim();
+      const inputShowsSelection = selectedMaster && searchValue === getGateMasterDisplayLabel(selectedMaster);
+      if (selectedMaster && !inputShowsSelection) {
+        hiddenMaster.value = '';
+        onBatchMasterChange(hiddenMaster);
+      }
+      const query = inputShowsSelection ? '' : searchValue.toLowerCase();
+      const matches = inputShowsSelection
+        ? [selectedMaster]
+        : state.masterCatalog.filter(master =>
+          `${master.sku} ${master.name} ${master.mainType} ${master.subType} ${master.defaultClient}`
+            .toLowerCase()
+            .includes(query)
+        );
+      while (optionList.firstChild) optionList.removeChild(optionList.firstChild);
+      matches.forEach(master => {
+        const option = document.createElement('button');
+        option.type = 'button';
+        option.setAttribute('role', 'option');
+        option.dataset.masterId = master.id;
+        option.className = 'w-full px-3 py-2 text-left hover:bg-blue-50 focus:bg-blue-50 focus:outline-none border-b border-slate-100 last:border-b-0';
+        option.innerHTML = `<span class="block font-semibold text-slate-900">${escapeHtml(getGateMasterDisplayLabel(master))}</span>${master.defaultClient ? `<span class="block text-[10px] text-slate-500">${escapeHtml(master.defaultClient)}</span>` : ''}`;
+        option.addEventListener('mousedown', event => event.preventDefault());
+        option.addEventListener('click', () => selectBatchMasterItem(input, master.id));
+        option.addEventListener('keydown', event => {
+          const options = Array.from(optionList.querySelectorAll('[role="option"]'));
+          const index = options.indexOf(option);
+          if (event.key === 'ArrowDown' && options[index + 1]) {
+            event.preventDefault();
+            options[index + 1].focus();
+          } else if (event.key === 'ArrowUp') {
+            event.preventDefault();
+            if (options[index - 1]) options[index - 1].focus();
+            else input.focus();
+          } else if (event.key === 'Escape') {
+            closeBatchMasterOptions(input);
+            input.focus();
+          }
+        });
+        optionList.appendChild(option);
+      });
+      if (!matches.length) {
+        const empty = document.createElement('div');
+        empty.className = 'px-3 py-3 text-xs text-slate-500';
+        empty.textContent = 'Tidak ada barang/pallet yang cocok.';
+        optionList.appendChild(empty);
+      }
+      const shouldShow = showDropdown || !optionList.classList.contains('hidden');
+      optionList.classList.toggle('hidden', !shouldShow);
+      input.setAttribute('aria-expanded', String(shouldShow));
+      input.setCustomValidity(hiddenMaster.value ? '' : 'Pilih satu produk atau pallet dari daftar pencarian.');
+    }
+
+    function openBatchMasterOptions(input) {
+      const hiddenMaster = input.closest('.batch-gate-sku-row')?.querySelector('.b-master');
+      const selectedMaster = state.masterCatalog.find(master => master.id === hiddenMaster?.value);
+      if (selectedMaster && input.value === getGateMasterDisplayLabel(selectedMaster)) input.select();
+      filterBatchMasterOptions(input, true);
+    }
+
+    function closeBatchMasterOptions(input) {
+      const optionList = document.getElementById(getBatchMasterOptionsId(input));
+      if (optionList) optionList.classList.add('hidden');
+      input.setAttribute('aria-expanded', 'false');
+    }
+
+    function handleBatchMasterFocusOut(input) {
+      setTimeout(() => {
+        const row = input.closest('.batch-gate-sku-row');
+        const optionsId = getBatchMasterOptionsId(input);
+        const optionList = document.getElementById(optionsId);
+        if (row && optionList && !row.contains(document.activeElement)) closeBatchMasterOptions(input);
+      }, 0);
+    }
+
+    function handleBatchMasterSearchKeydown(event, input) {
+      const optionList = document.getElementById(getBatchMasterOptionsId(input));
+      if (event.key === 'Escape') {
+        closeBatchMasterOptions(input);
+      } else if (event.key === 'ArrowDown') {
+        if (optionList?.classList.contains('hidden')) openBatchMasterOptions(input);
+        const firstOption = optionList?.querySelector('[role="option"]');
+        if (firstOption) {
+          event.preventDefault();
+          firstOption.focus();
+        }
+      } else if (event.key === 'Enter' && optionList && !optionList.classList.contains('hidden')) {
+        const firstOption = optionList.querySelector('[role="option"]');
+        if (firstOption) {
+          event.preventDefault();
+          firstOption.click();
+        }
+      }
+    }
+
+    function selectBatchMasterItem(input, masterId) {
+      const master = state.masterCatalog.find(item => item.id === masterId);
+      const hiddenMaster = input.closest('.batch-gate-sku-row')?.querySelector('.b-master');
+      if (!master || !hiddenMaster) return;
+      hiddenMaster.value = master.id;
+      input.value = getGateMasterDisplayLabel(master);
+      input.setCustomValidity('');
+      onBatchMasterChange(hiddenMaster);
+      closeBatchMasterOptions(input);
     }
 
     function removeBatchGateSkuRow(button) {
@@ -5546,7 +6371,7 @@
       if (doInput) {
         doInput.required = enabled;
       }
-      vehicle.querySelectorAll('.batch-outbound-sku-list .b-master, .batch-outbound-sku-list .b-qty')
+      vehicle.querySelectorAll('.batch-outbound-sku-list .b-master-search, .batch-outbound-sku-list .b-qty')
         .forEach(input => { input.required = enabled; });
       if (enabled && !vehicle.querySelector('.batch-outbound-sku-list .batch-gate-sku-row')) {
         addBatchGateSkuRow(vehicle, 'outbound');
@@ -5557,9 +6382,9 @@
     function updateBatchRowCounter() {
       const vehicles = Array.from(document.querySelectorAll('#batch-gate-tbody .batch-gate-row'));
       const skuCount = vehicles.reduce((count, row) => {
-        const inboundCount = Array.from(row.querySelectorAll('.batch-inbound-sku-list .b-master')).filter(select => select.value).length;
+        const inboundCount = Array.from(row.querySelectorAll('.batch-inbound-sku-list .b-master')).filter(input => input.value).length;
         const outboundCount = row.querySelector('.b-has-return-cargo').checked
-          ? Array.from(row.querySelectorAll('.batch-outbound-sku-list .b-master')).filter(select => select.value).length
+          ? Array.from(row.querySelectorAll('.batch-outbound-sku-list .b-master')).filter(input => input.value).length
           : 0;
         return count + inboundCount + outboundCount;
       }, 0);
@@ -5578,10 +6403,10 @@
       status.value = selectEl.value === 'Inbound' ? 'Proses Bongkar' : 'Proses Muat';
     }
 
-    function onBatchMasterChange(selectEl) {
-      const m = state.masterCatalog.find(item => item.id === selectEl.value);
-      const row = selectEl.closest('.batch-gate-row');
-      const isOutbound = Boolean(selectEl.closest('.batch-outbound-sku-list'));
+    function onBatchMasterChange(masterIdEl) {
+      const m = state.masterCatalog.find(item => item.id === masterIdEl.value);
+      const row = masterIdEl.closest('.batch-gate-row');
+      const isOutbound = Boolean(masterIdEl.closest('.batch-outbound-sku-list'));
       const clientInput = row.querySelector(isOutbound ? '.b-return-client' : '.b-client');
       if (m?.defaultClient && clientInput && !clientInput.value) clientInput.value = m.defaultClient;
       updateBatchRowCounter();
@@ -5610,7 +6435,7 @@
         if (!plate) continue;
         if (!selectedSkuRows.length) {
           showToast(`Tambahkan minimal satu SKU untuk mobil ${plate}.`, 'error');
-          vehicle.querySelector('.b-master')?.focus();
+          vehicle.querySelector('.b-master-search')?.focus();
           return;
         }
 
@@ -5638,12 +6463,12 @@
           const qty = Number(skuRow.querySelector('.b-qty').value);
           if (!master || !Number.isInteger(qty) || qty < 1 || qty > 100000) {
             showToast(`SKU atau jumlah unit tidak valid untuk mobil ${plate}.`, 'error');
-            skuRow.querySelector('.b-master').focus();
+            skuRow.querySelector('.b-master-search').focus();
             return;
           }
           if (vehicleSkuIds.has(master.id)) {
             showToast(`SKU ${master.sku} tercantum lebih dari sekali pada mobil ${plate}. Gabungkan jumlahnya.`, 'error');
-            skuRow.querySelector('.b-master').focus();
+            skuRow.querySelector('.b-master-search').focus();
             return;
           }
           vehicleSkuIds.add(master.id);
@@ -5694,12 +6519,12 @@
             const qty = Number(skuRow.querySelector('.b-qty').value);
             if (!master || !Number.isInteger(qty) || qty < 1 || qty > 100000) {
               showToast(`SKU Outbound atau jumlah unit tidak valid untuk mobil ${plate}.`, 'error');
-              skuRow.querySelector('.b-master').focus();
+              skuRow.querySelector('.b-master-search').focus();
               return;
             }
             if (outboundSkuIds.has(master.id)) {
               showToast(`SKU ${master.sku} tercantum lebih dari sekali pada muatan Outbound mobil ${plate}. Gabungkan jumlahnya.`, 'error');
-              skuRow.querySelector('.b-master').focus();
+              skuRow.querySelector('.b-master-search').focus();
               return;
             }
             outboundSkuIds.add(master.id);
@@ -6377,7 +7202,9 @@
         deltaQty: Number(entry.deltaQty) || 0,
         balanceQty: Number(entry.balanceQty) || 0,
         actor: entry.actor || (state.role === 'admin' ? 'Admin Gudang ARTALOG' : 'Operator Gudang'),
-        refNote: entry.refNote || '-'
+        refNote: entry.refNote || '-',
+        reason: entry.reason || '',
+        openingBalanceId: entry.openingBalanceId || ''
       });
     }
 
@@ -11137,6 +11964,43 @@
       }
       await recordActivity("update", "WIPEOUT: Menghapus seluruh data WMS, snapshot klien, serta tarif & invoice tagihan");
     };
+
+    window.wipeoutFilteredWmsCollections = async (options) => {
+      if (!db || !user || window.wmsAccessRole !== "admin") return;
+      const { categories, company, dateFrom, dateTo } = options;
+      const companyFilter = company !== "all" ? company : "";
+      const hasDateFilter = Boolean(dateFrom && dateTo);
+      const deleteRefs = async (refs) => {
+        for (let offset = 0; offset < refs.length; offset += 400) {
+          const batch = writeBatch(db);
+          refs.slice(offset, offset + 400).forEach(ref => batch.delete(ref));
+          await batch.commit();
+        }
+      };
+      if (categories.includes("snapshot") && !hasDateFilter) {
+        const snap = await getDocs(collection(db, CLIENT_SNAPSHOT_COLLECTION));
+        const refs = snap.docs
+          .filter(docSnap => !companyFilter || docSnap.data()?.companyName === companyFilter)
+          .map(docSnap => docSnap.ref);
+        await deleteRefs(refs);
+      }
+      if (categories.includes("billing")) {
+        const snap = await getDocs(collection(db, BILLING_COLLECTION));
+        const refs = snap.docs.filter(docSnap => {
+          const data = docSnap.data() || {};
+          const value = data.value || {};
+          const companyName = data.companyName || value.companyName || "";
+          if (companyFilter && companyName !== companyFilter) return false;
+          if (!hasDateFilter) return true;
+          if (data.kind !== "invoice" && value.kind !== "invoice") return false;
+          const start = value.periodStart || value.issueDate || "";
+          const end = value.periodEnd || value.issueDate || "";
+          return Boolean(start && end && start <= dateTo && end >= dateFrom);
+        }).map(docSnap => docSnap.ref);
+        await deleteRefs(refs);
+      }
+      await recordActivity("update", `WIPEOUT FILTER: kategori=${categories.join(",")} perusahaan=${companyFilter || "semua"} tanggal=${dateFrom || "-"} s/d ${dateTo || "-"}`);
+    };
     const CONFIG_KEYS = ["warehouse", "kpiConfig", "zones"];
     const ARRAY_KEYS = DATA_KEYS.filter(key => !CONFIG_KEYS.includes(key));
     let db;
@@ -11757,7 +12621,7 @@
         let receivedInitialSnapshot = false;
         onSnapshot(collection(db, WMS_COLLECTION), async snapshot => {
           const isInitialSnapshot = !receivedInitialSnapshot;
-          const hasNewFleetOutbound = !isInitialSnapshot && snapshot.docChanges().some(change => {
+          const hasNewFleetMovement = !isInitialSnapshot && snapshot.docChanges().some(change => {
             const data = change.doc.data();
             return change.type === "added"
               && data.kind === "gateLogs"
@@ -11852,8 +12716,8 @@
           lastSavedState = Object.fromEntries(DATA_KEYS.map(key => [key, clone(remoteState[key])]));
           setSyncStatus("Terhubung ke server");
           document.getElementById("wms-cloud-overlay").classList.add("hidden");
-          if (hasNewFleetOutbound && role === "admin") {
-            syncClientSnapshots(remoteState).catch(err => console.warn("Sinkronisasi Outbound Fleet ke snapshot klien gagal:", err));
+          if (hasNewFleetMovement && role === "admin") {
+            syncClientSnapshots(remoteState).catch(err => console.warn("Sinkronisasi transaksi Fleet ke snapshot klien gagal:", err));
           }
           if (!receivedInitialSnapshot) {
             receivedInitialSnapshot = true;

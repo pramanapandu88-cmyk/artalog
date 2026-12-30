@@ -387,6 +387,7 @@
                   <i class="fa-solid fa-circle-dot text-blue-600 mt-0.5"></i>
                   <div>
                     <span class="text-[10px] font-bold uppercase text-slate-400 block">Alamat Muat (Origin)</span>
+                    <p id="do-shipper-name" class="font-semibold text-slate-700">—</p>
                     <p id="do-origin" class="font-semibold text-slate-800">—</p>
                   </div>
                 </div>
@@ -420,6 +421,13 @@
                   <i class="fa-solid fa-shield-halved text-blue-600 mr-1"></i>
                   Pastikan segel bak/box tetap utuh hingga tiba di gudang penerima. Wajib ambil foto bongkar & tanda tangan PIC pada menu e-POD.
                 </p>
+              </div>
+              <div class="rounded-xl border border-slate-200 bg-white p-3">
+                <div class="mb-2 flex items-center justify-between gap-2">
+                  <span class="text-[10px] font-bold uppercase text-slate-500">Rincian Barang</span>
+                  <span id="do-cargo-count" class="text-[10px] font-bold text-slate-500">0 item</span>
+                </div>
+                <div id="do-cargo-items" class="space-y-1.5"></div>
               </div>
 
               <!-- Verification Barcode Strip -->
@@ -1496,9 +1504,20 @@
       // -----------------------------------------------------------------------
       // RENDER ACTIVE WORKSPACE (ALL 4 TABS)
       // -----------------------------------------------------------------------
+      getShipmentWeightKg(shipment) {
+        const value = shipment?.weightKg;
+        if (value === null || value === undefined || value === "") return null;
+        const weightKg = Number(value);
+        return Number.isFinite(weightKg) && weightKg > 0 ? weightKg : null;
+      }
+
       renderActiveWorkspace() {
         const s = this.getActiveShipment();
         if (!s) return;
+        const weightKg = this.getShipmentWeightKg(s);
+        const weightText = weightKg === null
+          ? "—"
+          : `${(weightKg / 1000).toLocaleString("id-ID", { maximumFractionDigits: 2 })} Ton (${weightKg.toLocaleString("id-ID")} kg)`;
 
         // Top Header
         document.getElementById("hdr-nopol").textContent = s.nopol;
@@ -1508,7 +1527,7 @@
         // Home Tab
         document.getElementById("map-status-badge").textContent = s.status;
         document.getElementById("home-destination").textContent = s.destination;
-        document.getElementById("home-client-pic").textContent = `PIC: ${s.clientPic} • ${(s.weightKg / 1000).toFixed(1)} Ton ${s.cargoDesc}`;
+        document.getElementById("home-client-pic").textContent = `PIC: ${s.clientPic} • Muatan: ${weightKg === null ? "—" : `${(weightKg / 1000).toFixed(1)} Ton`} ${s.cargoDesc || ""}`;
         this.renderStopSequence(s, "home-stop-list");
         document.getElementById("home-trip-code-pill").textContent = s.tripCode;
 
@@ -1521,12 +1540,43 @@
         document.getElementById("do-number-title").textContent = s.doNumber;
         document.getElementById("do-client-name").textContent = s.clientName || s.destination;
         document.getElementById("do-client-pic").textContent = `PIC: ${s.clientPic} (${s.clientPhone || "-"})`;
+        document.getElementById("do-shipper-name").textContent = s.shipperClientName || "Pengirim tidak dicantumkan";
         document.getElementById("do-origin").textContent = s.origin;
         document.getElementById("do-destination").textContent = s.destination;
         this.renderStopSequence(s, "do-stop-list");
         document.getElementById("do-fleet-info").textContent = `${s.vehicleType} • ${s.nopol}`;
-        document.getElementById("do-weight-info").textContent = `${(s.weightKg / 1000).toFixed(2)} Ton (${Number(s.weightKg).toLocaleString("id-ID")} kg)`;
+        document.getElementById("do-weight-info").textContent = weightText;
         document.getElementById("do-cargo-desc").textContent = s.cargoDesc;
+        const cargoItems = Array.isArray(s.items) ? s.items.filter((item) => item && typeof item === "object") : [];
+        const cargoItemList = document.getElementById("do-cargo-items");
+        document.getElementById("do-cargo-count").textContent = `${cargoItems.length} item`;
+        cargoItemList.replaceChildren();
+        if (cargoItems.length) {
+          cargoItems.forEach((item) => {
+            const row = document.createElement("div");
+            row.className = "flex flex-wrap items-baseline justify-between gap-1 rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-2 text-[11px]";
+            const name = document.createElement("strong");
+            name.className = "text-slate-800";
+            name.textContent = item.itemName || item.name || "Barang";
+            const quantity = Number(item.quantity ?? item.qty);
+            const quantityLabel = document.createElement("span");
+            quantityLabel.className = "font-mono font-bold text-slate-700";
+            quantityLabel.textContent = `${Number.isFinite(quantity) ? quantity.toLocaleString("id-ID") : "—"} ${item.unit || "Unit"}`;
+            const metadata = document.createElement("span");
+            metadata.className = "w-full text-[10px] text-slate-500";
+            const details = [item.sku ? `SKU ${item.sku}` : "", Number(item.totalWeightKg) > 0
+              ? `${Number(item.totalWeightKg).toLocaleString("id-ID", { maximumFractionDigits: 2 })} kg`
+              : ""].filter(Boolean);
+            metadata.textContent = details.join(" · ");
+            row.append(name, quantityLabel, metadata);
+            cargoItemList.appendChild(row);
+          });
+        } else {
+          const empty = document.createElement("p");
+          empty.className = "text-[11px] text-slate-500";
+          empty.textContent = "Rincian barang belum dicatat pada DO ini.";
+          cargoItemList.appendChild(empty);
+        }
         document.getElementById("do-barcode-caption").textContent = `*${s.doNumber}* • SEGEL TERVERIFIKASI`;
 
         // Pre-fill e-POD Receiver Name if empty

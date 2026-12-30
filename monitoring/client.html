@@ -20,6 +20,7 @@
     :root{font-family:Inter,"Segoe UI",Arial,sans-serif;color:#14243a;background:#f8fafc;font-synthesis:none}
     *{box-sizing:border-box}
     body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 88% 0,#e1efff 0,transparent 34%),#f8fafc}
+    body.client-sidebar-open{overflow:hidden}
     .client-app-shell{min-height:100vh}
     .client-topbar{position:sticky;top:0;z-index:50;display:flex;min-height:72px;align-items:center;justify-content:space-between;gap:14px;padding:10px 20px;background:#0f172a;color:#fff;border-bottom:1px solid #1e3a5f;box-shadow:0 8px 22px #0b12201c}
     .client-topbar-brand{display:flex;min-width:0;align-items:center;gap:12px}
@@ -37,7 +38,7 @@
     .client-topbar .fleet-language-select{border-color:#475569;background:#1e293b;color:#f8fafc}
     .client-sidebar-toggle{display:none;align-items:center;justify-content:center;width:38px;height:38px;border:1px solid #31506e;border-radius:9px;background:#172b48;color:#e2e8f0;font-size:15px;cursor:pointer}
     .client-layout{position:relative;display:flex;min-height:calc(100vh - 72px)}
-    .client-sidebar{position:sticky;top:72px;z-index:30;display:flex;width:264px;height:calc(100vh - 72px);flex:0 0 264px;flex-direction:column;justify-content:space-between;overflow-y:auto;padding:20px 14px 14px;background:#0f172a;color:#cbd5e1;border-right:1px solid #1e293b;transition:transform .2s ease}
+    .client-sidebar{z-index:30;display:flex;width:264px;height:auto;min-height:calc(100vh - 72px);flex:0 0 264px;flex-direction:column;justify-content:flex-start;overflow:visible;padding:20px 14px 14px;background:#0f172a;color:#cbd5e1;border-right:1px solid #1e293b;transition:transform .2s ease}
     .client-sidebar-section{padding-top:12px;border-top:1px solid #253247}
     .client-sidebar-label{margin:0 10px 9px;color:#94a3b8;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
     .client-sidebar-nav{display:grid;gap:5px}
@@ -62,10 +63,12 @@
     .client-contact-link:hover{color:#7dd3fc}
     .client-contact-link i{width:14px;flex:none;color:#7dd3fc;text-align:center}
     .client-contact-address{margin:2px 0 0;color:#94a3b8;font-size:9px;line-height:1.5}
-    .client-switch-app{display:flex;align-items:center;gap:10px;padding:10px 11px;border:1px solid #2563eb66;border-radius:10px;background:#172b48;color:#dbeafe;text-decoration:none;font-size:11px;font-weight:800;transition:background .15s ease,border-color .15s ease}
-    .client-switch-app:hover{border-color:#60a5fa;background:#1e3a5f}
-    .client-switch-app i{color:#7dd3fc}
-    .client-switch-app small{display:block;margin-top:3px;color:#9fb5ce;font-size:9px;font-weight:500}
+    .client-switch-app{display:flex;width:100%;align-items:center;gap:10px;margin-top:12px;padding:10px 11px;border:1px solid #2563eb;border-radius:10px;background:#1d4ed8;color:#fff;text-decoration:none;font-size:11px;font-weight:800;transition:background .15s ease,border-color .15s ease,box-shadow .15s ease}
+    .client-switch-app:hover{border-color:#3b82f6;background:#2563eb;box-shadow:0 6px 16px #02061733}
+    .client-switch-app:focus-visible{outline:2px solid #93c5fd;outline-offset:2px}
+    .client-switch-app i{color:#dbeafe}
+    .client-switch-app span{flex:1;min-width:0}
+    .client-switch-app small{display:block;margin-top:3px;color:#dbeafe;font-size:9px;font-weight:500}
     .client-signout-sidebar{width:100%;margin-top:8px;padding:9px 11px;border:1px solid #334155;border-radius:9px;background:transparent;color:#cbd5e1;text-align:left;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
     .client-signout-sidebar:hover{background:#1e293b;color:#fff}
     .client-signout-sidebar i{margin-right:8px;color:#94a3b8}
@@ -74,13 +77,51 @@
     .client-tab-view[hidden]{display:none!important}
     .wrap{width:100%;max-width:1520px;margin:auto;padding:28px clamp(16px,3vw,36px) 0}
     main{padding:34px 0 56px}
-    .heading{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:22px;padding:24px;border:1px solid #1e5270;border-radius:20px;background:linear-gradient(120deg,#0f2a4a,#16466d 62%,#0d766f);box-shadow:0 14px 36px #10243e18}
-    .hero-main{display:flex;align-items:center;gap:18px;min-width:0}
-    .client-hero-logo{width:76px;height:76px;flex:none;padding:9px;border:1px solid #ffffff55;border-radius:18px;background:#fff;object-fit:contain;box-shadow:0 8px 22px #071a2b35}
+    .heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px;padding:15px 18px;border:1px solid #1e5270;border-radius:15px;background:linear-gradient(120deg,#0f2a4a,#16466d 62%,#0d766f);box-shadow:0 8px 22px #10243e12}
+    .heading[hidden]{display:none!important}
+    .hero-main{display:flex;align-items:center;gap:14px;min-width:0}
+    .client-hero-logo{width:58px;height:58px;flex:none;padding:7px;border:1px solid #ffffff55;border-radius:13px;background:#fff;object-fit:contain;box-shadow:0 5px 14px #071a2b30}
     .client-hero-logo[hidden]{display:none!important}
-    .eyebrow{color:#c6efff;font-size:11px;font-weight:800;letter-spacing:.12em}
-    h1{font-size:clamp(28px,4vw,42px);line-height:1.12;letter-spacing:-.045em;margin:9px 0;color:#fff}
-    .intro{max-width:660px;color:#d6e5f1;font-size:14px;line-height:1.7;margin:0}
+    .eyebrow{color:#c6efff;font-size:9px;font-weight:800;letter-spacing:.12em}
+    .heading h1{font-size:clamp(20px,2.5vw,27px);line-height:1.18;letter-spacing:-.035em;margin:4px 0;color:#fff}
+    .intro{max-width:660px;color:#d6e5f1;font-size:12px;line-height:1.5;margin:0}
+    .client-session-overview{margin-bottom:14px;padding:14px;border:1px solid #dce6ef;border-radius:14px;background:#fff;box-shadow:0 4px 14px #10243e08}
+    .client-session-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+    .client-session-head h2{margin:0;color:#142b45;font-size:15px;line-height:1.35}
+    .client-session-head p{margin:3px 0 0;color:#75869a;font-size:10px;line-height:1.45}
+    .client-session-kicker{display:block;margin-bottom:4px;color:#2563a6;font-size:8px;font-weight:850;letter-spacing:.12em;text-transform:uppercase}
+    .client-summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+    .client-summary-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .client-summary-card{min-width:0;padding:9px 10px;border:1px solid #e5edf4;border-radius:10px;background:#f8fbfe}
+    .client-summary-card span{display:block;overflow:hidden;color:#718198;font-size:8px;font-weight:750;text-overflow:ellipsis;white-space:nowrap}
+    .client-summary-card strong{display:block;overflow:hidden;margin-top:4px;color:#153b63;font-size:13px;font-weight:850;text-overflow:ellipsis;white-space:nowrap}
+    .client-detail-summary .client-summary-card strong{font-size:11px}
+    .client-session-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,230px);gap:8px;margin-top:11px}
+    .client-session-filters.three{grid-template-columns:minmax(0,1fr) minmax(145px,190px) minmax(200px,1.15fr)}
+    .client-cargo-filters{grid-template-columns:minmax(200px,1.4fr) minmax(150px,1fr) minmax(140px,.8fr) minmax(245px,1.3fr)}
+    .client-cargo-picker{margin-top:12px;padding:13px 14px;border:1px solid #b9d7ee;border-radius:13px;background:linear-gradient(135deg,#f1f8ff,#fff);box-shadow:0 4px 14px #1d4e8910}
+    .client-cargo-picker-heading{display:flex;align-items:flex-start;gap:10px}
+    .client-cargo-picker-step{display:grid;width:25px;height:25px;flex:0 0 25px;place-items:center;border-radius:8px;background:#dceeff;color:#14558b;font-size:11px;font-weight:850}
+    .client-cargo-picker-title{display:block;color:#153b63;font-size:11px;font-weight:850;line-height:1.4}
+    .client-cargo-picker-copy{margin:2px 0 0;color:#657991;font-size:9px;line-height:1.5}
+    .client-cargo-date-filter{min-width:0}
+    .client-cargo-date-label{display:block;margin:0 0 4px 2px;color:#64748b;font-size:8px;font-weight:800}
+    .client-cargo-date-range{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:5px}
+    .client-cargo-date-range .client-filter-input{padding:7px 8px}
+    .client-cargo-date-separator{color:#94a3b8;font-size:9px}
+    .client-cargo-select-hint{margin:7px 1px 0;color:#536b83;font-size:9px;line-height:1.5}
+    .client-cargo-shipment-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:8px;max-height:310px;overflow:auto;margin-top:10px;padding:2px}
+    .client-cargo-shipment-option{display:block;width:100%;min-width:0;padding:11px;border:1px solid #dbe5ef;border-radius:11px;background:#fff;color:#334155;text-align:left;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s}
+    .client-cargo-shipment-option:hover{border-color:#8cb4d7;background:#f7fbff}
+    .client-cargo-shipment-option[aria-pressed="true"]{border-color:#2873ae;background:#eff7ff;box-shadow:inset 3px 0 #2873ae,0 3px 10px #1d4e8912}
+    .client-cargo-shipment-option-top{display:flex;align-items:center;justify-content:space-between;gap:7px}
+    .client-cargo-shipment-option-top strong{overflow:hidden;color:#153b63;font-family:"JetBrains Mono",monospace;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+    .client-cargo-shipment-option-meta{display:block;margin-top:6px;color:#718198;font-size:9px;line-height:1.5}
+    .client-cargo-shipment-option-route{display:block;overflow:hidden;margin-top:5px;color:#3d536a;font-size:9px;text-overflow:ellipsis;white-space:nowrap}
+    .client-filter-input,.client-filter-select{width:100%;min-width:0;height:36px;padding:8px 10px;border:1px solid #d7e1eb;border-radius:9px;background:#fff;color:#243b53;font:600 10px Inter,"Segoe UI",Arial,sans-serif;outline:none}
+    .client-filter-input:focus,.client-filter-select:focus{border-color:#4a8ac5;box-shadow:0 0 0 3px #3b82f61c}
+    .client-filter-count{margin:8px 2px 0;color:#75869a;font-size:9px;text-align:right}
+    .client-detail-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
     .panel{border:1px solid #e0e8f0;border-radius:16px;background:#fff;box-shadow:0 10px 28px #10243e0a}
     .panel{overflow:hidden}
     .panel-head{padding:17px 18px;border-bottom:1px solid #edf1f5;display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -169,14 +210,6 @@
     .details{padding:16px 18px 18px}
     .empty{padding:28px 18px;color:#77879a;text-align:center;font-size:12px;line-height:1.6}
     .detail-do{font-size:12px;font-weight:800;color:#1c5f9a}
-    .client-shipment-indicator{display:none;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:#0f172a;color:#fff}
-    .client-shipment-indicator.visible{display:flex}
-    .client-indicator-main{display:flex;align-items:center;gap:10px;min-width:0}
-    .client-indicator-icon{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:8px;background:#2563eb;color:#fff;font-size:13px}
-    .client-indicator-copy{min-width:0}
-    .client-indicator-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-    .client-indicator-plate{font-family:"JetBrains Mono",monospace;font-size:13px;font-weight:800;color:#fff}
-    .client-indicator-subtitle{margin:3px 0 0;color:#cbd5e1;font-size:10px;line-height:1.4}
     .client-readonly{display:inline-flex;align-items:center;gap:6px;flex:none;padding:6px 9px;border:1px solid #475569;border-radius:999px;color:#cbd5e1;font-size:9px;font-weight:800;white-space:nowrap}
         .client-doc-actions{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
         .client-doc-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:8px 11px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#28445f;font-size:11px;font-weight:800;cursor:pointer}
@@ -225,6 +258,11 @@
     .detail-cell{padding:10px;border-radius:10px;background:#f5f8fb}
     .detail-cell span{display:block;color:#8291a2;font-size:9px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
     .detail-cell strong{display:block;margin-top:5px;color:#2c4158;font-size:11px;line-height:1.45}
+    .shipment-items-table-wrap{max-width:100%;overflow:auto;margin:12px 0;border:1px solid #e2e8f0;border-radius:9px}
+    .shipment-items-table{width:100%;min-width:440px;border-collapse:collapse;background:#fff;color:#334155;font-size:10px}
+    .shipment-items-table th,.shipment-items-table td{padding:8px 9px;border-bottom:1px solid #e8eef4;text-align:left;vertical-align:top}
+    .shipment-items-table th{background:#f8fafc;color:#64748b;font-size:8px;font-weight:800;text-transform:uppercase}
+    .shipment-items-table td.numeric,.shipment-items-table th.numeric{text-align:right;white-space:nowrap}
     .timeline{margin-top:18px}
     .timeline h3{margin:0 0 12px;color:#334a63;font-size:11px}
     .timeline-list{list-style:none;padding:0;margin:0}
@@ -242,11 +280,11 @@
     .truck-icon-circle{position:relative;display:flex;width:34px;height:34px;align-items:center;justify-content:center;border:2.5px solid #fff;border-radius:9999px;color:#fff;box-shadow:0 4px 10px #0b192c66}
     .truck-pulse{position:absolute;inset:-6px;border:2px solid;border-radius:9999px;animation:radarPulse 2s infinite;pointer-events:none}
     @keyframes radarPulse{0%{transform:scale(.85);opacity:.75}70%,100%{transform:scale(1.45);opacity:0}}
-    @media(max-width:1023px){.client-sidebar{position:fixed;top:0;bottom:0;left:0;z-index:60;height:100vh;transform:translateX(-100%);padding-top:88px}.client-sidebar.is-open{transform:translateX(0)}.client-sidebar-backdrop:not([hidden]){position:fixed;inset:0;z-index:50;display:block;background:#0f172a99;backdrop-filter:blur(2px)}.client-sidebar-toggle{display:inline-flex}.client-layout{min-height:calc(100vh - 72px)}}
+    @media(max-width:1023px){.client-sidebar{position:fixed;top:0;bottom:0;left:0;z-index:60;height:100vh;min-height:0;overflow-y:auto;transform:translateX(-100%);padding-top:88px}.client-sidebar.is-open{transform:translateX(0)}.client-sidebar-backdrop:not([hidden]){position:fixed;inset:0;z-index:50;display:block;background:#0f172a99;backdrop-filter:blur(2px)}.client-sidebar-toggle{display:inline-flex}.client-layout{min-height:calc(100vh - 72px)}}
     @media(max-width:1100px){.client-monitor-grid{grid-template-columns:minmax(0,1fr)}.client-map-panel,.client-telemetry-panel,.client-fleet-panel,.client-log-panel{grid-column:1/-1}.client-map-canvas{height:420px}}
-    @media(max-width:780px){.heading{align-items:flex-start;flex-direction:column;padding:20px}.client-topbar{min-height:64px;padding:9px 12px}.client-topbar-brand{gap:8px}.client-topbar-logo{width:36px;height:36px}.client-topbar-logo img{width:29px;height:24px}.client-topbar-copy h1{font-size:12px}.client-topbar-copy p{max-width:180px;font-size:9px}.client-topbar-actions{gap:6px}.client-clock{display:none}.client-map-toolbar{align-items:flex-start;flex-direction:column}.client-map-canvas{height:360px}}
+    @media(max-width:780px){.heading{align-items:flex-start;padding:13px 15px}.client-summary-grid,.client-summary-grid.three,.client-detail-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.client-session-filters,.client-session-filters.three{grid-template-columns:minmax(0,1fr)}.client-session-filters.client-cargo-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.client-cargo-date-filter{grid-column:1/-1}.client-filter-count{text-align:left}.client-topbar{min-height:64px;padding:9px 12px}.client-topbar-brand{gap:8px}.client-topbar-logo{width:36px;height:36px}.client-topbar-logo img{width:29px;height:24px}.client-topbar-copy h1{font-size:12px}.client-topbar-copy p{max-width:180px;font-size:9px}.client-topbar-actions{gap:6px}.client-clock{display:none}.client-map-toolbar{align-items:flex-start;flex-direction:column}.client-map-canvas{height:360px}}
     @media(max-width:640px){.client-map-canvas{height:330px}.client-log-list,.client-fleet-list{max-height:200px}}
-    @media(max-width:520px){.wrap{padding:20px 13px 0}.client-topbar{min-height:60px;padding:8px}.client-topbar-brand{gap:7px}.client-topbar-logo{width:32px;height:32px}.client-topbar-logo img{width:26px;height:21px}.client-topbar-copy h1{font-size:10px}.client-topbar-copy p{max-width:125px;font-size:8px}.client-sidebar-toggle{width:32px;height:32px;font-size:12px}main{padding-top:20px}.heading{padding:16px}.hero-main{align-items:flex-start;gap:12px}.client-hero-logo{width:54px;height:54px;padding:6px;border-radius:13px}.panel-head{padding:14px}.details{padding:14px}.client-map-presets{width:100%}.client-map-preset{flex:1}.client-telemetry-coords{align-items:flex-start;flex-direction:column}.client-telemetry-coords strong{text-align:left}}
+    @media(max-width:520px){.wrap{padding:20px 13px 0}.client-topbar{min-height:60px;padding:8px}.client-topbar-brand{gap:7px}.client-topbar-logo{width:32px;height:32px}.client-topbar-logo img{width:26px;height:21px}.client-topbar-copy h1{font-size:10px}.client-topbar-copy p{max-width:125px;font-size:8px}.client-sidebar-toggle{width:32px;height:32px;font-size:12px}main{padding-top:20px}.heading{padding:12px}.hero-main{align-items:center;gap:10px}.client-hero-logo{width:48px;height:48px;padding:5px;border-radius:11px}.heading h1{font-size:19px}.intro{font-size:10px}.client-summary-grid,.client-summary-grid.three,.client-detail-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.client-session-filters.client-cargo-filters{grid-template-columns:minmax(0,1fr)}.client-cargo-date-filter{grid-column:auto}.client-session-overview{padding:11px}.panel-head{padding:14px}.details{padding:14px}.client-map-presets{width:100%}.client-map-preset{flex:1}.client-telemetry-coords{align-items:flex-start;flex-direction:column}.client-telemetry-coords strong{text-align:left}}
   </style>
 </head>
 <body class="client-portal-shell">
@@ -287,7 +325,15 @@
             <button id="client-nav-details" class="client-nav-link" type="button" data-client-tab="details" role="tab" aria-selected="false" aria-controls="client-tab-details">
               <i class="fa-solid fa-route" aria-hidden="true"></i><span>Detail Perjalanan</span>
             </button>
+            <button id="client-nav-cargo" class="client-nav-link" type="button" data-client-tab="cargo" role="tab" aria-selected="false" aria-controls="client-tab-cargo">
+              <i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i><span>Detail Muatan</span><span id="nav-badge-cargo" class="client-nav-badge">0</span>
+            </button>
           </nav>
+          <a class="client-switch-app" href="../Manajemen/artalog_wms_sistem_manajemen_gudang_2d_2_5d.html">
+            <i class="fa-solid fa-warehouse" aria-hidden="true"></i>
+            <span class="flex-1">Buka WMS Klien<small>Beralih tanpa keluar akun</small></span>
+            <i class="fa-solid fa-arrow-up-right-from-square text-[10px]" aria-hidden="true"></i>
+          </a>
         </section>
         <section class="client-sidebar-legend" aria-label="Legenda status pengiriman">
           <h2>Status Pengiriman</h2>
@@ -306,10 +352,6 @@
           <a class="client-contact-link" href="https://www.arthatamalogistik.com" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-globe" aria-hidden="true"></i><span>arthatamalogistik.com</span></a>
           <p class="client-contact-address">Kp Kedep, RT 01 RW 020, Tlajung Udik, Bogor 16962</p>
         </section>
-        <a class="client-switch-app" href="../Manajemen/artalog_wms_sistem_manajemen_gudang_2d_2_5d.html">
-          <i class="fa-solid fa-warehouse" aria-hidden="true"></i>
-          <span>Buka WMS Klien<small>Beralih tanpa keluar akun</small></span>
-        </a>
         <button id="client-signout" class="client-signout-sidebar" type="button"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>Keluar</button>
       </div>
       </aside>
@@ -317,7 +359,7 @@
       <div class="client-workspace">
         <div class="wrap">
           <main>
-            <div class="heading">
+            <div id="client-page-heading" class="heading">
               <div class="hero-main">
                 <img id="client-hero-company-logo" class="client-hero-logo" alt="" hidden>
                 <div>
@@ -396,24 +438,144 @@
             </section>
 
             <section id="client-tab-shipments" class="client-tab-view" role="tabpanel" aria-labelledby="client-nav-shipments" hidden>
+              <section class="client-session-overview" aria-label="Ringkasan dan filter pengiriman aktif">
+                <div class="client-session-head">
+                  <div>
+                    <span class="client-session-kicker">PENGIRIMAN AKTIF</span>
+                    <h2>Daftar pengiriman</h2>
+                    <p id="shipment-count">Memuat daftar pengiriman…</p>
+                  </div>
+                </div>
+                <div class="client-summary-grid" aria-label="Ringkasan status pengiriman aktif">
+                  <div class="client-summary-card"><span>Aktif</span><strong id="active-total-count">0</strong></div>
+                  <div class="client-summary-card"><span>Dalam perjalanan</span><strong id="active-transit-count">0</strong></div>
+                  <div class="client-summary-card"><span>Proses bongkar</span><strong id="active-unloading-count">0</strong></div>
+                  <div class="client-summary-card"><span>Kendala</span><strong id="active-issue-count">0</strong></div>
+                </div>
+                <div class="client-session-filters">
+                  <input id="active-shipment-search" class="client-filter-input" type="search" placeholder="Cari nomor DO, armada, pengemudi, atau tujuan" aria-label="Cari pengiriman aktif">
+                  <select id="active-shipment-status" class="client-filter-select" aria-label="Filter status pengiriman aktif">
+                    <option value="">Semua status</option>
+                    <option value="Standby Pool">Standby Pool</option>
+                    <option value="Dalam Perjalanan">Dalam perjalanan</option>
+                    <option value="Proses Bongkar">Proses bongkar</option>
+                    <option value="Kendala">Kendala</option>
+                  </select>
+                </div>
+              </section>
               <section class="panel" aria-label="Daftar pengiriman berjalan">
-                <div class="panel-head"><div><h2>Pengiriman berjalan</h2><p id="shipment-count">Memuat daftar pengiriman…</p></div></div>
                 <div id="active-shipment-list" class="shipment-list"><div class="empty">Data pengiriman akan tampil setelah sinkronisasi tersambung.</div></div>
               </section>
             </section>
 
             <section id="client-tab-history" class="client-tab-view" role="tabpanel" aria-labelledby="client-nav-history" hidden>
+              <section class="client-session-overview" aria-label="Ringkasan dan filter riwayat pengiriman">
+                <div class="client-session-head">
+                  <div>
+                    <span class="client-session-kicker">ARSIP PENGIRIMAN</span>
+                    <h2>Riwayat pengiriman</h2>
+                    <p id="history-shipment-count">Memuat riwayat pengiriman…</p>
+                  </div>
+                </div>
+                <div class="client-summary-grid three" aria-label="Ringkasan e-POD">
+                  <div class="client-summary-card"><span>Selesai</span><strong id="history-total-count">0</strong></div>
+                  <div class="client-summary-card"><span>Memiliki e-POD</span><strong id="history-epod-count">0</strong></div>
+                  <div class="client-summary-card"><span>e-POD terverifikasi</span><strong id="history-verified-count">0</strong></div>
+                </div>
+                <div class="client-session-filters">
+                  <input id="history-shipment-search" class="client-filter-input" type="search" placeholder="Cari nomor DO, armada, pengemudi, atau tujuan" aria-label="Cari riwayat pengiriman">
+                  <select id="history-epod-filter" class="client-filter-select" aria-label="Filter status e-POD">
+                    <option value="">Semua bukti e-POD</option>
+                    <option value="available">Memiliki e-POD</option>
+                    <option value="verified">Terverifikasi</option>
+                    <option value="pending">Belum diverifikasi</option>
+                    <option value="missing">Belum ada e-POD</option>
+                  </select>
+                </div>
+              </section>
               <section class="panel" aria-label="Riwayat pengiriman selesai">
-                <div class="panel-head"><div><h2>Riwayat pengiriman selesai</h2><p>Pengiriman yang telah diselesaikan</p></div></div>
                 <div id="history-shipment-list" class="shipment-list"><div class="empty">Belum ada pengiriman selesai.</div></div>
               </section>
             </section>
 
             <section id="client-tab-details" class="client-tab-view" role="tabpanel" aria-labelledby="client-nav-details" hidden>
+              <section class="client-session-overview" aria-label="Indikator dan filter detail perjalanan">
+                <div class="client-session-head">
+                  <div>
+                    <span class="client-session-kicker">PENGIRIMAN TERPILIH</span>
+                    <h2>Detail perjalanan</h2>
+                    <p>Pilih pengiriman untuk melihat status, posisi GPS, dan estimasi tiba.</p>
+                  </div>
+                </div>
+                <div class="client-detail-summary" aria-label="Status pengiriman terpilih">
+                  <div class="client-summary-card"><span>Nomor DO</span><strong id="detail-stat-do">—</strong></div>
+                  <div class="client-summary-card"><span>Status</span><strong id="detail-stat-status">—</strong></div>
+                  <div class="client-summary-card"><span>GPS</span><strong id="detail-stat-gps">—</strong></div>
+                  <div class="client-summary-card"><span>Estimasi tiba</span><strong id="detail-stat-eta">—</strong></div>
+                </div>
+                <div class="client-session-filters three">
+                  <input id="detail-shipment-search" class="client-filter-input" type="search" placeholder="Cari nomor DO, armada, atau tujuan" aria-label="Cari pilihan pengiriman">
+                  <select id="detail-shipment-scope" class="client-filter-select" aria-label="Filter jenis pengiriman">
+                    <option value="">Semua pengiriman</option>
+                    <option value="active">Pengiriman aktif</option>
+                    <option value="completed">Pengiriman selesai</option>
+                  </select>
+                  <select id="detail-shipment-select" class="client-filter-select" aria-label="Pilih pengiriman"></select>
+                </div>
+                <p id="detail-filter-count" class="client-filter-count" aria-live="polite"></p>
+              </section>
               <section class="panel" aria-label="Detail pengiriman">
-                <div class="panel-head"><div><h2>Detail perjalanan</h2><p>Status dan riwayat pembaruan</p></div></div>
-                <div id="client-shipment-indicator" class="client-shipment-indicator" role="status" aria-label="Indikator pengiriman, hanya baca"></div>
                 <div id="shipment-details" class="empty">Pilih pengiriman pada daftar untuk melihat detail perjalanannya.</div>
+              </section>
+            </section>
+
+            <section id="client-tab-cargo" class="client-tab-view" role="tabpanel" aria-labelledby="client-nav-cargo" hidden>
+              <section class="client-session-overview" aria-label="Ringkasan dan filter detail muatan">
+                <div class="client-session-head">
+                  <div>
+                    <span class="client-session-kicker">MANIFEST PENGIRIMAN</span>
+                    <h2>Detail barang dan muatan</h2>
+                    <p id="client-cargo-count">Memuat daftar pengiriman…</p>
+                  </div>
+                </div>
+                <div class="client-summary-grid three" aria-label="Ringkasan muatan">
+                  <div class="client-summary-card"><span>DO dipilih</span><strong id="client-cargo-do-count">0</strong></div>
+                  <div class="client-summary-card"><span>Baris barang</span><strong id="client-cargo-item-count">0</strong></div>
+                  <div class="client-summary-card"><span>Total unit</span><strong id="client-cargo-unit-count">0</strong></div>
+                </div>
+                <div class="client-session-filters client-cargo-filters">
+                  <input id="client-cargo-search" class="client-filter-input" type="search" placeholder="Cari DO, barang, SKU, atau tujuan" aria-label="Cari detail muatan">
+                  <select id="client-cargo-company" class="client-filter-select" aria-label="Filter perusahaan muatan">
+                    <option value="">Semua perusahaan</option>
+                  </select>
+                  <select id="client-cargo-status" class="client-filter-select" aria-label="Filter status muatan">
+                    <option value="">Semua status</option>
+                    <option value="active">Pengiriman aktif</option>
+                    <option value="completed">Pengiriman selesai</option>
+                  </select>
+                  <div class="client-cargo-date-filter">
+                    <label class="client-cargo-date-label" for="client-cargo-date-from">Tanggal DO</label>
+                    <div class="client-cargo-date-range">
+                      <input id="client-cargo-date-from" class="client-filter-input" type="date" aria-label="Tanggal DO dari">
+                      <span class="client-cargo-date-separator" aria-hidden="true">s.d.</span>
+                      <input id="client-cargo-date-to" class="client-filter-input" type="date" aria-label="Tanggal DO sampai">
+                    </div>
+                  </div>
+                </div>
+                <div class="client-cargo-picker">
+                  <div class="client-cargo-picker-heading">
+                    <span class="client-cargo-picker-step" aria-hidden="true">1</span>
+                    <div>
+                      <h3 id="client-cargo-picker-title" class="client-cargo-picker-title">Pilih pengiriman untuk melihat muatan</h3>
+                      <p id="client-cargo-picker-copy" class="client-cargo-picker-copy">Pilih satu DO dari daftar. Filter tanggal pada DO lama mengikuti bulan yang tercantum di nomor DO.</p>
+                    </div>
+                  </div>
+                  <p id="client-cargo-selection-hint" class="client-cargo-select-hint" aria-live="polite">Belum ada pengiriman dipilih. Pilih DO dari daftar untuk menampilkan rincian muatannya.</p>
+                  <div id="client-cargo-shipment-list" class="client-cargo-shipment-list" role="group" aria-label="Daftar pengiriman yang dapat dipilih"></div>
+                </div>
+              </section>
+              <section id="client-cargo-list" class="space-y-3" aria-label="Rincian barang per pengiriman">
+                <div class="panel"><p class="empty">Pilih pengiriman untuk melihat detail muatan.</p></div>
               </section>
             </section>
           </main>
@@ -446,13 +608,15 @@
     const activeShipmentsList = document.getElementById("active-shipment-list");
     const historyShipmentsList = document.getElementById("history-shipment-list");
     const shipmentDetails = document.getElementById("shipment-details");
-    const clientShipmentIndicator = document.getElementById("client-shipment-indicator");
     const clientEpodModal = document.getElementById("client-epod-modal");
     const clientEpodContent = document.getElementById("client-epod-content");
     const shipmentCount = document.getElementById("shipment-count");
+    const historyShipmentCount = document.getElementById("history-shipment-count");
+    const detailShipmentSelect = document.getElementById("detail-shipment-select");
     const clientCompany = document.getElementById("client-company");
     const clientSidebarCompany = document.getElementById("client-sidebar-company");
     const clientHeroCompanyLogo = document.getElementById("client-hero-company-logo");
+    const clientPageHeading = document.getElementById("client-page-heading");
     const clientViewEyebrow = document.getElementById("client-view-eyebrow");
     const clientViewTitle = document.getElementById("client-view-title");
     const clientViewDescription = document.getElementById("client-view-description");
@@ -463,6 +627,7 @@
     const clientTabViews = [...document.querySelectorAll("[role='tabpanel']")];
     let shipments = [];
     let selectedShipmentId = "";
+    let selectedCargoShipmentId = "";
     let clientName = "";
     let marker = null;
     let originMarker = null;
@@ -533,7 +698,13 @@
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       maxZoom: 18
     }).addTo(map);
-    window.addEventListener("resize", () => map.invalidateSize());
+    window.addEventListener("resize", () => {
+      map.invalidateSize();
+      document.body.classList.toggle(
+        "client-sidebar-open",
+        clientSidebar.classList.contains("is-open") && window.matchMedia("(max-width: 1023px)").matches
+      );
+    });
 
     function escapeHtml(value) {
       return String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -637,6 +808,115 @@
       return `${part("day")}/${part("month")}/${part("year")} · ${time}`;
     }
 
+    function shipmentSearchText(shipment) {
+      return [
+        shipment.doNumber,
+        shipment.id,
+        shipment.nopol,
+        shipment.vehicleType,
+        shipment.driverName,
+        shipment.driverPhone,
+        shipment.origin,
+        shipment.destination,
+        shipment.clientName,
+        shipment.consigneeClientName,
+        shipment.shipperClientName,
+        ...(Array.isArray(shipment.items)
+          ? shipment.items.flatMap((item) => item && typeof item === "object" ? [item.itemName, item.sku] : [])
+          : [])
+      ].filter(Boolean).join(" ").toLocaleLowerCase("id-ID");
+    }
+
+    function matchesShipmentSearch(shipment, queryText) {
+      return !queryText || shipmentSearchText(shipment).includes(queryText.toLocaleLowerCase("id-ID"));
+    }
+
+    function getShipmentCargoItems(shipment) {
+      return Array.isArray(shipment?.items)
+        ? shipment.items.filter((item) => item && typeof item === "object")
+        : [];
+    }
+
+    function getShipmentShipperName(shipment) {
+      return typeof shipment.shipperClientName === "string" && shipment.shipperClientName.trim()
+        ? shipment.shipperClientName.trim()
+        : "PT Artha Tama Logistik (ARTALOG)";
+    }
+
+    function getShipmentWeightKg(shipment) {
+      const value = shipment?.weightKg;
+      if (value === null || value === undefined || value === "") return null;
+      const weightKg = Number(value);
+      return Number.isFinite(weightKg) && weightKg > 0 ? weightKg : null;
+    }
+
+    function renderShipmentCargoItems(shipment) {
+      const items = getShipmentCargoItems(shipment);
+      if (!items.length) return "";
+      return `
+        <div class="timeline">
+          <h3>RINCIAN BARANG · ${items.length} ITEM</h3>
+          <div class="shipment-items-table-wrap">
+            <table class="shipment-items-table">
+              <thead><tr><th>Barang</th><th>SKU</th><th class="numeric">Jumlah</th><th>Satuan</th><th class="numeric">Berat</th></tr></thead>
+              <tbody>${items.map((item) => {
+                const quantity = Number(item.quantity ?? item.qty);
+                const unitWeight = Number(item.unitWeightKg);
+                const weight = Number(item.totalWeightKg ?? item.weightKg);
+                const totalWeight = Number.isFinite(weight) && weight > 0
+                  ? weight
+                  : Number.isFinite(unitWeight) && unitWeight > 0 && Number.isFinite(quantity)
+                    ? unitWeight * quantity
+                    : null;
+                return `<tr>
+                  <td><strong>${escapeHtml(item.itemName || item.name || "Barang")}</strong>${item.category ? `<div>${escapeHtml(item.category)}</div>` : ""}</td>
+                  <td>${escapeHtml(item.sku || "—")}</td>
+                  <td class="numeric">${Number.isFinite(quantity) ? quantity.toLocaleString("id-ID") : "—"}</td>
+                  <td>${escapeHtml(item.unit || "Unit")}</td>
+                  <td class="numeric">${totalWeight === null ? "—" : `${totalWeight.toLocaleString("id-ID", { maximumFractionDigits: 2 })} kg`}</td>
+                </tr>`;
+              }).join("")}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDetailShipmentOptions() {
+      const searchText = document.getElementById("detail-shipment-search").value.trim();
+      const scope = document.getElementById("detail-shipment-scope").value;
+      const matchingShipments = getClientShipments().filter((shipment) => {
+        if (scope === "active" && shipment.status === "Selesai") return false;
+        if (scope === "completed" && shipment.status !== "Selesai") return false;
+        return matchesShipmentSearch(shipment, searchText);
+      });
+      const selectedShipment = getClientShipments().find((shipment) => shipment.id === selectedShipmentId);
+
+      detailShipmentSelect.replaceChildren();
+      if (selectedShipment && !matchingShipments.some((shipment) => shipment.id === selectedShipment.id)) {
+        const selectedOption = new Option(
+          `Pilihan saat ini · ${selectedShipment.doNumber || selectedShipment.id} · ${selectedShipment.nopol || "Armada"}`,
+          selectedShipment.id
+        );
+        detailShipmentSelect.add(selectedOption);
+      }
+      matchingShipments.forEach((shipment) => {
+        detailShipmentSelect.add(new Option(
+          `${shipment.doNumber || shipment.id} · ${shipment.nopol || "Armada"}`,
+          shipment.id
+        ));
+      });
+      if (!selectedShipment && matchingShipments.length === 0) {
+        detailShipmentSelect.add(new Option("Belum ada pengiriman yang cocok", ""));
+        detailShipmentSelect.disabled = true;
+      } else {
+        detailShipmentSelect.disabled = false;
+        detailShipmentSelect.value = selectedShipmentId;
+      }
+      document.getElementById("detail-filter-count").textContent =
+        `${matchingShipments.length} pengiriman cocok dengan filter`;
+    }
+
     function renderShipmentGroup(container, items, emptyMessage, isHistory) {
       if (items.length === 0) {
         container.innerHTML = `<div class="empty">${escapeHtml(emptyMessage)}</div>`;
@@ -665,41 +945,262 @@
       const allShipments = getClientShipments();
       const activeShipments = allShipments.filter((shipment) => shipment.status !== "Selesai");
       const historyShipments = allShipments.filter((shipment) => shipment.status === "Selesai");
-      shipmentCount.textContent = `${activeShipments.length} berjalan · ${historyShipments.length} selesai`;
       document.getElementById("nav-badge-active").textContent = String(activeShipments.length);
       document.getElementById("nav-badge-history").textContent = String(historyShipments.length);
 
       if (!allShipments.some((shipment) => shipment.id === selectedShipmentId)) {
         selectedShipmentId = activeShipments[0]?.id || historyShipments[0]?.id || "";
       }
-      renderShipmentGroup(activeShipmentsList, activeShipments, "Belum ada pengiriman berjalan.", false);
-      renderShipmentGroup(historyShipmentsList, historyShipments, "Belum ada pengiriman selesai.", true);
+
+      const activeSearch = document.getElementById("active-shipment-search").value.trim();
+      const activeStatus = document.getElementById("active-shipment-status").value;
+      const visibleActiveShipments = activeShipments.filter((shipment) =>
+        (!activeStatus || shipment.status === activeStatus) && matchesShipmentSearch(shipment, activeSearch)
+      );
+      shipmentCount.textContent = `${visibleActiveShipments.length} dari ${activeShipments.length} pengiriman aktif`;
+      document.getElementById("active-total-count").textContent = String(activeShipments.length);
+      document.getElementById("active-transit-count").textContent =
+        String(activeShipments.filter((shipment) => shipment.status === "Dalam Perjalanan").length);
+      document.getElementById("active-unloading-count").textContent =
+        String(activeShipments.filter((shipment) => shipment.status === "Proses Bongkar").length);
+      document.getElementById("active-issue-count").textContent =
+        String(activeShipments.filter((shipment) => shipment.status === "Kendala").length);
+
+      const historySearch = document.getElementById("history-shipment-search").value.trim();
+      const epodFilter = document.getElementById("history-epod-filter").value;
+      const visibleHistoryShipments = historyShipments.filter((shipment) => {
+        const hasEpod = Boolean(shipment.epod && typeof shipment.epod === "object");
+        const isVerified = hasEpod && Boolean(shipment.epod.verified);
+        if (epodFilter === "available" && !hasEpod) return false;
+        if (epodFilter === "verified" && !isVerified) return false;
+        if (epodFilter === "pending" && (!hasEpod || isVerified)) return false;
+        if (epodFilter === "missing" && hasEpod) return false;
+        return matchesShipmentSearch(shipment, historySearch);
+      });
+      const shipmentsWithEpod = historyShipments.filter((shipment) =>
+        Boolean(shipment.epod && typeof shipment.epod === "object")
+      );
+      historyShipmentCount.textContent = `${visibleHistoryShipments.length} dari ${historyShipments.length} pengiriman selesai`;
+      document.getElementById("history-total-count").textContent = String(historyShipments.length);
+      document.getElementById("history-epod-count").textContent = String(shipmentsWithEpod.length);
+      document.getElementById("history-verified-count").textContent =
+        String(shipmentsWithEpod.filter((shipment) => shipment.epod.verified).length);
+
+      renderShipmentGroup(
+        activeShipmentsList,
+        visibleActiveShipments,
+        activeShipments.length ? "Tidak ada pengiriman yang sesuai filter." : "Belum ada pengiriman berjalan.",
+        false
+      );
+      renderShipmentGroup(
+        historyShipmentsList,
+        visibleHistoryShipments,
+        historyShipments.length ? "Tidak ada riwayat yang sesuai filter." : "Belum ada pengiriman selesai.",
+        true
+      );
+      renderDetailShipmentOptions();
+    }
+
+    function getClientCargoShipmentDateRange(shipment) {
+      const rawDate = shipment.createdAt ?? shipment.createdDate ?? shipment.date;
+      let date = null;
+      if (rawDate instanceof Date) date = rawDate;
+      else if (rawDate && typeof rawDate.toDate === "function") date = rawDate.toDate();
+      else if (rawDate && typeof rawDate.seconds === "number") date = new Date(rawDate.seconds * 1000);
+      else if (rawDate && typeof rawDate._seconds === "number") date = new Date(rawDate._seconds * 1000);
+      else if (typeof rawDate === "string" || typeof rawDate === "number") date = new Date(rawDate);
+      if (date && Number.isFinite(date.getTime())) {
+        const parts = new Intl.DateTimeFormat("en-US", {
+          timeZone: "Asia/Jakarta",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit"
+        }).formatToParts(date);
+        const part = (type) => parts.find((item) => item.type === type)?.value || "";
+        const exactDate = `${part("year")}-${part("month")}-${part("day")}`;
+        return { start: exactDate, end: exactDate, approximate: false };
+      }
+      const doMonth = String(shipment.doNumber || shipment.id || "").match(/(20\d{2})(0[1-9]|1[0-2])-/);
+      if (!doMonth) return null;
+      const monthStart = `${doMonth[1]}-${doMonth[2]}-01`;
+      const lastDay = new Date(Number(doMonth[1]), Number(doMonth[2]), 0).getDate();
+      return {
+        start: monthStart,
+        end: `${doMonth[1]}-${doMonth[2]}-${String(lastDay).padStart(2, "0")}`,
+        approximate: true
+      };
+    }
+
+    function getClientCargoShipmentDateLabel(shipment) {
+      const range = getClientCargoShipmentDateRange(shipment);
+      if (!range) return "Tanggal DO tidak tersedia";
+      if (!range.approximate) {
+        return new Date(`${range.start}T12:00:00+07:00`).toLocaleDateString("id-ID", {
+          timeZone: "Asia/Jakarta",
+          day: "numeric",
+          month: "short",
+          year: "numeric"
+        });
+      }
+      return `Bulan DO ${range.start.slice(0, 7)}`;
+    }
+
+    function renderClientCargoTab() {
+      const allShipments = getClientShipments();
+      const searchText = document.getElementById("client-cargo-search").value.trim().toLocaleLowerCase("id-ID");
+      const statusFilter = document.getElementById("client-cargo-status").value;
+      const companyFilter = document.getElementById("client-cargo-company");
+      const selectedCompany = companyFilter.value;
+      const companies = [...new Set(allShipments.flatMap((shipment) => [
+        shipment.clientName,
+        shipment.consigneeClientName,
+        shipment.shipperClientName
+      ]).filter((name) => typeof name === "string" && name.trim()).map((name) => name.trim()))]
+        .sort((left, right) => left.localeCompare(right, "id"));
+      companyFilter.replaceChildren(new Option("Semua perusahaan", ""));
+      companies.forEach((name) => companyFilter.add(new Option(name, name)));
+      companyFilter.value = companies.includes(selectedCompany) ? selectedCompany : "";
+      const dateFrom = document.getElementById("client-cargo-date-from").value;
+      const dateTo = document.getElementById("client-cargo-date-to").value;
+      const filteredShipments = allShipments.filter((shipment) => {
+        if (statusFilter === "active" && shipment.status === "Selesai") return false;
+        if (statusFilter === "completed" && shipment.status !== "Selesai") return false;
+        if (companyFilter.value && ![
+          shipment.clientName,
+          shipment.consigneeClientName,
+          shipment.shipperClientName
+        ].some((name) => typeof name === "string" && name.trim() === companyFilter.value)) return false;
+        if (dateFrom || dateTo) {
+          const dateRange = getClientCargoShipmentDateRange(shipment);
+          if (!dateRange || (dateFrom && dateRange.end < dateFrom) || (dateTo && dateRange.start > dateTo)) return false;
+        }
+        const cargoText = [
+          shipmentSearchText(shipment),
+          shipment.cargoDesc,
+          ...(getShipmentCargoItems(shipment).flatMap((item) => [item.itemName, item.sku, item.category]))
+        ].filter(Boolean).join(" ").toLocaleLowerCase("id-ID");
+        return !searchText || cargoText.includes(searchText);
+      }).slice().sort((left, right) => (right.doNumber || "").localeCompare(left.doNumber || ""));
+      const selectedShipment = filteredShipments.find((shipment) => shipment.id === selectedCargoShipmentId) || null;
+      selectedCargoShipmentId = selectedShipment?.id || "";
+      document.getElementById("client-cargo-selection-hint").textContent = selectedShipment
+        ? `Terpilih: ${selectedShipment.doNumber || selectedShipment.id}. Rincian muatan ditampilkan di bawah.`
+        : filteredShipments.length
+          ? "Belum ada pengiriman dipilih. Pilih DO dari daftar untuk menampilkan rincian muatannya."
+          : allShipments.length
+            ? "Tidak ada pengiriman yang cocok dengan filter."
+            : "Belum ada pengiriman yang dapat ditampilkan.";
+      const selectedItems = selectedShipment ? getShipmentCargoItems(selectedShipment) : [];
+      const itemCount = selectedItems.length;
+      const unitCount = selectedItems.reduce((total, item) => {
+        const quantity = Number(item.quantity ?? item.qty);
+        return total + (Number.isFinite(quantity) && quantity > 0 ? quantity : 0);
+      }, 0);
+      document.getElementById("nav-badge-cargo").textContent = String(allShipments.filter((shipment) =>
+        getShipmentCargoItems(shipment).length > 0 || shipment.cargoDesc
+      ).length);
+      document.getElementById("client-cargo-count").textContent =
+        `${filteredShipments.length} dari ${allShipments.length} pengiriman tersedia`;
+      document.getElementById("client-cargo-do-count").textContent = selectedShipment ? "1" : "0";
+      document.getElementById("client-cargo-item-count").textContent = String(itemCount);
+      document.getElementById("client-cargo-unit-count").textContent = unitCount.toLocaleString("id-ID");
+
+      const shipmentList = document.getElementById("client-cargo-shipment-list");
+      shipmentList.innerHTML = filteredShipments.length
+        ? filteredShipments.map((shipment) => {
+          const items = getShipmentCargoItems(shipment);
+          const company = shipment.consigneeClientName || shipment.clientName || shipment.shipperClientName || "Perusahaan belum tersedia";
+          const cargoSummary = items.length
+            ? `${items.length} baris barang`
+            : shipment.cargoDesc
+              ? "Deskripsi muatan tersedia"
+              : "Belum ada rincian barang";
+          const route = `${shipment.origin || "Asal belum tersedia"} → ${shipment.destination || "Tujuan belum tersedia"}`;
+          return `
+            <button type="button" class="client-cargo-shipment-option" data-client-cargo-shipment="${escapeHtml(shipment.id)}" aria-pressed="${shipment.id === selectedShipment?.id}">
+              <span class="client-cargo-shipment-option-top">
+                <strong>${escapeHtml(shipment.doNumber || shipment.id)}</strong>
+                <span class="status ${statusClass(shipment.status)}">${escapeHtml(shipment.status || "Status belum tersedia")}</span>
+              </span>
+              <span class="client-cargo-shipment-option-meta"><span>${escapeHtml(getClientCargoShipmentDateLabel(shipment))}</span><span aria-hidden="true"> · </span><span>${escapeHtml(company)}</span><span aria-hidden="true"> · </span><span>${escapeHtml(cargoSummary)}</span></span>
+              <span class="client-cargo-shipment-option-route">${escapeHtml(route)}</span>
+            </button>
+          `;
+        }).join("")
+        : `<p class="empty">${escapeHtml(allShipments.length ? "Tidak ada pengiriman yang cocok dengan filter." : "Belum ada pengiriman untuk ditampilkan.")}</p>`;
+
+      const list = document.getElementById("client-cargo-list");
+      if (!selectedShipment) {
+        const message = filteredShipments.length
+          ? "Pilih pengiriman untuk melihat detail muatan."
+          : allShipments.length
+            ? "Tidak ada pengiriman yang cocok dengan filter."
+            : "Belum ada pengiriman untuk ditampilkan.";
+        list.innerHTML = `<div class="panel"><p class="empty">${escapeHtml(message)}</p></div>`;
+        return;
+      }
+      list.innerHTML = [selectedShipment].map((shipment) => {
+        const items = getShipmentCargoItems(shipment);
+        const weightKg = getShipmentWeightKg(shipment);
+        const itemContent = renderShipmentCargoItems(shipment)
+          || `<div class="client-session-overview"><strong>Rincian barang terstruktur belum tersedia.</strong><p class="mt-1">${escapeHtml(shipment.cargoDesc || "Belum ada deskripsi muatan.")}</p></div>`;
+        return `
+          <article class="panel">
+            <header class="panel-head flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="m-0 text-sm font-extrabold text-navy-900">${escapeHtml(shipment.doNumber || shipment.id)}</h2>
+                <p class="mt-1 text-[10px] text-slate-500"><span>${escapeHtml(shipment.status || "Status belum tersedia")}</span> · <span>${items.length} baris barang</span> · <span>${escapeHtml(shipment.destination || "Tujuan belum tersedia")}</span></p>
+              </div>
+              <button type="button" class="client-doc-button" data-client-cargo-details="${escapeHtml(shipment.id)}"><i class="fa-solid fa-route" aria-hidden="true"></i>Detail perjalanan</button>
+            </header>
+            <div class="details">
+              <div class="detail-grid">
+                <div class="detail-cell"><span>Pengirim</span><strong>${escapeHtml(getShipmentShipperName(shipment))}</strong></div>
+                <div class="detail-cell"><span>Penerima</span><strong>${escapeHtml(shipment.consigneeClientName || shipment.clientName || clientName || "Belum tersedia")}</strong></div>
+                <div class="detail-cell"><span>Berat muatan</span><strong>${weightKg === null ? "—" : `${weightKg.toLocaleString("id-ID")} kg`}</strong></div>
+                <div class="detail-cell"><span>Inventaris</span><strong>${escapeHtml(getWmsInventoryLabel(shipment))}</strong></div>
+              </div>
+              ${itemContent}
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function getWmsInventoryLabel(shipment) {
+      const integration = shipment.wmsIntegration;
+      if (integration?.direction === "Inbound"
+        || integration?.mode === "destination-inbound"
+        || integration?.inboundLogIds?.length) {
+        return "Inbound WMS · masuk ke gudang ARTALOG";
+      }
+      if (integration?.direction === "Outbound") return "Outbound WMS · keluar dari gudang ARTALOG";
+      if (integration?.mode === "source-outbound" || integration?.outboundLogIds?.length) return "Outbound WMS";
+      return "Manifest saja · stok tidak berubah";
     }
 
     function renderDetails(shipment) {
       if (!shipment) {
-        clientShipmentIndicator.classList.remove("visible");
+        document.getElementById("detail-stat-do").textContent = "—";
+        document.getElementById("detail-stat-status").textContent = "—";
+        document.getElementById("detail-stat-gps").textContent = "—";
+        document.getElementById("detail-stat-eta").textContent = "—";
         shipmentDetails.className = "empty";
         shipmentDetails.textContent = "Belum ada pengiriman yang dapat ditampilkan.";
         return;
       }
 
       shipmentDetails.className = "details";
-            clientShipmentIndicator.classList.add("visible");
-            clientShipmentIndicator.innerHTML = `
-              <div class="client-indicator-main">
-                <span class="client-indicator-icon" aria-hidden="true"><i class="fa-solid fa-truck"></i></span>
-                <div class="client-indicator-copy">
-                  <div class="client-indicator-line">
-                    <strong class="client-indicator-plate">${escapeHtml(shipment.nopol || "Armada")}</strong>
-                    <span class="status ${statusClass(shipment.status)}">${escapeHtml(shipment.status || "Status belum tersedia")}</span>
-                    <span class="status ${getGpsStatus(shipment).active ? "transit" : "issue"}">${getGpsStatus(shipment).active ? "GPS AKTIF" : getGpsStatus(shipment).hasLastPosition ? "GPS HILANG · POSISI TERAKHIR" : "GPS BELUM AKTIF"}</span>
-                  </div>
-                  <p class="client-indicator-subtitle">${escapeHtml(shipment.doNumber || shipment.id)} · ${escapeHtml(shipment.vehicleType || "Jenis armada belum tersedia")}</p>
-                </div>
-              </div>
-              <span class="client-readonly"><i class="fa-solid fa-eye" aria-hidden="true"></i>Hanya pantau</span>
-            `;
+      const gpsStatus = getGpsStatus(shipment);
+      const weightKg = getShipmentWeightKg(shipment);
+      document.getElementById("detail-stat-do").textContent = shipment.doNumber || shipment.id;
+      document.getElementById("detail-stat-status").textContent = shipment.status || "Belum tersedia";
+      document.getElementById("detail-stat-gps").textContent = shipment.status === "Selesai"
+        ? gpsStatus.hasLastPosition ? "Posisi terakhir" : "Tidak tersedia"
+        : gpsStatus.active
+        ? "Aktif"
+        : gpsStatus.hasLastPosition ? "Posisi terakhir" : "Belum aktif";
+      document.getElementById("detail-stat-eta").textContent = shipment.eta || "Belum tersedia";
       const timeline = Array.isArray(shipment.timeline) ? shipment.timeline : [];
       const epodSummary = shipment.epod
         ? (shipment.epod.verified ? "Bukti serah-terima terverifikasi" : "Bukti serah-terima diterima")
@@ -713,10 +1214,14 @@
         <div class="detail-grid">
           <div class="detail-cell"><span>Estimasi tiba</span><strong>${escapeHtml(shipment.eta || "Belum tersedia")}</strong></div>
           <div class="detail-cell"><span>Asal</span><strong>${escapeHtml(shipment.origin || "Belum tersedia")}</strong></div>
+          <div class="detail-cell"><span>Pengirim</span><strong>${escapeHtml(getShipmentShipperName(shipment))}</strong></div>
+          <div class="detail-cell"><span>Penerima</span><strong>${escapeHtml(shipment.consigneeClientName || shipment.clientName || clientName || "Belum tersedia")}</strong></div>
           <div class="detail-cell"><span>Muatan</span><strong>${escapeHtml(shipment.cargoDesc || "Belum tersedia")}</strong></div>
-          <div class="detail-cell"><span>Berat</span><strong>${Number.isFinite(Number(shipment.weightKg)) ? `${(Number(shipment.weightKg) / 1000).toLocaleString("id-ID", { maximumFractionDigits: 1 })} ton` : "Belum tersedia"}</strong></div>
+          <div class="detail-cell"><span>Berat</span><strong>${weightKg === null ? "—" : `${(weightKg / 1000).toLocaleString("id-ID", { maximumFractionDigits: 1 })} ton`}</strong></div>
+          <div class="detail-cell"><span>Inventaris</span><strong>${escapeHtml(getWmsInventoryLabel(shipment))}</strong></div>
           <div class="detail-cell"><span>Bukti serah-terima</span><strong>${escapeHtml(epodSummary)}</strong></div>
         </div>
+        ${renderShipmentCargoItems(shipment)}
         ${(Array.isArray(shipment.stops) && shipment.stops.length) ? `
           <div class="timeline">
             <h3>TITIK MUAT / BONGKAR TAMBAHAN</h3>
@@ -740,9 +1245,8 @@
     function printClientWaybill(shipment) {
       if (!shipment) return;
       const stops = Array.isArray(shipment.stops) ? shipment.stops : [];
-      const weight = Number.isFinite(Number(shipment.weightKg))
-        ? `${Number(shipment.weightKg).toLocaleString("id-ID")} kg`
-        : "Belum tersedia";
+      const weightKg = getShipmentWeightKg(shipment);
+      const weight = weightKg === null ? "—" : `${weightKg.toLocaleString("id-ID")} kg`;
       const printSheet = document.getElementById("client-print-sheet");
       printSheet.innerHTML = `
         <article class="client-print-article">
@@ -759,15 +1263,18 @@
           <table><tbody>
             <tr><th>Nomor DO</th><td>${escapeHtml(shipment.doNumber || shipment.id)}</td></tr>
             <tr><th>Tanggal cetak</th><td>${new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</td></tr>
-            <tr><th>Klien</th><td>${escapeHtml(shipment.clientName || clientName || "-")}</td></tr>
+            <tr><th>Klien</th><td>${escapeHtml(shipment.consigneeClientName || shipment.clientName || clientName || "-")}</td></tr>
+            <tr><th>Pengirim</th><td>${escapeHtml(getShipmentShipperName(shipment))}</td></tr>
             <tr><th>PIC penerima</th><td>${escapeHtml(shipment.clientPic || "-")}</td></tr>
             <tr><th>Asal muat</th><td>${escapeHtml(shipment.origin || "Belum tersedia")}</td></tr>
             <tr><th>Tujuan</th><td>${escapeHtml(shipment.destination || "Belum tersedia")}</td></tr>
             <tr><th>Armada</th><td>${escapeHtml(shipment.vehicleType || "Belum tersedia")} · ${escapeHtml(shipment.nopol || "-")}</td></tr>
             <tr><th>Muatan</th><td>${escapeHtml(shipment.cargoDesc || "Belum tersedia")}</td></tr>
             <tr><th>Berat</th><td>${weight}</td></tr>
+            <tr><th>Inventaris</th><td>${escapeHtml(getWmsInventoryLabel(shipment))}</td></tr>
             <tr><th>Status</th><td>${escapeHtml(shipment.status || "Belum tersedia")}</td></tr>
           </tbody></table>
+          ${renderShipmentCargoItems(shipment)}
           <h2>Urutan titik perjalanan</h2>
           <ol class="client-print-stops">
             <li>Titik muat utama: ${escapeHtml(shipment.origin || "Belum tersedia")}</li>
@@ -1050,6 +1557,7 @@
 
     function render() {
       renderShipmentList();
+      renderClientCargoTab();
       const shipment = getClientShipments().find((item) => item.id === selectedShipmentId);
       renderDetails(shipment);
       renderClientTelemetry(shipment);
@@ -1063,6 +1571,7 @@
       clientSidebar.classList.toggle("is-open", isOpen);
       clientSidebarBackdrop.hidden = !isOpen;
       clientSidebarToggle.setAttribute("aria-expanded", String(isOpen));
+      document.body.classList.toggle("client-sidebar-open", isOpen && window.matchMedia("(max-width: 1023px)").matches);
       if (isOpen) setTimeout(() => map.invalidateSize(), 220);
     }
 
@@ -1086,6 +1595,11 @@
         eyebrow: "DETAIL PERJALANAN",
         title: "Informasi lengkap pengiriman.",
         description: "Status, rute, estimasi, muatan, dan pembaruan perjalanan untuk pengiriman yang dipilih."
+      },
+      cargo: {
+        eyebrow: "DETAIL MUATAN",
+        title: "Pantau barang dalam setiap pengiriman.",
+        description: "Lihat manifest, jumlah, SKU, berat, dan pihak terkait untuk pengiriman yang dapat diakses akun Anda."
       }
     };
 
@@ -1103,9 +1617,36 @@
       clientViewEyebrow.textContent = copy.eyebrow;
       clientViewTitle.textContent = copy.title;
       clientViewDescription.textContent = copy.description;
+      clientPageHeading.hidden = tabName !== "monitoring";
       setClientSidebarOpen(false);
       if (tabName === "monitoring") setTimeout(() => map.invalidateSize(), 0);
     }
+
+    document.getElementById("active-shipment-search").addEventListener("input", renderShipmentList);
+    document.getElementById("active-shipment-status").addEventListener("change", renderShipmentList);
+    document.getElementById("history-shipment-search").addEventListener("input", renderShipmentList);
+    document.getElementById("history-epod-filter").addEventListener("change", renderShipmentList);
+    document.getElementById("detail-shipment-search").addEventListener("input", renderDetailShipmentOptions);
+    document.getElementById("detail-shipment-scope").addEventListener("change", renderDetailShipmentOptions);
+    document.getElementById("client-cargo-search").addEventListener("input", renderClientCargoTab);
+    document.getElementById("client-cargo-status").addEventListener("change", renderClientCargoTab);
+    document.getElementById("client-cargo-company").addEventListener("change", renderClientCargoTab);
+    document.getElementById("client-cargo-date-from").addEventListener("change", renderClientCargoTab);
+    document.getElementById("client-cargo-date-to").addEventListener("change", renderClientCargoTab);
+    document.getElementById("client-cargo-shipment-list").addEventListener("click", (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const button = target?.closest("[data-client-cargo-shipment]");
+      if (!button) return;
+      const shipmentId = button.dataset.clientCargoShipment;
+      if (!getClientShipments().some((shipment) => shipment.id === shipmentId)) return;
+      selectedCargoShipmentId = shipmentId;
+      renderClientCargoTab();
+    });
+    detailShipmentSelect.addEventListener("change", () => {
+      if (!shipments.some((shipment) => shipment.id === detailShipmentSelect.value)) return;
+      selectedShipmentId = detailShipmentSelect.value;
+      render();
+    });
 
     clientSidebarToggle.addEventListener("click", () => {
       setClientSidebarOpen(!clientSidebar.classList.contains("is-open"));
@@ -1117,6 +1658,13 @@
     document.getElementById("client-fleet-list").addEventListener("click", (event) => {
       const button = event.target.closest("[data-client-fleet-id]");
       if (button) selectClientShipment(button.dataset.clientFleetId, true);
+    });
+    document.getElementById("client-cargo-list").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-client-cargo-details]");
+      if (!button || !shipments.some((shipment) => shipment.id === button.dataset.clientCargoDetails)) return;
+      selectedShipmentId = button.dataset.clientCargoDetails;
+      render();
+      switchClientTab("details");
     });
     document.getElementById("client-insp-details").addEventListener("click", () => {
       const shipmentId = document.getElementById("client-insp-details").dataset.shipmentId;
@@ -1189,26 +1737,45 @@
           collection(context.db, "artifacts", appId, "public", "data", "artalog_shipments"),
           where("clientName", "==", clientName)
         );
-        onSnapshot(shipmentsCol, (snapshot) => {
+        const participantShipmentsCol = query(
+          collection(context.db, "artifacts", appId, "public", "data", "artalog_shipments"),
+          where("clientVisibleTo", "array-contains", clientName)
+        );
+        let primaryShipments = [];
+        let sharedShipments = [];
+        const parseShipmentSnapshot = (snapshot) => snapshot.docs.map((docSnap) => {
+          const data = docSnap.data();
+          return {
+            ...data,
+            id: docSnap.id,
+            waypoints: parseJsonField(data.waypointsJson, data.waypoints || [hubCoords]),
+            stops: parseJsonField(data.stopsJson, data.stops || []),
+            timeline: parseJsonField(data.timelineJson, data.timeline || []),
+            epod: parseJsonField(data.epodJson, data.epod || null)
+          };
+        }).filter((shipment) => !shipment.deletedAt);
+        const renderClientShipmentSnapshots = () => {
           try {
-            shipments = snapshot.docs.map((docSnap) => {
-              const data = docSnap.data();
-              return {
-                ...data,
-                id: docSnap.id,
-                waypoints: parseJsonField(data.waypointsJson, data.waypoints || [hubCoords]),
-                stops: parseJsonField(data.stopsJson, data.stops || []),
-                timeline: parseJsonField(data.timelineJson, data.timeline || []),
-                epod: parseJsonField(data.epodJson, data.epod || null)
-              };
-            }).filter((shipment) => !shipment.deletedAt)
+            const uniqueShipments = new Map();
+            [...primaryShipments, ...sharedShipments].forEach((shipment) => uniqueShipments.set(shipment.id, shipment));
+            shipments = [...uniqueShipments.values()]
               .sort((a, b) => (a.doNumber || "").localeCompare(b.doNumber || ""));
             render();
           } catch (error) {
             console.error("Gagal memproses data pengiriman:", error);
           }
+        };
+        onSnapshot(shipmentsCol, (snapshot) => {
+          primaryShipments = parseShipmentSnapshot(snapshot);
+          renderClientShipmentSnapshots();
         }, (error) => {
-          console.error("Firestore client shipment listener error:", error);
+          console.error("Firestore primary client shipment listener error:", error);
+        });
+        onSnapshot(participantShipmentsCol, (snapshot) => {
+          sharedShipments = parseShipmentSnapshot(snapshot);
+          renderClientShipmentSnapshots();
+        }, (error) => {
+          console.error("Firestore shared client shipment listener error:", error);
         });
       } catch (error) {
         console.error("Inisialisasi Firebase client portal gagal:", error);

@@ -888,7 +888,7 @@ public final class NativeDriverActivity extends Activity {
             + "\n" + shipment.optString("destinationAddress", shipment.optString("destination", "—")));
         addDetail(details, "PIC penerima", shipment.optString("clientPic", "—"));
         addDetail(details, "Jenis kendaraan", shipment.optString("vehicleType", "—"));
-        addDetail(details, "Berat muatan", String.format(Locale.getDefault(), "%,.0f kg", shipment.optDouble("weightKg", 0)));
+        addDetail(details, "Berat muatan", formatShipmentWeight(shipment));
         addDetail(details, "Jenis muatan", shipment.optString("cargoDesc", "—"));
         content.addView(details);
         addSpace(content, 12);
@@ -944,7 +944,7 @@ public final class NativeDriverActivity extends Activity {
         addDetail(document, "Alamat bongkar", shipment.optString("destinationAddress", shipment.optString("destination", "-")));
         addDetail(document, "Armada & nomor polisi", shipment.optString("vehicleType", "-")
             + " • " + shipment.optString("nopol", "-"));
-        addDetail(document, "Berat muatan", String.format(Locale.getDefault(), "%,.0f kg", shipment.optDouble("weightKg", 0)));
+        addDetail(document, "Berat muatan", formatShipmentWeight(shipment));
         addDetail(document, "Deskripsi muatan", shipment.optString("cargoDesc", "-"));
         String instructions = shipment.optString("driverInstructions", "").trim();
         addDetail(document, "Instruksi khusus", instructions.isEmpty()
@@ -2103,6 +2103,13 @@ public final class NativeDriverActivity extends Activity {
         TextView row = text(label + "\n" + value, 13, NAVY, false);
         row.setPadding(0, dp(7), 0, dp(7));
         parent.addView(row);
+    }
+
+    private String formatShipmentWeight(JSONObject source) {
+        if (source == null || !source.has("weightKg") || source.isNull("weightKg")) return "—";
+        double weightKg = source.optDouble("weightKg", Double.NaN);
+        if (Double.isNaN(weightKg) || Double.isInfinite(weightKg) || weightKg <= 0) return "—";
+        return String.format(Locale.getDefault(), "%,.0f kg", weightKg);
     }
 
     private GradientDrawable roundDrawable(int color, int radius) {
