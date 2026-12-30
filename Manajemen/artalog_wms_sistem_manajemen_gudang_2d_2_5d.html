@@ -168,12 +168,27 @@
       }
     }
     @media (max-width: 640px) {
+      main {
+        padding-left: 0.75rem !important;
+        padding-right: 0.75rem !important;
+        padding-top: 1rem !important;
+        padding-bottom: 1.5rem !important;
+      }
       main :is(.grid, .flex) > *:not([class*="min-w-"]) {
         min-width: 0;
       }
       main :is(.overflow-x-auto, .overflow-x-scroll) {
         min-width: 0;
         max-width: 100%;
+        -webkit-overflow-scrolling: touch;
+      }
+      main h2 {
+        font-size: 1.125rem;
+        line-height: 1.3;
+      }
+      main :is(input[type="text"], input[type="search"], input[type="number"], input[type="date"], input[type="month"], input[type="time"], input[type="email"], input[type="url"], input[type="password"], select, textarea) {
+        max-width: 100%;
+        font-size: 14px;
       }
       #stock-list-scroll-top {
         display: none;
@@ -184,6 +199,28 @@
       }
       #stock-list-scroll::-webkit-scrollbar {
         height: 6px;
+      }
+      #wms-sidebar {
+        height: 100dvh;
+        max-height: 100dvh;
+        width: min(18rem, 86vw);
+      }
+      #tab-stocklist .speriod-btn,
+      #tab-gate .gfilter-btn {
+        font-size: 11px;
+        padding: 0.375rem 0.625rem;
+      }
+      #toast-container {
+        left: 0.75rem;
+        right: 0.75rem;
+        bottom: 0.75rem;
+        max-width: calc(100vw - 1.5rem);
+      }
+    }
+    @media (max-width: 1023px) {
+      #wms-sidebar {
+        height: 100dvh;
+        max-height: 100dvh;
       }
     }
     canvas {
@@ -261,57 +298,61 @@
        HEADER UTAMA & IDENTITAS SESI WMS
   ====================================================================== -->
   <header class="bg-[#0F2A4A] text-white shadow-lg sticky top-0 z-40 border-b border-blue-900">
-    <div class="max-w-[1520px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="max-w-[1520px] mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
       <!-- Identitas Korporat PT Artha Tama Logistik -->
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
         <button id="btn-toggle-sidebar" type="button" onclick="toggleWmsSidebar()" aria-label="Buka menu navigasi" class="lg:hidden p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition shrink-0">
           <i data-lucide="menu" class="w-5 h-5"></i>
         </button>
-        <div class="w-10 h-10 rounded-xl bg-white text-[#0F2A4A] flex items-center justify-center shadow-md shrink-0">
-          <img src="../monitoring/artalog-logo.png" alt="ARTALOG" class="w-8 h-8 object-contain">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white text-[#0F2A4A] flex items-center justify-center shadow-md shrink-0">
+          <img src="../monitoring/artalog-logo.png" alt="ARTALOG" class="w-7 h-7 sm:w-8 sm:h-8 object-contain">
         </div>
-        <div>
+        <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="font-extrabold text-base sm:text-lg tracking-tight leading-none">ARTALOG <span class="text-sky-300">WMS</span></h1>
+            <h1 class="font-extrabold text-sm sm:text-lg tracking-tight leading-none truncate">ARTALOG <span class="text-sky-300">WMS</span></h1>
             <span class="hidden sm:inline-block text-[10px] font-mono uppercase tracking-wider bg-blue-950/80 border border-blue-400/30 px-2 py-0.5 rounded text-sky-200">
               Gudang Utama Gunung Putri
             </span>
           </div>
-          <p class="text-[11px] text-blue-200 mt-0.5">PT Artha Tama Logistik — Manajemen Gudang Terpadu, Layout Denah 2D & Bongkar Muat</p>
+          <p class="hidden sm:block text-[11px] text-blue-200 mt-0.5">PT Artha Tama Logistik — Manajemen Gudang Terpadu, Layout Denah 2D & Bongkar Muat</p>
         </div>
       </div>
 
       <!-- Identitas Sesi & Export Excel -->
-      <div class="flex flex-wrap items-center gap-2.5">
-        <div id="wms-account-badge" class="bg-blue-950/90 px-3 py-2 rounded-xl border border-blue-700/60 text-xs font-bold flex items-center gap-1.5">
-          <i data-lucide="user-round-check" class="w-3.5 h-3.5"></i>
-          <span id="wms-account-label">Memeriksa sesi…</span>
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2.5 w-full sm:w-auto justify-between sm:justify-end">
+        <div id="wms-account-badge" class="bg-blue-950/90 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border border-blue-700/60 text-[11px] sm:text-xs font-bold flex items-center gap-1.5 min-w-0 max-w-[145px] sm:max-w-none">
+          <i data-lucide="user-round-check" class="w-3.5 h-3.5 shrink-0"></i>
+          <span id="wms-account-label" class="truncate">Memeriksa sesi…</span>
         </div>
 
-        <button onclick="exportAllToExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold text-xs flex items-center gap-1.5 shadow-md transition">
-          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-          <span>Export Laporan Excel (.xlsx)</span>
-        </button>
+        <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <button onclick="exportAllToExcel()" title="Export Laporan Excel (.xlsx)" aria-label="Export Laporan Excel (.xlsx)" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold text-[11px] sm:text-xs flex items-center gap-1.5 shadow-md transition">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4 shrink-0"></i>
+            <span class="sm:hidden">Excel</span>
+            <span class="hidden sm:inline">Export Laporan Excel (.xlsx)</span>
+          </button>
 
-        <button id="btn-reset-wms" onclick="openWipeoutModal()" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-md transition" title="Wipeout seluruh data WMS (Admin khusus, terkunci sandi)">
-          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-          <span>Wipeout Data</span>
-        </button>
-        <button id="btn-wms-logout" type="button" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-blue-100 text-xs font-bold transition" title="Keluar dari sesi WMS">Keluar</button>
+          <button id="btn-reset-wms" onclick="openWipeoutModal()" class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-[11px] sm:text-xs font-extrabold flex items-center gap-1.5 shadow-md transition" title="Wipeout seluruh data WMS (Admin khusus, terkunci sandi)" aria-label="Wipeout Data">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5 shrink-0"></i>
+            <span class="hidden sm:inline">Wipeout Data</span>
+            <span class="sm:hidden">Wipe</span>
+          </button>
+          <button id="btn-wms-logout" type="button" class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 text-blue-100 text-[11px] sm:text-xs font-bold transition" title="Keluar dari sesi WMS">Keluar</button>
+        </div>
       </div>
     </div>
 
     <!-- Banner Status Hak Akses -->
-    <div class="bg-[#1D4ED8] border-t border-blue-500/40 px-4 sm:px-6 py-1.5 text-xs">
-      <div class="max-w-[1520px] mx-auto flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2 text-blue-50">
-          <span id="role-badge-pill" class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-extrabold text-[10px] uppercase tracking-wider">
+    <div class="bg-[#1D4ED8] border-t border-blue-500/40 px-3 sm:px-6 py-1.5 text-[11px] sm:text-xs">
+      <div class="max-w-[1520px] mx-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <div class="flex items-center gap-2 text-blue-50 min-w-0">
+          <span id="role-badge-pill" class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-extrabold text-[10px] uppercase tracking-wider truncate max-w-full">
             MODE ADMIN (KONTROL PENUH)
           </span>
         </div>
-        <div class="font-mono text-[11px] text-sky-100 flex items-center gap-3">
-          <span id="header-warehouse-dim">Gudang: 40m × 25m × 6m</span>
-          <span>•</span>
+        <div class="font-mono text-[10px] sm:text-[11px] text-sky-100 flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+          <span id="header-warehouse-dim" class="hidden sm:inline">Gudang: 40m × 25m × 6m</span>
+          <span class="hidden sm:inline">•</span>
           <span id="wms-sync-status" role="status">Menghubungkan ke server…</span>
           <button id="wms-sync-retry" onclick="retryWmsSync()" class="hidden underline font-bold">Ulangi</button>
           <span>•</span>
@@ -326,10 +367,10 @@
   ====================================================================== -->
   <div id="wms-sidebar-backdrop" onclick="toggleWmsSidebar(false)" class="hidden fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-40 lg:hidden"></div>
   <div class="flex-1 w-full flex items-start relative">
-    <aside id="wms-sidebar" class="fixed inset-y-0 left-0 z-50 w-72 -translate-x-full lg:translate-x-0 lg:fixed lg:self-start lg:z-20 lg:w-64 shrink-0 border-r shadow-xl lg:shadow-none transition-transform duration-200 flex flex-col max-h-screen">
+    <aside id="wms-sidebar" class="fixed inset-y-0 left-0 z-50 w-72 max-w-[86vw] -translate-x-full lg:translate-x-0 lg:fixed lg:self-start lg:z-20 lg:w-64 shrink-0 border-r shadow-xl lg:shadow-none transition-transform duration-200 flex flex-col h-[100dvh] lg:h-auto lg:max-h-screen">
       <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100 lg:hidden">
         <span class="font-extrabold text-sm text-[#0F2A4A]">Menu Modul WMS</span>
-        <button type="button" onclick="toggleWmsSidebar(false)" aria-label="Tutup menu" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+        <button type="button" onclick="toggleWmsSidebar(false)" aria-label="Tutup menu" class="p-1.5 rounded-lg hover:bg-white/15 text-blue-100 shrink-0">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
@@ -413,7 +454,7 @@
           <span class="text-xs font-bold text-slate-600">Tampilan data</span>
           <div class="flex items-center gap-1.5">
             <button type="button" onclick="adjustWmsDisplayZoom(-1)" aria-label="Perkecil tampilan data" class="h-9 w-9 rounded-lg border border-slate-200 text-lg font-bold text-[#0F2A4A] active:bg-blue-50">−</button>
-            <span id="wms-display-zoom-label" aria-live="polite" class="min-w-[3.5rem] text-center text-xs font-bold text-slate-700">80%</span>
+            <span id="wms-display-zoom-label" aria-live="polite" class="min-w-[3.5rem] text-center text-xs font-bold text-slate-700">100%</span>
             <button type="button" onclick="adjustWmsDisplayZoom(1)" aria-label="Perbesar tampilan data" class="h-9 w-9 rounded-lg border border-slate-200 text-lg font-bold text-[#0F2A4A] active:bg-blue-50">+</button>
             <button type="button" onclick="resetWmsDisplayZoom()" class="ml-1 rounded-lg px-2 py-2 text-xs font-bold text-blue-700 active:bg-blue-50">Reset</button>
           </div>
@@ -433,7 +474,7 @@
            VIEW KHUSUS KLIEN: GARIS BESAR (OVERVIEW READ-ONLY)
       ================================================================== -->
       <div id="client-overview-container" class="hidden space-y-6">
-        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0F2A4A] via-[#133A63] to-[#0D9488] text-white p-6 shadow-lg">
+        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0F2A4A] via-[#133A63] to-[#0D9488] text-white p-4 sm:p-6 shadow-lg">
           <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex items-center gap-4">
               <img id="client-ov-company-logo" class="hidden h-16 w-16 shrink-0 rounded-2xl bg-white object-contain p-2 shadow-md" alt="">
@@ -460,13 +501,13 @@
         </div>
 
         <!-- 4 KPI Utama Klien (Tanpa Duplikat) -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+        <div class="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200/80 shadow-xs min-w-0">
             <div class="flex items-center justify-between">
               <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Total Unit Stok</span>
               <span class="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center"><i data-lucide="boxes" class="w-4 h-4"></i></span>
             </div>
-            <p id="client-ov-units" class="font-mono font-extrabold text-2xl text-[#0F2A4A] mt-3">0</p>
+            <p id="client-ov-units" class="font-mono font-extrabold text-xl sm:text-2xl text-[#0F2A4A] mt-2 sm:mt-3 break-words">0</p>
             <p class="text-[11px] text-slate-400 mt-1">Saldo aktif di gudang</p>
           </div>
           <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
@@ -474,7 +515,7 @@
               <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Total SKU Aktif</span>
               <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center"><i data-lucide="package" class="w-4 h-4"></i></span>
             </div>
-            <p id="client-ov-skus" class="font-mono font-extrabold text-2xl text-[#0F2A4A] mt-3">0</p>
+            <p id="client-ov-skus" class="font-mono font-extrabold text-xl sm:text-2xl text-[#0F2A4A] mt-2 sm:mt-3 break-words">0</p>
             <p id="client-ov-zero-sku" class="text-[11px] text-slate-400 mt-1">0 SKU bersaldo nol</p>
           </div>
           <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
@@ -482,7 +523,7 @@
               <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Total Volume</span>
               <span class="w-8 h-8 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center"><i data-lucide="box" class="w-4 h-4"></i></span>
             </div>
-            <p id="client-ov-volume" class="font-mono font-extrabold text-2xl text-[#0F2A4A] mt-3">0 m³</p>
+            <p id="client-ov-volume" class="font-mono font-extrabold text-xl sm:text-2xl text-[#0F2A4A] mt-2 sm:mt-3 break-words">0 m³</p>
             <p id="client-ov-weight" class="text-[11px] text-slate-400 mt-1">0 kg tercatat</p>
           </div>
           <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
@@ -490,7 +531,7 @@
               <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Tagihan Aktif</span>
               <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center"><i data-lucide="receipt" class="w-4 h-4"></i></span>
             </div>
-            <p id="client-ov-billing" class="font-mono font-extrabold text-xl text-[#0F2A4A] mt-3">Rp 0</p>
+            <p id="client-ov-billing" class="font-mono font-extrabold text-lg sm:text-xl text-[#0F2A4A] mt-2 sm:mt-3 break-words">Rp 0</p>
             <p id="client-ov-billing-sub" class="text-[11px] text-slate-400 mt-1">0 invoice belum lunas</p>
           </div>
         </div>
@@ -517,7 +558,7 @@
         <!-- 2 Kolom Garis Besar: Stok & Opname Terkini -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+            <div class="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 class="font-extrabold text-sm text-[#0F2A4A]">Garis Besar Stok Gudang</h3>
                 <p class="text-[11px] text-slate-500">Ringkasan barang aktif milik perusahaan Anda</p>
@@ -527,7 +568,7 @@
             <div id="client-ov-stock-list" class="p-4 divide-y divide-slate-100"></div>
           </div>
           <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+            <div class="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 class="font-extrabold text-sm text-[#0F2A4A]">Ringkasan Opname Terakhir</h3>
                 <p class="text-[11px] text-slate-500">Status kecocokan stok sistem &amp; fisik</p>
@@ -544,7 +585,7 @@
       ================================================================== -->
       <div id="ops-dashboard-container" class="space-y-6">
         <!-- Header Ringkas & Bersih (Tanpa Angka Duplikat) -->
-        <div class="rounded-3xl bg-gradient-to-r from-[#0F2A4A] via-[#153966] to-[#1D4ED8] text-white px-6 py-5 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="rounded-3xl bg-gradient-to-r from-[#0F2A4A] via-[#153966] to-[#1D4ED8] text-white px-4 sm:px-6 py-4 sm:py-5 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
           <div class="space-y-1">
             <div class="inline-flex items-center gap-2 text-[11px] font-bold text-sky-200">
               <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -576,10 +617,10 @@
           <!-- Kiri (7 kolom): Neraca Arus Barang & Distribusi Perusahaan -->
           <div class="lg:col-span-7 space-y-5">
             <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs space-y-4">
-              <div class="flex items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 class="font-extrabold text-sm text-[#0F2A4A] flex items-center gap-2">
-                    <i data-lucide="activity" class="w-4 h-4 text-emerald-600"></i>
+                    <i data-lucide="activity" class="w-4 h-4 text-emerald-600 shrink-0"></i>
                     <span>Arus Barang Hari Ini (Inbound vs Outbound)</span>
                   </h3>
                   <p class="text-[11px] text-slate-500">Perbandingan pergerakan unit masuk dan keluar</p>
@@ -614,7 +655,7 @@
                 </div>
                 <span id="dash-stock-count" class="text-[11px] font-mono font-bold px-2.5 py-1 rounded-lg bg-blue-50 text-[#0F2A4A] border border-blue-100">0 SKU</span>
               </div>
-              <div class="flex items-center gap-5 pt-1">
+              <div class="flex flex-col sm:flex-row items-center gap-4 sm:gap-5 pt-1">
                 <div id="dash-stock-donut" class="relative w-28 h-28 shrink-0 flex items-center justify-center"></div>
                 <div id="dash-stock-bars" class="flex-1 space-y-2.5 min-w-0"></div>
               </div>
@@ -658,7 +699,7 @@
             </button>
           </div>
         </div>
-        <div id="dash-billing-kpi-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div id="dash-billing-kpi-grid" class="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3">
           <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
             <span class="text-[10px] font-bold uppercase text-slate-400 block">Subtotal Tagihan</span>
             <p id="dash-bill-subtotal" class="font-mono font-extrabold text-base text-slate-900 mt-1">Rp 0</p>
@@ -699,7 +740,7 @@
         </div>
         <div id="wms-activity-content" class="hidden">
           <div class="mt-4 flex flex-wrap items-end gap-3">
-            <label class="min-w-52 flex-1 text-[11px] font-bold text-slate-600">
+            <label class="w-full sm:w-auto sm:min-w-52 flex-1 text-[11px] font-bold text-slate-600">
               Akun
               <select id="wms-activity-account-filter" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
                 <option value="">Semua akun</option>
@@ -709,7 +750,7 @@
           </div>
           <p id="wms-activity-status" class="mt-3 text-xs text-slate-500" role="status" aria-live="polite">Memuat riwayat aktivitas…</p>
           <div id="wms-activity-list" class="mt-2 divide-y divide-slate-100"></div>
-          <div id="wms-activity-pagination" class="mt-3 hidden items-center justify-between gap-3">
+          <div id="wms-activity-pagination" class="mt-3 hidden flex-wrap items-center justify-center sm:justify-between gap-2 sm:gap-3">
             <button id="wms-activity-previous" type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">← Sebelumnya</button>
             <div class="flex flex-col items-center gap-2 sm:flex-row">
               <span id="wms-activity-page" class="text-xs font-semibold text-slate-600" aria-live="polite"></span>
@@ -816,10 +857,10 @@
             <span class="text-slate-500" id="canvas-help-text">Seret zona atau blok untuk memindahkan • Tarik sudut kanan bawah untuk mengubah ukuran • Scroll untuk zoom</span>
           </div>
 
-          <div id="canvas-stage" class="relative w-full h-[65vh] min-h-[440px] max-h-[820px] sm:h-[580px] bg-slate-900 overflow-hidden">
-            <button type="button" id="btn-map-fullscreen" onclick="toggleMapFullscreen()" class="absolute top-3 right-3 z-20 px-3 py-2 rounded-lg bg-slate-950/85 hover:bg-slate-800 text-white border border-slate-600 shadow-lg text-xs font-bold flex items-center gap-1.5" title="Buka peta layar penuh" aria-label="Buka peta layar penuh">
+          <div id="canvas-stage" class="relative w-full h-[54vh] min-h-[340px] max-h-[600px] sm:h-[580px] sm:max-h-[820px] bg-slate-900 overflow-hidden">
+            <button type="button" id="btn-map-fullscreen" onclick="toggleMapFullscreen()" class="absolute top-2.5 right-2.5 z-20 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg bg-slate-950/85 hover:bg-slate-800 text-white border border-slate-600 shadow-lg text-xs font-bold flex items-center gap-1.5" title="Buka peta layar penuh" aria-label="Buka peta layar penuh">
               <i data-lucide="maximize" class="w-4 h-4"></i>
-              <span>Layar Penuh</span>
+              <span class="hidden sm:inline">Layar Penuh</span>
             </button>
             <div id="pane-2d" class="relative w-full h-full">
               <span class="absolute top-2.5 left-2.5 z-10 px-2 py-0.5 rounded bg-slate-950/80 text-sky-300 font-mono text-[10px] font-bold border border-slate-700 pointer-events-none">DENAH 2D • VISUAL LAYOUT</span>
@@ -827,7 +868,7 @@
             </div>
 
             <!-- Legenda Zona & Koordinat Kursor -->
-            <div class="absolute bottom-3 left-3 z-10 bg-slate-950/85 backdrop-blur-xs text-white p-2.5 rounded-xl border border-slate-700/80 text-[11px] space-y-1.5 max-w-[330px] pointer-events-none">
+            <div class="absolute bottom-2.5 left-2.5 right-2.5 sm:right-auto z-10 bg-slate-950/85 backdrop-blur-xs text-white p-2 sm:p-2.5 rounded-xl border border-slate-700/80 text-[10px] sm:text-[11px] space-y-1 sm:space-y-1.5 sm:max-w-[330px] pointer-events-none">
               <div class="font-bold text-sky-300 flex items-center justify-between gap-4">
                 <span>Zona Gudang</span>
                 <span class="font-mono text-[10px] text-emerald-400" id="cursor-coord-readout">X: 0m, Y: 0m</span>
@@ -1014,7 +1055,7 @@
             <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
             <span id="stock-filter-count" class="font-bold text-sky-300">Menampilkan 0 dari 0 stok</span>
           </div>
-          <div class="flex flex-wrap items-center gap-4 font-mono text-[11px]">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:gap-4 font-mono text-[11px]">
             <span>Stok Akhir: <strong id="stock-sum-ending" class="text-sky-200">0 Unit</strong></span>
             <span>Inbound: <strong id="stock-sum-inbound" class="text-emerald-300">+0 Unit</strong></span>
             <span>Outbound: <strong id="stock-sum-outbound" class="text-amber-300">-0 Unit</strong></span>
@@ -1129,8 +1170,8 @@
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2">
-            <div class="flex items-center gap-2 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-xl">
-              <i data-lucide="calendar" class="w-4 h-4 text-[#0F2A4A]"></i>
+            <div class="flex flex-wrap items-center gap-2 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-xl w-full sm:w-auto">
+              <i data-lucide="calendar" class="w-4 h-4 text-[#0F2A4A] shrink-0"></i>
               <span class="text-xs font-bold text-[#0F2A4A]">Periode:</span>
               <label class="flex items-center gap-1 text-xs font-semibold text-slate-700">Dari
                 <input type="date" id="gate-date-from" onchange="onGateDateChange()" class="bg-white border border-blue-300 rounded-lg px-2 py-1 text-xs font-mono font-bold text-slate-900" />
@@ -1153,7 +1194,7 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+            <div class="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-xl w-full sm:w-auto">
               <button onclick="setGateFilter('all')" data-gfilter="all" class="gfilter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-[#0F2A4A] shadow-xs">Semua Arus</button>
               <button onclick="setGateFilter('Inbound')" data-gfilter="Inbound" class="gfilter-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600">Inbound (Bongkar)</button>
               <button onclick="setGateFilter('Outbound')" data-gfilter="Outbound" class="gfilter-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600">Outbound (Muat)</button>
@@ -1165,7 +1206,7 @@
               <option value="all">Semua Perusahaan Klien</option>
             </select>
 
-            <div class="relative w-52">
+            <div class="relative w-full sm:w-52">
               <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
               <input type="text" id="gate-search" oninput="renderGateLogs()" placeholder="Cari DO, Nopol, Barang, SKU..." class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-[#0F2A4A]" />
             </div>
@@ -1175,7 +1216,7 @@
         <!-- Strip KPI Perbandingan Inbound (Bongkar) vs Outbound (Muat) -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-100 text-xs">
           <!-- Ringkasan Inbound -->
-          <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 flex items-center justify-between gap-3">
+          <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-2.5">
               <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
                 <i data-lucide="arrow-down-left" class="w-5 h-5"></i>
@@ -1192,7 +1233,7 @@
           </div>
 
           <!-- Ringkasan Outbound -->
-          <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3 flex items-center justify-between gap-3">
+          <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-2.5">
               <div class="w-9 h-9 rounded-xl bg-amber-600 text-white flex items-center justify-center shrink-0">
                 <i data-lucide="arrow-up-right" class="w-5 h-5"></i>
@@ -1223,7 +1264,7 @@
           </div>
 
           <form id="form-gate-arrival" onsubmit="handleAddSingleTruckLog(event)" class="space-y-2.5 text-xs">
-            <div class="grid grid-cols-2 gap-2">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div>
                 <label class="block font-bold text-slate-700 mb-1">Tanggal</label>
                 <input type="date" id="gate-single-date" required class="w-full px-2.5 py-2 rounded-xl border border-slate-300 font-mono font-bold text-slate-900" />
@@ -1249,7 +1290,7 @@
                 <p id="gate-master-search-feedback" class="mt-1 text-[10px] text-slate-500" aria-live="polite">Ketik kode atau nama untuk menyaring pilihan.</p>
               </div>
 
-              <div class="grid grid-cols-3 gap-2">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <div>
                   <label class="block text-[11px] font-bold text-slate-700 mb-1">Qty Produk (Unit)</label>
                   <input type="number" id="gate-qty" min="1" max="100000" value="60" oninput="recalcSingleGateWeight()" required class="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-mono font-extrabold text-[#1D4ED8] bg-white" />
@@ -1281,7 +1322,7 @@
               </label>
               <div id="gate-return-cargo-fields" class="hidden space-y-2 border-t border-amber-200 pt-2">
                 <p class="text-[10px] text-amber-900">Data ini akan menjadi transaksi Outbound terpisah, tetapi tahapan dan jam mengikuti mobil yang sama.</p>
-                <div class="grid grid-cols-2 gap-2">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <label class="block">
                     <span class="block font-bold text-slate-700 mb-1">Klien Outbound</span>
                     <select id="gate-return-client" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-semibold bg-white"></select>
@@ -1299,7 +1340,7 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-2">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div>
                 <label class="block font-bold text-slate-700 mb-1">Perusahaan Klien <span class="text-red-600">*</span></label>
                 <select id="gate-client" onchange="onSingleGateClientChange()" required class="w-full px-2.5 py-2 rounded-xl border border-slate-300 font-semibold text-slate-900 bg-white"></select>
@@ -1310,7 +1351,7 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-2">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div>
                 <label class="block font-bold text-slate-700 mb-1">Nomor Polisi <span class="text-red-600">*</span></label>
                 <input type="text" id="gate-plate" required placeholder="B 9482 ART" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 font-mono font-bold uppercase text-slate-900" />
@@ -1321,7 +1362,7 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-2">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div>
                 <label class="block font-bold text-slate-700 mb-1">Vendor / Ekspedisi <span class="text-red-600">*</span></label>
                 <select id="gate-vendor" onchange="onSingleGateVendorChange()" required class="w-full px-2.5 py-2 rounded-xl border border-slate-300 font-semibold text-slate-900 bg-white"></select>
@@ -1338,7 +1379,7 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-3 gap-2">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <div>
                 <label class="block font-bold text-slate-700 mb-1">Jam Masuk</label>
                 <input type="time" id="gate-time-in" required class="w-full px-2 py-2 rounded-xl border border-slate-300 font-mono font-bold" />
@@ -1366,7 +1407,7 @@
             <details class="rounded-xl border border-slate-200 bg-slate-50 p-3">
               <summary class="cursor-pointer font-bold text-slate-700">Data tambahan untuk sheet Daily Stock (opsional)</summary>
               <p class="mt-1 text-[10px] text-slate-500">Isi referensi transaksi yang tersedia. Nilai ini tersimpan pada setiap SKU dalam mobil tersebut.</p>
-              <div id="gate-daily-stock-export-fields" class="grid grid-cols-2 gap-2 mt-2"></div>
+              <div id="gate-daily-stock-export-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2"></div>
             </details>
 
             <label class="flex items-center gap-2 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl cursor-pointer">
@@ -1390,7 +1431,7 @@
               <p class="text-[11px] text-slate-500">Pilih format tampilan tabel sesuai kebutuhan operasional armada atau laporan mutasi stok klien.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <div class="bg-slate-200/80 p-1 rounded-xl flex items-center gap-1 text-xs">
+              <div class="bg-slate-200/80 p-1 rounded-xl flex flex-wrap items-center gap-1 text-xs w-full sm:w-auto">
                 <button type="button" onclick="setGateReportView('inout')" id="btn-repview-inout" class="px-3 py-1.5 rounded-lg font-bold bg-[#0F2A4A] text-white shadow-xs transition">
                   1. Lap. Inbound & Outbound Produk
                 </button>
@@ -1445,8 +1486,8 @@
             Tanggal Input:
             <input type="date" id="opname-entry-date" onchange="setOpnameEntryDate()" class="bg-white border border-emerald-300 rounded-lg px-2 py-1 font-mono font-bold text-slate-900" />
           </label>
-          <div class="flex items-center gap-1.5 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-xl">
-            <i data-lucide="calendar" class="w-4 h-4 text-[#0F2A4A]"></i>
+          <div class="flex flex-wrap items-center gap-1.5 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-xl w-full sm:w-auto">
+            <i data-lucide="calendar" class="w-4 h-4 text-[#0F2A4A] shrink-0"></i>
             <span class="font-bold text-[#0F2A4A]">Filter Periode:</span>
             <label class="flex items-center gap-1 font-semibold text-slate-700">Dari
               <input type="date" id="opname-date-from" onchange="renderStockOpnameTab()" class="bg-white border border-blue-300 rounded-lg px-2 py-1 font-mono font-bold text-slate-900" />
@@ -1457,9 +1498,9 @@
             <span id="opname-date-range-error" class="hidden font-semibold text-red-600">Tanggal awal tidak boleh setelah tanggal akhir.</span>
           </div>
 
-          <div class="flex items-center gap-1.5">
+          <div class="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
             <span class="font-bold text-slate-600">Perusahaan Klien:</span>
-            <select id="opname-client-filter" onchange="renderStockOpnameTab()" class="px-3 py-2 rounded-xl border border-slate-300 font-bold text-slate-800 bg-white min-w-[220px]">
+            <select id="opname-client-filter" onchange="renderStockOpnameTab()" class="px-3 py-2 rounded-xl border border-slate-300 font-bold text-slate-800 bg-white w-full sm:w-auto sm:min-w-[220px]">
               <option value="all">Semua Perusahaan Klien</option>
             </select>
           </div>
@@ -1530,8 +1571,8 @@
           <p class="text-xs text-slate-500">Catatan kronologis seluruh pergerakan Inbound, Outbound, Stock Adjustment, dan Stock Opname.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <div class="flex items-center gap-1.5 bg-blue-50 border border-blue-200 px-2.5 py-1.5 rounded-xl text-xs">
-            <i data-lucide="calendar" class="w-3.5 h-3.5 text-[#0F2A4A]"></i>
+          <div class="flex flex-wrap items-center gap-1.5 bg-blue-50 border border-blue-200 px-2.5 py-1.5 rounded-xl text-xs w-full sm:w-auto">
+            <i data-lucide="calendar" class="w-3.5 h-3.5 text-[#0F2A4A] shrink-0"></i>
             <span class="font-bold text-[#0F2A4A]">Periode:</span>
             <label class="flex items-center gap-1 font-semibold text-slate-700">Dari
               <input type="date" id="history-date-from" onchange="renderInventoryHistory()" class="bg-white border border-blue-300 rounded-lg px-2 py-1 font-mono font-bold text-slate-900" />
@@ -1541,7 +1582,7 @@
             </label>
             <span id="history-date-range-error" class="hidden font-semibold text-red-600">Tanggal awal tidak boleh setelah tanggal akhir.</span>
           </div>
-          <select id="history-client-filter" onchange="renderInventoryHistory()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-800 bg-white max-w-[230px]">
+          <select id="history-client-filter" onchange="renderInventoryHistory()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-800 bg-white w-full sm:w-auto sm:max-w-[230px]">
             <option value="all">Semua Perusahaan Klien</option>
           </select>
           <select id="history-type-filter" onchange="renderInventoryHistory()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-800 bg-white">
@@ -1777,7 +1818,7 @@
             Sampai Tanggal
             <input type="date" id="billing-period-to" onchange="renderBillingTab(); renderDashboardBillingSummary();" class="mt-1 block rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono font-bold text-slate-800" />
           </label>
-          <label id="billing-company-filter-wrap" class="hidden text-[11px] font-bold text-slate-600 min-w-[200px]">
+          <label id="billing-company-filter-wrap" class="hidden text-[11px] font-bold text-slate-600 w-full sm:w-auto sm:min-w-[200px]">
             Filter Perusahaan
             <select id="billing-company-filter" onchange="renderBillingTab()" class="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800">
               <option value="all">Semua Perusahaan</option>
@@ -1798,8 +1839,8 @@
       </div>
 
       <!-- KPI RINGKASAN TAGIHAN -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+      <div class="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-xs min-w-0">
           <span class="text-[10px] font-bold uppercase text-slate-400">Subtotal Periode</span>
           <p id="bill-kpi-subtotal" class="font-mono font-extrabold text-xl text-slate-900 mt-1">Rp 0</p>
         </div>
@@ -1906,7 +1947,7 @@
               Periode Sampai Tanggal
               <input type="date" id="inv-period-end" required class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 font-mono" />
             </label>
-            <div class="grid grid-cols-2 gap-2">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <label class="font-bold text-slate-700">
                 Tanggal Terbit
                 <input type="date" id="inv-issue-date" required class="mt-1 block w-full rounded-xl border border-slate-300 px-2.5 py-2 font-mono" />
@@ -2037,9 +2078,9 @@
   </div>
 
   <!-- LEMBAR CETAK INVOICE (TAMPIL SAAT PRINT / PREVIEW) -->
-  <div id="invoice-print-sheet" class="hidden fixed inset-0 z-[120] bg-slate-950/70 backdrop-blur-xs overflow-y-auto p-4 sm:p-8">
-    <div class="max-w-3xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 sm:p-10 space-y-6">
-      <div class="no-print flex items-center justify-between gap-3 border-b border-slate-200 pb-4">
+  <div id="invoice-print-sheet" class="hidden fixed inset-0 z-[120] bg-slate-950/70 backdrop-blur-xs overflow-y-auto p-2.5 sm:p-8">
+    <div class="max-w-3xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200 p-4 sm:p-10 space-y-6">
+      <div class="no-print flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
         <span class="font-extrabold text-sm text-[#0F2A4A]">Pratinjau Cetak Invoice</span>
         <div class="flex items-center gap-2">
           <button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl bg-[#0F2A4A] hover:bg-blue-900 text-white font-bold text-xs flex items-center gap-1.5">
@@ -2060,7 +2101,7 @@
   <!-- =====================================================================
        MODAL 2: MASTER PRODUK & PALLET TERPADU (TAMBAH / EDIT)
   ====================================================================== -->
-  <div id="modal-master" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
+  <div id="modal-master" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
       <div class="bg-[#0F2A4A] text-white px-5 py-4 flex items-center justify-between">
         <div>
@@ -2076,7 +2117,7 @@
         <input type="hidden" id="mst-id" />
 
         <!-- Pilihan Kategori Utama: Produk vs Pallet -->
-        <div class="grid grid-cols-2 gap-2.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <label class="cursor-pointer">
             <input type="radio" name="mst_main_type" value="Produk" checked onchange="onMasterMainTypeChange()" class="peer sr-only" />
             <div class="p-2.5 rounded-xl border-2 border-slate-200 peer-checked:border-[#1D4ED8] peer-checked:bg-blue-50 text-center font-bold text-slate-700 peer-checked:text-[#1D4ED8] transition flex items-center justify-center gap-2">
@@ -2093,7 +2134,7 @@
           </label>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block font-bold text-slate-700 mb-1">Kode SKU / Pallet <span class="text-red-600">*</span></label>
             <input type="text" id="mst-sku" required placeholder="ART-PRD-01" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono font-bold uppercase" />
@@ -2120,7 +2161,7 @@
           <input type="text" id="mst-name" required placeholder="Nama produk atau jenis pallet..." class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block font-bold text-slate-700 mb-1">Perusahaan Klien Default (Master)</label>
             <select id="mst-client" onchange="onMasterClientChange()" required class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold bg-white"></select>
@@ -2131,7 +2172,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-5 gap-2">
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
           <div>
             <label class="block text-[11px] font-bold text-slate-600 mb-1">Panjang (m)</label>
             <input type="number" step="0.01" id="mst-length-m" min="0.1" max="20" value="2.0" class="w-full px-2 py-2 rounded-xl border border-slate-300 font-mono font-bold" />
@@ -2184,7 +2225,7 @@
   <!-- =====================================================================
        MODAL 3: INPUT KEDATANGAN BANYAK MOBIL SEKALIGUS (BATCH INBOUND/OUTBOUND)
   ====================================================================== -->
-  <div id="modal-batch-gate" class="hidden fixed inset-0 bg-slate-950/65 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
+  <div id="modal-batch-gate" class="hidden fixed inset-0 bg-slate-950/65 backdrop-blur-xs z-50 flex items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-[1380px] w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
       <div class="bg-[#0F2A4A] text-white px-5 py-4 flex items-center justify-between">
         <div>
@@ -2225,7 +2266,7 @@
 
         <div id="batch-gate-tbody" class="space-y-3 max-h-[58vh] overflow-y-auto rounded-xl" aria-label="Daftar mobil dan SKU"></div>
 
-        <div class="flex items-center justify-between pt-2">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2">
           <span class="text-slate-500">Isi data mobil satu kali, lalu tambahkan setiap SKU dan jumlah muatannya.</span>
           <div class="flex gap-2">
             <button type="button" onclick="closeModal('modal-batch-gate')" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">Batal</button>
@@ -2239,7 +2280,7 @@
     </div>
   </div>
 
-  <div id="modal-gate-transaction-edit" class="hidden fixed inset-0 bg-slate-950/65 backdrop-blur-xs z-[55] flex items-center justify-center p-4 overflow-y-auto">
+  <div id="modal-gate-transaction-edit" class="hidden fixed inset-0 bg-slate-950/65 backdrop-blur-xs z-[55] flex items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
     <div class="my-auto w-full max-w-5xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
       <div class="flex items-center justify-between gap-3 bg-[#0F2A4A] px-5 py-4 text-white">
         <div>
@@ -2285,7 +2326,7 @@
     </div>
   </div>
 
-  <div id="modal-gate-adjustment" class="hidden fixed inset-0 bg-slate-950/65 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
+  <div id="modal-gate-adjustment" class="hidden fixed inset-0 bg-slate-950/65 backdrop-blur-xs z-50 flex items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
       <div class="bg-[#0F2A4A] text-white px-5 py-4 flex items-center justify-between">
         <div>
@@ -2348,7 +2389,7 @@
   <!-- =====================================================================
        MODAL 4: KUSTOMISASI INDIKATOR DASHBOARD (KPI)
   ====================================================================== -->
-  <div id="modal-kpi-config" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
+  <div id="modal-kpi-config" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
       <div class="bg-amber-500 text-slate-950 px-5 py-4 flex items-center justify-between">
         <div>
@@ -2365,7 +2406,7 @@
 
       <div class="p-5 space-y-4 text-xs max-h-[75vh] overflow-y-auto">
         <div id="kpi-config-list" class="space-y-3"></div>
-        <div class="flex justify-between items-center pt-3 border-t border-slate-200">
+        <div class="flex flex-wrap justify-between items-center gap-2 pt-3 border-t border-slate-200">
           <button type="button" onclick="resetKpiDefaults()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">
             Reset Default Indikator
           </button>
@@ -2381,7 +2422,7 @@
   <!-- =====================================================================
        MODAL 5: KELOLA ZONA GUDANG (KHUSUS ADMIN)
   ====================================================================== -->
-  <div id="modal-zones" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
+  <div id="modal-zones" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
       <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
         <div>
@@ -2407,7 +2448,7 @@
   <!-- =====================================================================
        MODAL 6: KONFIRMASI RESET DATA
   ====================================================================== -->
-  <div id="modal-reset" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+  <div id="modal-reset" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
     <form onsubmit="confirmWipeoutData(event)" class="bg-white rounded-2xl max-w-2xl w-full p-5 shadow-2xl border border-rose-200 space-y-4 text-xs max-h-[90vh] overflow-y-auto">
       <div class="flex items-start gap-3">
         <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
@@ -2478,7 +2519,7 @@
   <!-- =====================================================================
        MODAL 6B: TAMBAH STOK AWAL PRODUK
   ====================================================================== -->
-  <div id="modal-opening-balance" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-[60] flex items-center justify-center p-4 overflow-y-auto">
+  <div id="modal-opening-balance" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-[60] flex items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
     <form onsubmit="saveOpeningBalance(event)" class="bg-white rounded-2xl max-w-xl w-full p-5 shadow-2xl border border-violet-200 space-y-4 text-xs my-auto">
       <div class="flex items-start gap-3">
         <div class="w-10 h-10 rounded-xl bg-violet-100 text-violet-700 flex items-center justify-center shrink-0">
@@ -2521,7 +2562,7 @@
   <!-- =====================================================================
        MODAL 6C: IMPORT STOK AWAL CSV
   ====================================================================== -->
-  <div id="modal-bulk-opening-balance" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-[60] flex items-center justify-center p-4 overflow-y-auto">
+  <div id="modal-bulk-opening-balance" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-[60] flex items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
     <form onsubmit="saveBulkOpeningBalances(event)" class="bg-white rounded-2xl max-w-6xl w-full p-5 shadow-2xl border border-fuchsia-200 space-y-4 text-xs my-auto">
       <div class="flex items-start gap-3">
         <div class="w-10 h-10 rounded-xl bg-fuchsia-100 text-fuchsia-700 flex items-center justify-center shrink-0">
@@ -2555,7 +2596,7 @@
   <!-- =====================================================================
        MODAL 7: TAMBAH / EDIT MASTER PERUSAHAAN KLIEN
   ====================================================================== -->
-  <div id="modal-company" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
+  <div id="modal-company" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
       <div class="bg-[#0F2A4A] text-white px-5 py-4 flex items-center justify-between">
         <div>
@@ -2569,18 +2610,18 @@
 
       <form onsubmit="saveCompanyMaster(event)" class="p-5 space-y-3 text-xs">
         <input type="hidden" id="cmp-id" />
-        <div class="grid grid-cols-3 gap-2.5">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div>
             <label class="block font-bold text-slate-700 mb-1">Kode Klien <span class="text-red-600">*</span></label>
             <input type="text" id="cmp-code" required placeholder="CLN-HYD" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono font-bold uppercase" />
           </div>
-          <div class="col-span-2">
+          <div class="sm:col-span-2">
             <label class="block font-bold text-slate-700 mb-1">Nama Perusahaan Klien <span class="text-red-600">*</span></label>
             <input type="text" id="cmp-name" required maxlength="120" placeholder="Nama perusahaan" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-2.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
             <label class="block font-bold text-slate-700 mb-1">Sektor Industri</label>
             <input type="text" id="cmp-industry" required placeholder="Otomotif & Manufaktur" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
@@ -2591,7 +2632,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-2.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
             <label class="block font-bold text-slate-700 mb-1">Nama PIC & Kontak <span class="text-red-600">*</span></label>
             <input type="text" id="cmp-pic" required placeholder="Nama dan kontak PIC" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
@@ -2627,7 +2668,7 @@
   <!-- =====================================================================
        MODAL 8: TAMBAH / EDIT MASTER VENDOR PENGIRIMAN
   ====================================================================== -->
-  <div id="modal-vendor" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
+  <div id="modal-vendor" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
       <div class="bg-amber-600 text-white px-5 py-4 flex items-center justify-between">
         <div>
@@ -2641,18 +2682,18 @@
 
       <form onsubmit="saveVendorMaster(event)" class="p-5 space-y-3 text-xs">
         <input type="hidden" id="vnd-id" />
-        <div class="grid grid-cols-3 gap-2.5">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div>
             <label class="block font-bold text-slate-700 mb-1">Kode Vendor <span class="text-red-600">*</span></label>
             <input type="text" id="vnd-code" required placeholder="VND-01" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono font-bold uppercase" />
           </div>
-          <div class="col-span-2">
+          <div class="sm:col-span-2">
             <label class="block font-bold text-slate-700 mb-1">Nama Vendor / Ekspedisi <span class="text-red-600">*</span></label>
             <input type="text" id="vnd-name" required placeholder="Nama vendor" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-2.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
             <label class="block font-bold text-slate-700 mb-1">Jenis Armada Utama</label>
             <input type="text" id="vnd-fleet" required placeholder="CDD Long, Fuso, Wingbox, Tronton" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
@@ -2668,7 +2709,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-2.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
             <label class="block font-bold text-slate-700 mb-1">Koordinator / Dispatcher <span class="text-red-600">*</span></label>
             <input type="text" id="vnd-pic" required placeholder="Bpk. Wahyu (0812-5544-7788)" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
@@ -2692,7 +2733,7 @@
   </div>
 
   <!-- Toast Notifikasi -->
-  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+  <div id="toast-container" class="fixed bottom-3 left-3 right-3 sm:left-auto sm:bottom-5 sm:right-5 sm:max-w-sm z-[130] flex flex-col gap-2 pointer-events-none"></div>
 
   <!-- =====================================================================
        JAVASCRIPT: LOGIKA WMS, MASTER TERPADU, DENAH LAYOUT 2D & STYLED EXCEL
@@ -11264,7 +11305,7 @@
 
     const WMS_DISPLAY_ZOOM_KEY = 'artalog.wms.mobileDisplayZoom';
     const WMS_DISPLAY_ZOOM_LEVELS = [0.6, 0.7, 0.8, 0.9, 1];
-    let wmsDisplayZoom = 0.8;
+    let wmsDisplayZoom = 1;
 
     function applyWmsDisplayZoom() {
       const main = document.querySelector('main');

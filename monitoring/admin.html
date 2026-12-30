@@ -445,6 +445,25 @@
       gap: 8px;
       align-items: start;
     }
+    /* Mobile screen readability for A4/DO previews without changing print layout */
+    @media screen and (max-width: 639px) {
+      .document-do-header-brand {
+        flex: 0 0 auto;
+        width: 100%;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .document-preview-viewport {
+        padding: 10px;
+        -webkit-overflow-scrolling: touch;
+      }
+      .document-custom-row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      #printable-do-area {
+        padding: 14px !important;
+      }
+    }
     /* Print Styling for Surat Jalan (DO) and generated A4 documents */
     @media print {
       @page {
@@ -547,35 +566,35 @@
 <body class="bg-slate-100 text-slate-800 font-sans antialiased overflow-x-hidden selection:bg-sky-600 selection:text-white">
 
   <!-- Toast Notification Container -->
-  <div id="toast-container" class="fixed bottom-5 right-5 z-[9999] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none"></div>
+  <div id="toast-container" class="fixed bottom-3 left-3 right-3 sm:left-auto sm:bottom-5 sm:right-5 sm:max-w-sm sm:w-full z-[9999] flex flex-col gap-2.5 pointer-events-none"></div>
 
   <!-- Main Application Shell -->
   <div class="min-h-screen flex flex-col">
 
     <!-- TOP COMMAND CENTER HEADER (#0F172A) -->
     <header class="bg-navy-900 text-white border-b border-navy-700/80 sticky top-0 z-40 shadow-lg">
-      <div class="px-4 lg:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="px-3 sm:px-4 lg:px-6 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
         <!-- Brand & Company Identity -->
-        <div class="flex items-center gap-3.5">
+        <div class="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
           <button id="btn-toggle-sidebar" onclick="window.app.toggleSidebar()" class="lg:hidden p-2 rounded-lg bg-navy-800 hover:bg-navy-700 text-slate-200 transition" title="Menu Navigasi">
             <i class="fa-solid fa-bars text-base"></i>
           </button>
 
           <!-- Company logo -->
-          <div class="w-11 h-11 rounded-xl bg-white flex items-center justify-center shadow-md shadow-black/10 border border-slate-200 shrink-0">
-            <img class="w-9 h-7 object-contain" src="./artalog-logo.png" alt="ARTALOG">
+          <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-white flex items-center justify-center shadow-md shadow-black/10 border border-slate-200 shrink-0">
+            <img class="w-7 h-5 sm:w-9 sm:h-7 object-contain" src="./artalog-logo.png" alt="ARTALOG">
           </div>
 
-          <div>
+          <div class="min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
-              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-tight">
-                PT ARTHA TAMA LOGISTIK <span class="text-sky-300">(ARTALOG)</span>
+              <h1 class="text-sm sm:text-lg font-extrabold tracking-tight text-white leading-tight truncate">
+                <span class="sm:hidden">ARTALOG Fleet</span><span class="hidden sm:inline">PT ARTHA TAMA LOGISTIK <span class="text-sky-300">(ARTALOG)</span></span>
               </h1>
               <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-blue-600/30 text-blue-300 border border-blue-500/40">
                 Fleet Command Center
               </span>
             </div>
-            <div class="flex items-center gap-3 text-[11px] text-slate-300 mt-0.5 flex-wrap">
+            <div class="hidden sm:flex items-center gap-3 text-[11px] text-slate-300 mt-0.5 flex-wrap">
               <span class="flex items-center gap-1">
                 <i class="fa-solid fa-location-dot text-sky-400"></i>
                 Jl. Raya Kedep No. 02, Tlajung Udik, Gunung Putri, Kab. Bogor
@@ -589,7 +608,7 @@
         </div>
 
         <!-- Right Controls -->
-        <div class="flex items-center gap-2.5 sm:gap-3 ml-auto">
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-3 w-full sm:w-auto justify-between sm:justify-end sm:ml-auto">
           <!-- Real-Time WIB Clock -->
           <div class="hidden sm:flex flex-col items-end px-3 py-1 rounded-xl bg-navy-800 border border-navy-700">
             <span id="live-clock-time" class="font-mono text-sm font-bold text-white leading-none tabular-nums">--:--:-- WIB</span>
@@ -617,13 +636,15 @@
           </button>
 
           <!-- Primary CTA: + Buat Pengiriman / DO Baru -->
-          <button onclick="window.app.openCreateOrderModal()" class="flex items-center gap-2 px-3.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-sky-600 hover:bg-sky-700 active:scale-[0.99] text-white shadow-lg shadow-sky-500/25 transition">
+          <button onclick="window.app.openCreateOrderModal()" title="Buat Pengiriman / DO Baru" aria-label="Buat Pengiriman / DO Baru" class="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-sky-600 hover:bg-sky-700 active:scale-[0.99] text-white shadow-lg shadow-sky-500/25 transition">
             <i class="fa-solid fa-plus"></i>
-            <span>Buat Pengiriman / DO Baru</span>
+            <span class="sm:hidden">DO Baru</span>
+            <span class="hidden sm:inline">Buat Pengiriman / DO Baru</span>
           </button>
-          <button onclick="window.app.openDocumentGenerator()" class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-navy-800 hover:bg-navy-700 text-white border border-navy-700 transition" title="Buat form PO, DO, Surat Jalan, Invoice, BAST, atau Tanda Terima">
+          <button onclick="window.app.openDocumentGenerator()" class="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl text-xs font-bold bg-navy-800 hover:bg-navy-700 text-white border border-navy-700 transition" title="Buat form PO, DO, Surat Jalan, Invoice, BAST, atau Tanda Terima" aria-label="Dokumen A4">
             <i class="fa-solid fa-file-circle-plus text-sky-300"></i>
-            <span>Dokumen A4</span>
+            <span class="sm:hidden">A4</span>
+            <span class="hidden sm:inline">Dokumen A4</span>
           </button>
         </div>
       </div>
@@ -633,8 +654,14 @@
     <div class="flex flex-1 relative">
 
       <!-- SIDEBAR NAVIGATION (#0F172A) -->
-      <aside id="app-sidebar" class="fixed lg:static inset-y-0 left-0 z-30 w-64 bg-navy-900 text-slate-300 border-r border-navy-800 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out pt-16 lg:pt-0">
-        <div class="p-4 space-y-6 overflow-y-auto">
+      <aside id="app-sidebar" class="fixed lg:static inset-y-0 left-0 z-50 lg:z-auto w-72 max-w-[86vw] lg:w-64 h-[100dvh] lg:h-auto bg-navy-900 text-slate-300 border-r border-navy-800 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shadow-2xl lg:shadow-none">
+        <div class="flex items-center justify-between px-4 py-3 border-b border-navy-800 lg:hidden shrink-0">
+          <span class="text-sm font-extrabold text-white">Menu Fleet Command</span>
+          <button type="button" onclick="window.app.toggleSidebar()" class="p-1.5 rounded-lg text-slate-300 hover:bg-navy-800 hover:text-white" aria-label="Tutup menu navigasi">
+            <i class="fa-solid fa-xmark text-base"></i>
+          </button>
+        </div>
+        <div class="p-4 space-y-6 overflow-y-auto flex-1 min-h-0">
           <!-- Navigation Section -->
           <div>
             <p class="px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2">Command Menu</p>
@@ -775,13 +802,13 @@
       </aside>
 
       <!-- Mobile Sidebar Backdrop -->
-      <div id="sidebar-backdrop" onclick="window.app.toggleSidebar()" class="fixed inset-0 bg-slate-900/60 z-20 hidden lg:hidden"></div>
+      <div id="sidebar-backdrop" onclick="window.app.toggleSidebar()" class="fixed inset-0 bg-slate-900/60 z-40 hidden lg:hidden backdrop-blur-xs"></div>
 
       <!-- MAIN CONTENT AREA -->
-      <main class="flex-1 p-4 lg:p-6 space-y-5 max-w-full overflow-x-hidden">
+      <main class="flex-1 p-3 sm:p-4 lg:p-6 space-y-4 sm:space-y-5 max-w-full min-w-0 overflow-x-hidden">
 
         <!-- 1. KPI STRIP RINGKASAN OPERASIONAL -->
-        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+        <section class="grid grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
           <!-- KPI 1: Armada Aktif di Jalan -->
           <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm hover:shadow-md transition flex items-center justify-between">
             <div>
@@ -839,7 +866,7 @@
           </div>
 
           <!-- KPI 5: Peringatan / Kendala Aktif -->
-          <div onclick="window.app.openAlertsModal()" class="cursor-pointer bg-white rounded-2xl p-4 border border-slate-200/90 hover:border-red-300 shadow-sm hover:shadow-md transition flex items-center justify-between group">
+          <div onclick="window.app.openAlertsModal()" class="col-span-2 lg:col-span-1 cursor-pointer bg-white rounded-2xl p-3 sm:p-4 border border-slate-200/90 hover:border-red-300 shadow-sm hover:shadow-md transition flex items-center justify-between group min-w-0">
             <div>
               <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider group-hover:text-red-600 transition">Peringatan / Kendala</p>
               <div class="flex items-baseline gap-2 mt-1">
@@ -890,11 +917,11 @@
                 </div>
 
                 <!-- Leaflet Map Canvas Container -->
-                <div class="relative isolate w-full h-[460px] lg:h-[520px] bg-slate-200">
+                <div class="relative isolate w-full h-[340px] sm:h-[440px] lg:h-[520px] bg-slate-200">
                   <div id="fleet-map" class="w-full h-full z-10"></div>
 
                   <!-- Floating Map Telemetry Overlay (Bottom Left) -->
-                  <div class="absolute bottom-3 left-3 z-[500] bg-navy-900/95 backdrop-blur-md text-white px-3.5 py-2.5 rounded-xl border border-navy-700 shadow-xl max-w-xs">
+                  <div class="absolute bottom-2.5 left-2.5 right-2.5 sm:right-auto z-[500] bg-navy-900/95 backdrop-blur-md text-white px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl border border-navy-700 shadow-xl sm:max-w-xs">
                     <div class="flex items-center gap-2 text-[11px] font-bold text-sky-400">
                       <i class="fa-solid fa-crosshairs"></i>
                       <span>LOKASI ARMADA • FIREBASE</span>
@@ -927,7 +954,7 @@
               <!-- Selected Truck Telemetry Inspector Panel -->
               <div id="telemetry-inspector-card" class="bg-white rounded-2xl border-2 border-blue-600/30 shadow-md overflow-hidden">
                 <!-- Header -->
-                <div class="bg-navy-900 text-white px-4 py-3 flex items-center justify-between">
+                <div class="bg-navy-900 text-white px-3.5 sm:px-4 py-3 flex flex-wrap items-center justify-between gap-2">
                   <div class="flex items-center gap-2.5">
                     <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-xs">
                       <i class="fa-solid fa-truck"></i>
@@ -955,7 +982,7 @@
                 <!-- Telemetry Grid -->
                 <div class="p-4 space-y-3.5">
                   <!-- Driver & Kode Trip Supir Banner -->
-                  <div class="flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-200">
+                  <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
                     <div>
                       <p class="text-[10px] uppercase font-bold text-slate-400">Pengemudi Bertugas</p>
                       <p id="insp-driver" class="text-sm font-bold text-navy-900">—</p>
@@ -999,7 +1026,7 @@
                   </div>
 
                   <!-- GPS Coordinates -->
-                  <div class="px-3 py-2 rounded-xl bg-navy-950 text-slate-200 flex items-center justify-between text-xs font-mono">
+                  <div class="px-3 py-2 rounded-xl bg-navy-950 text-slate-200 flex flex-wrap items-center justify-between gap-1 text-xs font-mono">
                     <span class="text-slate-400">Koordinat terakhir:</span>
                     <span id="insp-coords" class="text-emerald-400 font-semibold tabular-nums">Belum ada GPS</span>
                   </div>
@@ -1066,7 +1093,7 @@
         <!-- TAB 2: DAFTAR PENGIRIMAN & SURAT JALAN (DO)                         -->
         <!-- =================================================================== -->
         <div id="tab-shipments" class="tab-view hidden space-y-4">
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-5">
             <!-- Header & Filters -->
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200">
               <div>
@@ -1074,11 +1101,11 @@
                 <p class="text-xs text-slate-500 mt-0.5">Kelola pengiriman yang masih berjalan. Pengiriman berstatus Selesai tersedia di Riwayat Pengiriman.</p>
               </div>
               <div class="flex flex-wrap items-center gap-2.5">
-                <div class="relative">
+                <div class="relative w-full sm:w-auto">
                   <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
-                  <input id="filter-search" oninput="window.app.renderShipmentsTable()" type="text" placeholder="Cari No. DO, Nopol, Klien, Supir..." class="pl-8 pr-3 py-2 rounded-xl border border-slate-300 text-xs w-60 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  <input id="filter-search" oninput="window.app.renderShipmentsTable()" type="text" placeholder="Cari No. DO, Nopol, Klien, Supir..." class="pl-8 pr-3 py-2 rounded-xl border border-slate-300 text-xs w-full sm:w-60 focus:outline-none focus:ring-2 focus:ring-blue-500" />
                 </div>
-                <select id="filter-vehicle" onchange="window.app.renderShipmentsTable()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <select id="filter-vehicle" onchange="window.app.renderShipmentsTable()" class="flex-1 min-w-[140px] sm:flex-none px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
                   <option value="ALL">Semua Jenis Armada</option>
                   <option value="Wingbox">Wingbox / Tronton</option>
                   <option value="Fuso">Fuso</option>
@@ -1086,7 +1113,7 @@
                   <option value="CDE">CDE (Colt Diesel Engkel)</option>
                   <option value="L300">L300 / Blind Van</option>
                 </select>
-                <select id="filter-status" onchange="window.app.renderShipmentsTable()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <select id="filter-status" onchange="window.app.renderShipmentsTable()" class="flex-1 min-w-[140px] sm:flex-none px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
                   <option value="ALL">Semua Status</option>
                   <option value="Dalam Perjalanan">Dalam Perjalanan</option>
                   <option value="Proses Bongkar">Proses Bongkar</option>
@@ -1187,11 +1214,11 @@
             <div class="flex flex-col gap-3 border-b border-slate-100 bg-slate-50/70 p-4 sm:flex-row sm:items-end">
               <div>
                 <label for="history-filter-date" class="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">Tanggal selesai</label>
-                <input id="history-filter-date" type="date" onchange="window.app.renderHistoryTable()" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
+                <input id="history-filter-date" type="date" onchange="window.app.renderHistoryTable()" class="w-full sm:w-auto rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
               </div>
               <div>
                 <label for="history-filter-company" class="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">Perusahaan</label>
-                <select id="history-filter-company" onchange="window.app.renderHistoryTable()" class="min-w-52 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
+                <select id="history-filter-company" onchange="window.app.renderHistoryTable()" class="w-full sm:w-auto sm:min-w-52 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
                   <option value="">Semua perusahaan</option>
                 </select>
               </div>
@@ -1303,7 +1330,7 @@
                 <h3 class="text-sm font-extrabold text-navy-900">Peta GPS Perusahaan</h3>
                 <p class="mt-0.5 text-[11px] text-slate-500">Peta hanya menampilkan armada pada pengiriman perusahaan yang dipilih.</p>
               </div>
-              <div id="company-monitor-map" class="h-[360px] w-full sm:h-[440px]"></div>
+              <div id="company-monitor-map" class="h-[300px] w-full sm:h-[440px]"></div>
             </div>
             <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
               <div class="border-b border-slate-200 px-4 py-3">
@@ -1394,7 +1421,7 @@
   </div>
 
   <!-- SPARK ACCOUNT PROVISIONING GUIDE -->
-  <div id="modal-managed-account" class="fixed inset-0 z-[70] hidden items-center justify-center overflow-y-auto bg-slate-900/70 p-4 backdrop-blur-sm">
+  <div id="modal-managed-account" class="fixed inset-0 z-[70] hidden items-start sm:items-center justify-center overflow-y-auto bg-slate-900/70 p-2.5 sm:p-4 backdrop-blur-sm">
     <section class="my-8 w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
       <header class="flex items-center justify-between bg-navy-900 px-5 py-4 text-white">
         <div>
@@ -1437,7 +1464,7 @@
   <!-- ======================================================================= -->
   <!-- MODAL 1: BUAT PENGIRIMAN / DELIVERY ORDER (DO) BARU                     -->
   <!-- ======================================================================= -->
-  <div id="modal-create-order" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
+  <div id="modal-create-order" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm hidden items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-8">
       <div class="bg-navy-900 text-white px-6 py-4 flex items-center justify-between">
         <div class="flex items-center gap-3">
@@ -1661,7 +1688,7 @@
   <!-- ======================================================================= -->
   <!-- MODAL: TAMBAH ARMADA                                                   -->
   <!-- ======================================================================= -->
-  <div id="modal-create-fleet" class="fixed inset-0 z-50 hidden items-center justify-center overflow-y-auto bg-slate-900/75 p-4">
+  <div id="modal-create-fleet" class="fixed inset-0 z-50 hidden items-start sm:items-center justify-center overflow-y-auto bg-slate-900/75 p-2.5 sm:p-4">
     <div class="my-6 w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
       <div class="flex items-center justify-between bg-navy-900 px-6 py-4 text-white">
         <div>
@@ -1736,10 +1763,10 @@
   <!-- ======================================================================= -->
   <!-- MODAL 2: PREVIEW & CETAK SURAT JALAN / DELIVERY ORDER (DO)              -->
   <!-- ======================================================================= -->
-  <div id="modal-surat-jalan" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
+  <div id="modal-surat-jalan" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm hidden items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden my-6">
       <!-- Top Action Bar (No Print) -->
-      <div class="no-print bg-navy-900 text-white px-6 py-3.5 flex items-center justify-between">
+      <div class="no-print bg-navy-900 text-white px-4 sm:px-6 py-3 sm:py-3.5 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2.5">
           <i class="fa-solid fa-file-signature text-sky-400"></i>
           <span class="font-bold text-sm">Preview Dokumen Resmi Surat Jalan / Delivery Order (DO)</span>
@@ -1758,7 +1785,7 @@
       <!-- Printable Official Document Content -->
       <div id="printable-do-area" class="p-6 sm:p-8 bg-white text-slate-900 text-xs">
         <!-- Letterhead / Kop Surat Resmi PT Artha Tama Logistik -->
-        <div class="document-do-header flex items-start justify-between gap-4 pb-4 border-b border-slate-300">
+        <div class="document-do-header flex flex-col sm:flex-row items-start justify-between gap-3 sm:gap-4 pb-4 border-b border-slate-300">
           <div class="min-w-0">
             <h2 class="document-letterhead-name">PT. ARTHA TAMA LOGISTIK</h2>
             <p class="document-letterhead-contact mt-1">Kp Kedep, RT 01 RW 020 Tlajung Udik, Bogor 16962</p>
@@ -1803,7 +1830,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-3 gap-3 mb-4 p-3 rounded-xl border border-slate-300 bg-slate-50/70">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 mb-4 p-3 rounded-xl border border-slate-300 bg-slate-50/70">
           <div>
             <span class="text-[10px] font-bold uppercase text-slate-400 block">Jenis Armada</span>
             <span id="sj-vehicle-type" class="font-bold text-navy-900">—</span>
@@ -1819,7 +1846,8 @@
         </div>
 
         <!-- Cargo Manifest Table -->
-        <table class="w-full border-collapse border border-slate-300 mb-5">
+        <div class="overflow-x-auto -mx-1 px-1 mb-5">
+        <table class="w-full min-w-[520px] border-collapse border border-slate-300">
           <thead>
             <tr class="bg-navy-900 text-white text-[11px]">
               <th class="border border-slate-300 py-2 px-3 text-left w-10">No</th>
@@ -1832,13 +1860,14 @@
           </thead>
           <tbody id="sj-cargo-rows"></tbody>
         </table>
+        </div>
 
         <!-- Notes & Official Signature Blocks -->
         <p class="text-[10px] text-slate-500 mb-6">
           Catat kondisi muatan dan segel saat proses muat serta saat diterima. Rincian pengiriman mengikuti data yang tercatat pada aplikasi.
         </p>
 
-        <div class="document-do-signatures grid grid-cols-3 gap-4 text-center pt-2">
+        <div class="document-do-signatures grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 text-center pt-2">
           <div class="border border-slate-300 rounded-xl p-3">
             <p class="font-bold text-slate-700">Admin Dispatch / Pengirim</p>
             <p class="text-[10px] text-slate-400">PT Artha Tama Logistik</p>
@@ -1866,7 +1895,7 @@
     </div>
   </div>
 
-  <div id="modal-edit-shipment" class="fixed inset-0 z-50 hidden items-center justify-center overflow-y-auto bg-slate-900/75 p-4 backdrop-blur-sm">
+  <div id="modal-edit-shipment" class="fixed inset-0 z-50 hidden items-start sm:items-center justify-center overflow-y-auto bg-slate-900/75 p-2.5 sm:p-4 backdrop-blur-sm">
     <section class="my-6 flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
       <header class="flex items-center justify-between bg-navy-900 px-5 py-4 text-white">
         <div>
@@ -1983,7 +2012,7 @@
   <!-- ======================================================================= -->
   <!-- MODAL 3: TIMELINE RIWAYAT PENGIRIMAN & BUKTI PENGIRIMAN (e-POD)         -->
   <!-- ======================================================================= -->
-  <div id="modal-detail-epod" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm hidden items-center justify-end">
+  <div id="modal-detail-epod" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm hidden items-end sm:items-center justify-end">
     <div class="bg-white w-full max-w-xl h-full shadow-2xl border-l border-slate-200 flex flex-col justify-between overflow-hidden">
       <!-- Header -->
       <div class="bg-navy-900 text-white px-6 py-4 flex items-center justify-between shrink-0">
@@ -2062,7 +2091,7 @@
       </div>
 
       <!-- Footer -->
-      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between shrink-0">
+      <div class="px-4 sm:px-6 py-3 sm:py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <button onclick="window.app.openSuratJalanModal(window.app.selectedShipmentId)" class="px-4 py-2 rounded-xl bg-navy-900 text-white text-xs font-bold hover:bg-navy-800 transition">
           <i class="fa-solid fa-print mr-1.5 text-sky-400"></i> Buka Surat Jalan DO
         </button>
@@ -2179,8 +2208,8 @@
   <!-- ======================================================================= -->
   <!-- CUSTOM A4 DOCUMENT GENERATOR                                            -->
   <!-- ======================================================================= -->
-  <div id="modal-document-generator" class="fixed inset-0 z-[60] bg-slate-900/75 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-5">
-    <div class="flex h-[96vh] max-h-[96vh] w-full max-w-[90rem] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+  <div id="modal-document-generator" class="fixed inset-0 z-[60] bg-slate-900/75 backdrop-blur-sm hidden items-start sm:items-center justify-center p-2 sm:p-5 overflow-y-auto">
+    <div class="flex min-h-[92vh] lg:h-[96vh] lg:max-h-[96vh] w-full max-w-[90rem] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
       <div class="no-print flex items-center justify-between gap-4 border-b border-slate-200 bg-navy-900 px-5 py-4 text-white sm:px-6">
         <div class="flex items-center gap-3">
           <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sky-600">
@@ -2196,8 +2225,8 @@
         </button>
       </div>
 
-      <div class="grid min-h-0 flex-1 grid-rows-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:grid-cols-[minmax(340px,0.78fr)_minmax(0,1.22fr)] lg:grid-rows-1">
-        <section class="no-print min-h-0 overflow-y-auto border-r border-slate-200 p-5 sm:p-6">
+      <div class="flex flex-col lg:grid min-h-0 flex-1 lg:grid-cols-[minmax(340px,0.78fr)_minmax(0,1.22fr)] lg:grid-rows-1">
+        <section class="no-print min-h-0 lg:overflow-y-auto border-b lg:border-b-0 lg:border-r border-slate-200 p-4 sm:p-6">
           <label for="document-template" class="mb-1.5 block text-xs font-extrabold text-slate-700">Pilih jenis formulir</label>
           <select id="document-template" onchange="window.app.changeDocumentTemplate()" class="mb-4 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-800 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
             <option value="po">Form Purchase Order (PO)</option>
