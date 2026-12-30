@@ -679,26 +679,34 @@
             </h3>
             <p class="mt-1 text-[11px] text-slate-500">Login dan perubahan data WMS, maksimal 10 riwayat per halaman; hanya dapat dilihat oleh admin.</p>
           </div>
-          <span id="wms-activity-count" class="rounded-lg border border-blue-100 bg-blue-50 px-2.5 py-1 font-mono text-[11px] font-bold text-blue-900">0 terbaru</span>
-        </div>
-        <div class="mt-4 flex flex-wrap items-end gap-3">
-          <label class="min-w-52 flex-1 text-[11px] font-bold text-slate-600">
-            Akun
-            <select id="wms-activity-account-filter" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
-              <option value="">Semua akun</option>
-            </select>
-          </label>
-          <button id="wms-activity-refresh" type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">Muat ulang</button>
-        </div>
-        <p id="wms-activity-status" class="mt-3 text-xs text-slate-500" role="status" aria-live="polite">Memuat riwayat aktivitas…</p>
-        <div id="wms-activity-list" class="mt-2 divide-y divide-slate-100"></div>
-        <div id="wms-activity-pagination" class="mt-3 hidden items-center justify-between gap-3">
-          <button id="wms-activity-previous" type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">← Sebelumnya</button>
-          <div class="flex flex-col items-center gap-2 sm:flex-row">
-            <span id="wms-activity-page" class="text-xs font-semibold text-slate-600" aria-live="polite"></span>
-            <div id="wms-activity-page-buttons" class="flex flex-wrap items-center justify-center gap-1" role="group" aria-label="Pilih halaman riwayat akun"></div>
+          <div class="flex items-center gap-2">
+            <span id="wms-activity-count" class="rounded-lg border border-blue-100 bg-blue-50 px-2.5 py-1 font-mono text-[11px] font-bold text-blue-900">0 terbaru</span>
+            <button id="wms-activity-toggle" type="button" aria-expanded="false" aria-controls="wms-activity-content" class="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">
+              <span>Tampilkan riwayat</span>
+              <i data-lucide="chevron-down" class="h-4 w-4 transition-transform"></i>
+            </button>
           </div>
-          <button id="wms-activity-next" type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">Selanjutnya →</button>
+        </div>
+        <div id="wms-activity-content" class="hidden">
+          <div class="mt-4 flex flex-wrap items-end gap-3">
+            <label class="min-w-52 flex-1 text-[11px] font-bold text-slate-600">
+              Akun
+              <select id="wms-activity-account-filter" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
+                <option value="">Semua akun</option>
+              </select>
+            </label>
+            <button id="wms-activity-refresh" type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">Muat ulang</button>
+          </div>
+          <p id="wms-activity-status" class="mt-3 text-xs text-slate-500" role="status" aria-live="polite">Memuat riwayat aktivitas…</p>
+          <div id="wms-activity-list" class="mt-2 divide-y divide-slate-100"></div>
+          <div id="wms-activity-pagination" class="mt-3 hidden items-center justify-between gap-3">
+            <button id="wms-activity-previous" type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">← Sebelumnya</button>
+            <div class="flex flex-col items-center gap-2 sm:flex-row">
+              <span id="wms-activity-page" class="text-xs font-semibold text-slate-600" aria-live="polite"></span>
+              <div id="wms-activity-page-buttons" class="flex flex-wrap items-center justify-center gap-1" role="group" aria-label="Pilih halaman riwayat akun"></div>
+            </div>
+            <button id="wms-activity-next" type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">Selanjutnya →</button>
+          </div>
         </div>
       </section>
     </section>
@@ -2786,7 +2794,7 @@
       backdrop.classList.toggle('hidden', !nextOpen);
     }
 
-    const CLIENT_ALLOWED_TABS = new Set(['dashboard', 'stocklist', 'opname', 'billing']);
+    const CLIENT_ALLOWED_TABS = new Set(['dashboard', 'stocklist', 'opname', 'billing', 'history']);
     const KARYAWAN_ALLOWED_TABS = new Set(['dashboard', 'map', 'stocklist', 'gate', 'opname', 'history', 'master', 'partners']);
 
     function setRole() {
@@ -2814,13 +2822,15 @@
         dashboard: '1. Dashboard',
         stocklist: '2. Stok Gudang',
         opname: '3. Lembar Opname',
-        billing: '4. Tagihan & Invoice'
+        history: '4. Riwayat Mutasi',
+        billing: '5. Tagihan & Invoice'
       };
       const defaultLabels = {
         dashboard: '1. Dashboard KPI',
         stocklist: '3. Daftar Stok Gudang',
         opname: '5. Lembar Stock Opname',
-        billing: '9. Tagihan & Invoice'
+        billing: '9. Tagihan & Invoice',
+        history: '6. Riwayat Mutasi'
       };
       document.querySelectorAll('.wms-tab').forEach(btn => {
         const tab = btn.getAttribute('data-tab');
@@ -2866,6 +2876,11 @@
       });
 
       document.getElementById('dash-account-activity').classList.toggle('hidden', !isAdmin);
+      const historyClientFilter = document.getElementById('history-client-filter');
+      if (historyClientFilter) {
+        historyClientFilter.classList.toggle('hidden', isClient);
+        if (isClient) historyClientFilter.value = 'all';
+      }
       const dashBilling = document.getElementById('dash-billing-summary');
       if (dashBilling) dashBilling.classList.toggle('hidden', !(isAdmin || isClient));
       const btnBillNew = document.getElementById('btn-billing-new-invoice');
@@ -8103,8 +8118,10 @@
       const dateRange = getDateRangeFilter('history-date-from', 'history-date-to');
       updateDateRangeError('history-date-range-error', dateRange);
       const clientFilter = document.getElementById('history-client-filter')?.value || 'all';
+      const clientName = window.wmsClientCompanyName || '';
 
       return state.inventoryHistory.filter(h => {
+        if (state.role === 'client' && (!clientName || h.clientName !== clientName)) return false;
         if (typeFilter !== 'all' && h.activityType !== typeFilter) return false;
         if (!isDateInRange(h.date, dateRange)) return false;
         if (clientFilter !== 'all' && h.clientName !== clientFilter) return false;
@@ -11349,6 +11366,16 @@
     document.getElementById("wms-activity-account-filter").addEventListener("change", () => {
       activityPageIndex = 0;
       renderWmsActivity();
+    });
+    document.getElementById("wms-activity-toggle").addEventListener("click", event => {
+      const button = event.currentTarget;
+      const content = document.getElementById("wms-activity-content");
+      const isExpanded = button.getAttribute("aria-expanded") === "true";
+      content.classList.toggle("hidden", isExpanded);
+      button.setAttribute("aria-expanded", String(!isExpanded));
+      button.querySelector("span").textContent = isExpanded ? "Tampilkan riwayat" : "Sembunyikan riwayat";
+      const chevron = button.querySelector("svg");
+      if (chevron) chevron.classList.toggle("rotate-180", !isExpanded);
     });
     document.getElementById("wms-activity-refresh").addEventListener("click", () => loadWmsActivity(true));
     document.getElementById("wms-activity-previous").addEventListener("click", () => changeActivityPage(-1));
