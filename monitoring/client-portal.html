@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0f2a4a">
+  <meta name="theme-color" content="#f8fafc">
   <title>Portal Klien — ARTALOG</title>
   <link rel="icon" type="image/png" href="./favicon.png?v=2">
   <script type="module" src="./i18n.js"></script>
@@ -28,24 +28,14 @@
               700: '#16466D'
             },
             wms: {
-              DEFAULT: '#0D9488',
-              light: '#2DD4BF',
-              dark: '#0F766E'
+              DEFAULT: '#1D4ED8',
+              light: '#3B82F6',
+              dark: '#1E40AF'
             },
             fleet: {
               DEFAULT: '#0F4C81',
-              light: '#38BDF8',
-              dark: '#0284C7'
-            }
-          },
-          animation: {
-            'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-            'float': 'float 6s ease-in-out infinite'
-          },
-          keyframes: {
-            float: {
-              '0%, 100%': { transform: 'translateY(0)' },
-              '50%': { transform: 'translateY(-8px)' }
+              light: '#3B82F6',
+              dark: '#0B3C6F'
             }
           }
         }
@@ -53,34 +43,6 @@
     };
   </script>
   <style>
-    .bg-tech-grid {
-      background-size: 44px 44px;
-      background-image:
-        linear-gradient(to right, rgba(255,255,255,.035) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255,255,255,.035) 1px, transparent 1px);
-      mask-image: radial-gradient(ellipse 85% 75% at 50% 35%, #000 60%, transparent 100%);
-      -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 35%, #000 60%, transparent 100%);
-    }
-
-    .glass-panel {
-      background: rgba(15, 42, 74, .72);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255,255,255,.1);
-    }
-
-    .glass-card-wms:hover,
-    .glass-card-wms:focus-within {
-      border-color: rgba(45,212,191,.58);
-      box-shadow: 0 12px 40px -10px rgba(13,148,136,.28), inset 0 1px 0 rgba(45,212,191,.2);
-    }
-
-    .glass-card-fleet:hover,
-    .glass-card-fleet:focus-within {
-      border-color: rgba(56,189,248,.58);
-      box-shadow: 0 12px 40px -10px rgba(15,76,129,.35), inset 0 1px 0 rgba(56,189,248,.2);
-    }
-
     .client-login-modal[hidden] {
       display: none !important;
     }
@@ -94,15 +56,7 @@
     }
 
     .client-login-status.is-error {
-      color: #fecaca;
-    }
-
-    @keyframes dashFlow {
-      to { stroke-dashoffset: -48; }
-    }
-
-    .animate-dash-flow {
-      animation: dashFlow 2s linear infinite;
+      color: #b91c1c;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -115,31 +69,26 @@
     }
   </style>
 </head>
-<body class="relative flex min-h-screen flex-col justify-between overflow-x-hidden bg-navy-950 font-sans text-slate-100 antialiased selection:bg-wms/30 selection:text-white">
-  <div class="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
-    <div class="bg-tech-grid absolute inset-0"></div>
-    <div class="absolute -left-32 -top-32 h-[520px] w-[520px] rounded-full bg-wms/15 blur-[130px]"></div>
-    <div class="absolute -right-32 top-1/3 h-[540px] w-[540px] rounded-full bg-fleet/20 blur-[130px]"></div>
-  </div>
+<body class="flex min-h-screen flex-col overflow-x-hidden bg-slate-50 font-sans text-slate-800 antialiased selection:bg-blue-100 selection:text-blue-950">
 
-  <header class="relative z-20 border-b border-white/[.08] bg-navy-900/85 backdrop-blur-md">
+  <header class="relative z-20 border-b border-slate-200 bg-white">
     <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-      <a href="../index.html" class="group flex items-center gap-3 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-wms-light" aria-label="ARTALOG — kembali ke situs utama">
-        <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white p-1 shadow-lg shadow-wms/10 transition group-hover:shadow-wms/25">
+      <a href="../index.html" class="group flex items-center gap-3 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600" aria-label="ARTALOG — kembali ke situs utama">
+        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-white p-1">
           <img src="./artalog-logo.png" alt="" class="h-full w-full object-contain">
         </span>
         <span>
-          <span class="block text-lg font-extrabold tracking-tight text-white">ARTALOG</span>
-          <span class="hidden text-[10px] font-semibold uppercase tracking-[.14em] text-slate-300 sm:block">Portal Klien</span>
+          <span class="block text-lg font-extrabold tracking-tight text-navy-900">ARTALOG</span>
+          <span class="hidden text-[10px] font-semibold uppercase tracking-[.14em] text-slate-500 sm:block">Portal Klien</span>
         </span>
       </a>
       <div class="flex items-center gap-2 sm:gap-4">
-        <span class="hidden items-center gap-2 rounded-full border border-white/10 bg-white/[.04] px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-300 sm:inline-flex">
-          <span class="h-1.5 w-1.5 rounded-full bg-wms-light"></span>
+        <span class="hidden items-center gap-2 text-[11px] font-semibold text-slate-500 sm:inline-flex">
+          <span class="h-1.5 w-1.5 rounded-full bg-blue-600"></span>
           Akses khusus klien
         </span>
-        <a href="mailto:CS@arthatamalogistik.com" class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/10 bg-white/[.05] px-3.5 text-xs font-bold text-slate-200 transition hover:border-wms-light/40 hover:bg-white/10 hover:text-white">
-          <svg class="h-4 w-4 text-wms-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <a href="mailto:CS@arthatamalogistik.com" class="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-bold text-slate-700 transition hover:border-blue-400 hover:bg-blue-50 hover:text-blue-800">
+          <svg class="h-4 w-4 text-blue-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 8l-9 6-9-6m18 0v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8m18 0a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2" />
           </svg>
           <span class="hidden sm:inline">Hubungi CS</span>
@@ -149,284 +98,160 @@
     </div>
   </header>
 
-  <main class="relative z-10 flex flex-grow items-center py-9 sm:py-12 lg:py-16">
-    <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div class="grid grid-cols-1 items-center gap-9 lg:grid-cols-12 lg:gap-12">
-        <section class="space-y-7 lg:col-span-7" aria-labelledby="portal-title">
-          <div class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-gradient-to-r from-wms/15 to-fleet/15 px-3.5 py-1.5 shadow-sm">
-            <span class="h-1.5 w-1.5 rounded-full bg-wms-light"></span>
-            <span class="h-1.5 w-1.5 -ml-1 rounded-full bg-fleet-light"></span>
-            <span class="text-[11px] font-bold uppercase tracking-[.12em] text-slate-200">PT Artha Tama Logistik</span>
+  <main class="relative z-10 flex flex-grow items-start py-10 sm:py-14">
+    <div class="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 gap-10">
+        <section class="space-y-8" aria-labelledby="portal-title">
+          <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.12em] text-blue-700">
+            <span class="h-1.5 w-1.5 rounded-full bg-blue-600"></span>
+            <span>PT Artha Tama Logistik</span>
           </div>
 
-          <div class="space-y-4">
-            <h1 id="portal-title" class="max-w-3xl text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl lg:text-[46px]">
-              Satu portal untuk
-              <span class="bg-gradient-to-r from-wms-light via-sky-300 to-fleet-light bg-clip-text text-transparent">gudang dan armada</span>
-              Anda.
+          <div class="max-w-3xl space-y-3">
+            <h1 id="portal-title" class="text-3xl font-bold leading-tight tracking-tight text-navy-900 sm:text-4xl">
+              Satu portal untuk gudang dan armada Anda.
             </h1>
-            <p class="max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
+            <p class="max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
               Pilih layanan ARTALOG yang ingin Anda buka. Gunakan akun Klien terdaftar untuk melihat informasi perusahaan Anda di WMS atau memantau perjalanan pengiriman di Fleet Monitoring.
             </p>
           </div>
 
-          <div class="grid grid-cols-1 gap-4 pt-1 sm:grid-cols-2">
-            <article class="glass-panel glass-card-wms group relative flex min-h-[300px] flex-col justify-between overflow-hidden rounded-2xl p-5 transition-all duration-300 sm:p-6">
-              <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-wms to-teal-300 opacity-90"></div>
+          <div class="grid grid-cols-1 gap-4 pt-1 md:grid-cols-2">
+            <article class="group flex min-h-[250px] flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-300 hover:shadow-md sm:p-6">
               <div>
                 <div class="mb-4 flex items-start justify-between gap-3">
-                  <span class="grid h-11 w-11 place-items-center rounded-xl border border-wms/30 bg-wms/15 text-wms-light transition group-hover:scale-105">
+                  <span class="grid h-10 w-10 place-items-center rounded-lg bg-blue-50 text-blue-700">
                     <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M3 10l9-7 9 7v11H3V10zm5 11v-7h8v7M8 14h8" />
                     </svg>
                   </span>
-                  <span class="rounded-md border border-wms/20 bg-wms/10 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wide text-wms-light">Modul Gudang</span>
+                  <span class="text-[10px] font-bold uppercase tracking-wide text-blue-700">Modul Gudang</span>
                 </div>
-                <h2 class="mb-1 text-xl font-bold text-white transition-colors group-hover:text-wms-light">WMS Klien</h2>
-                <p class="mb-4 text-[11px] font-medium text-slate-400">Warehouse Management System</p>
-                <ul class="mb-6 space-y-2.5 text-xs text-slate-300">
+                <h2 class="mb-1 text-lg font-bold text-navy-900">WMS Klien</h2>
+                <p class="mb-4 text-xs font-medium text-slate-500">Warehouse Management System</p>
+                <ul class="mb-6 space-y-2.5 text-xs text-slate-600">
                   <li class="flex items-center gap-2.5">
-                    <svg class="h-4 w-4 shrink-0 text-wms-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                    <svg class="h-4 w-4 shrink-0 text-blue-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                     <span>Pantau stok dan ringkasan barang</span>
                   </li>
                   <li class="flex items-center gap-2.5">
-                    <svg class="h-4 w-4 shrink-0 text-wms-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                    <svg class="h-4 w-4 shrink-0 text-blue-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                     <span>Lihat opname yang sudah diterapkan</span>
                   </li>
                   <li class="flex items-center gap-2.5">
-                    <svg class="h-4 w-4 shrink-0 text-wms-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                    <svg class="h-4 w-4 shrink-0 text-blue-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                     <span>Akses tagihan dan invoice perusahaan</span>
                   </li>
                 </ul>
               </div>
-              <button type="button" data-client-login="wms" class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-wms-dark px-4 text-sm font-extrabold text-white shadow-lg shadow-wms/20 transition hover:bg-wms-light hover:text-navy-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-wms-light focus-visible:ring-offset-2 focus-visible:ring-offset-navy-900">
+              <button type="button" data-client-login="wms" class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 text-sm font-bold text-white transition hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
                 Login ke WMS
-                <svg class="h-4 w-4 transition-transform group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
               </button>
             </article>
 
-            <article class="glass-panel glass-card-fleet group relative flex min-h-[300px] flex-col justify-between overflow-hidden rounded-2xl p-5 transition-all duration-300 sm:p-6">
-              <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-fleet to-sky-300 opacity-90"></div>
+            <article class="group flex min-h-[250px] flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-300 hover:shadow-md sm:p-6">
               <div>
                 <div class="mb-4 flex items-start justify-between gap-3">
-                  <span class="grid h-11 w-11 place-items-center rounded-xl border border-fleet/30 bg-fleet/20 text-fleet-light transition group-hover:scale-105">
+                  <span class="grid h-10 w-10 place-items-center rounded-lg bg-blue-50 text-blue-700">
                     <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z" />
                       <circle cx="12" cy="10" r="2.5" />
                     </svg>
                   </span>
-                  <span class="rounded-md border border-fleet/25 bg-fleet/15 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wide text-fleet-light">Modul Armada</span>
+                  <span class="text-[10px] font-bold uppercase tracking-wide text-blue-700">Modul Armada</span>
                 </div>
-                <h2 class="mb-1 text-xl font-bold text-white transition-colors group-hover:text-fleet-light">Fleet Monitoring</h2>
-                <p class="mb-4 text-[11px] font-medium text-slate-400">Monitoring perjalanan pengiriman</p>
-                <ul class="mb-6 space-y-2.5 text-xs text-slate-300">
+                <h2 class="mb-1 text-lg font-bold text-navy-900">Fleet Monitoring</h2>
+                <p class="mb-4 text-xs font-medium text-slate-500">Monitoring perjalanan pengiriman</p>
+                <ul class="mb-6 space-y-2.5 text-xs text-slate-600">
                   <li class="flex items-center gap-2.5">
-                    <svg class="h-4 w-4 shrink-0 text-fleet-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                    <svg class="h-4 w-4 shrink-0 text-blue-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                     <span>Pantau posisi dan status pengiriman</span>
                   </li>
                   <li class="flex items-center gap-2.5">
-                    <svg class="h-4 w-4 shrink-0 text-fleet-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                    <svg class="h-4 w-4 shrink-0 text-blue-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                     <span>Lihat pembaruan perjalanan dan estimasi tiba</span>
                   </li>
                   <li class="flex items-center gap-2.5">
-                    <svg class="h-4 w-4 shrink-0 text-fleet-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                    <svg class="h-4 w-4 shrink-0 text-blue-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                     <span>Buka riwayat dan bukti serah-terima</span>
                   </li>
                 </ul>
               </div>
-              <button type="button" data-client-login="fleet" class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-fleet px-4 text-sm font-extrabold text-white shadow-lg shadow-fleet/25 transition hover:bg-fleet-light hover:text-navy-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-fleet-light focus-visible:ring-offset-2 focus-visible:ring-offset-navy-900">
+              <button type="button" data-client-login="fleet" class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-blue-700 bg-white px-4 text-sm font-bold text-blue-800 transition hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
                 Login ke Fleet Monitoring
-                <svg class="h-4 w-4 transition-transform group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
               </button>
             </article>
           </div>
 
-          <div class="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1 text-[11px] text-slate-400">
+          <div class="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1 pl-12 text-[11px] text-slate-500">
             <span class="inline-flex items-center gap-2">
-              <svg class="h-4 w-4 text-wms-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2zm10-10V7a4 4 0 0 0-8 0v4h8z" /></svg>
+              <svg class="h-4 w-4 text-blue-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2zm10-10V7a4 4 0 0 0-8 0v4h8z" /></svg>
               Masuk menggunakan akun Klien
             </span>
             <span class="inline-flex items-center gap-2">
-              <svg class="h-4 w-4 text-fleet-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z" /><path stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4" /></svg>
+              <svg class="h-4 w-4 text-blue-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z" /><path stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4" /></svg>
               Data dibatasi sesuai perusahaan pada akun
             </span>
           </div>
         </section>
 
-        <aside class="lg:col-span-5" aria-label="Widget alur layanan ARTALOG">
-          <div id="telemetry-widget" class="glass-panel relative rounded-3xl border border-white/10 p-5 shadow-2xl transition-all duration-500 sm:p-6">
-            <div class="mb-5 flex items-center justify-between gap-3 border-b border-white/[.08] pb-4">
-              <div class="flex items-center gap-2.5">
-                <span class="grid h-8 w-8 place-items-center rounded-lg bg-white p-1">
-                  <img src="./artalog-logo.png" alt="" class="h-full w-full object-contain">
-                </span>
-                <div>
-                  <p class="font-mono text-[10px] font-semibold uppercase tracking-[.12em] text-slate-400">ARTALOG CLIENT PORTAL</p>
-                  <h2 class="mt-0.5 text-xs font-extrabold text-white">Alur layanan klien</h2>
-                </div>
-              </div>
-              <span class="rounded-full border border-white/10 bg-white/[.05] px-2.5 py-1 font-mono text-[9px] font-bold uppercase tracking-wide text-slate-300">WMS + Fleet</span>
-            </div>
-
-            <div id="portal-wms-node" class="rounded-2xl border border-wms/30 bg-navy-900/85 p-4 transition-all duration-300">
-              <div class="mb-3 flex items-center justify-between gap-3">
-                <div class="flex min-w-0 items-center gap-2.5">
-                  <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-wms/15 text-wms-light">
-                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                    </svg>
-                  </span>
-                  <div class="min-w-0">
-                    <p class="truncate text-xs font-bold text-white">WMS · INFORMASI GUDANG</p>
-                    <p class="mt-0.5 text-[10px] text-slate-400">Data perusahaan klien</p>
-                  </div>
-                </div>
-                <span class="shrink-0 rounded bg-wms/10 px-2 py-1 font-mono text-[9px] font-semibold text-wms-light">WMS</span>
-              </div>
-              <div class="grid grid-cols-3 gap-2 text-center">
-                <div class="rounded-xl border border-white/[.05] bg-navy-800/80 p-2">
-                  <p class="text-[9px] uppercase tracking-wide text-slate-400">Stok</p>
-                  <p class="mt-1 text-[10px] font-bold text-white">Ringkasan</p>
-                </div>
-                <div class="rounded-xl border border-white/[.05] bg-navy-800/80 p-2">
-                  <p class="text-[9px] uppercase tracking-wide text-slate-400">Opname</p>
-                  <p class="mt-1 text-[10px] font-bold text-wms-light">Teraplikasi</p>
-                </div>
-                <div class="rounded-xl border border-white/[.05] bg-navy-800/80 p-2">
-                  <p class="text-[9px] uppercase tracking-wide text-slate-400">Tagihan</p>
-                  <p class="mt-1 text-[10px] font-bold text-white">Invoice</p>
-                </div>
-              </div>
-            </div>
-
-            <div class="relative my-1 flex h-12 items-center justify-center" aria-hidden="true">
-              <svg class="h-full w-full" viewBox="0 0 300 48" fill="none">
-                <path d="M150 0v48" stroke="rgba(148,163,184,.24)" stroke-width="2"></path>
-                <path d="M150 0v48" stroke="url(#serviceFlow)" stroke-width="2.5" stroke-dasharray="6 6" class="animate-dash-flow"></path>
-                <defs>
-                  <linearGradient id="serviceFlow" x1="150" y1="0" x2="150" y2="48" gradientUnits="userSpaceOnUse">
-                    <stop offset="0" stop-color="#2DD4BF"></stop>
-                    <stop offset="1" stop-color="#38BDF8"></stop>
-                  </linearGradient>
-                </defs>
-              </svg>
-              <span class="absolute flex items-center gap-1.5 rounded-full border border-white/10 bg-navy-800 px-3 py-1 font-mono text-[9px] text-slate-300 shadow-md">
-                <span class="h-1.5 w-1.5 rounded-full bg-wms-light"></span>
-                PILIH LAYANAN
-              </span>
-            </div>
-
-            <div id="portal-fleet-node" class="rounded-2xl border border-fleet/30 bg-navy-900/85 p-4 transition-all duration-300">
-              <div class="mb-3 flex items-center justify-between gap-3">
-                <div class="flex min-w-0 items-center gap-2.5">
-                  <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-fleet/20 text-fleet-light">
-                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657 13.414 20.9a2 2 0 0 1-2.828 0l-4.243-4.243a8 8 0 1 1 11.314 0z" />
-                      <circle cx="12" cy="11" r="3" />
-                    </svg>
-                  </span>
-                  <div class="min-w-0">
-                    <p class="truncate text-xs font-bold text-white">FLEET MONITORING</p>
-                    <p class="mt-0.5 text-[10px] text-slate-400">Informasi perjalanan pengiriman</p>
-                  </div>
-                </div>
-                <span class="shrink-0 rounded bg-fleet/15 px-2 py-1 font-mono text-[9px] font-semibold text-fleet-light">ARMADA</span>
-              </div>
-
-              <div class="relative mb-3 h-32 overflow-hidden rounded-xl border border-white/[.06] bg-navy-950">
-                <span class="absolute right-2 top-2 z-10 rounded border border-white/10 bg-navy-800/90 px-2 py-1 font-mono text-[8px] font-semibold tracking-wide text-slate-300">ILUSTRASI ALUR</span>
-                <svg class="h-full w-full" viewBox="0 0 360 140" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                  <path d="M0 35h360M0 70h360M0 105h360M60 0v140M120 0v140M180 0v140M240 0v140M300 0v140" stroke="rgba(255,255,255,.045)" stroke-width="1"></path>
-                  <path d="M-10 115Q90 95 160 120T370 85M80-10Q110 60 95 150" stroke="rgba(148,163,184,.13)" stroke-width="4" fill="none"></path>
-                  <path d="M45 105C110 105 145 45 225 55S295 35 320 32" stroke="rgba(56,189,248,.22)" stroke-width="6" stroke-linecap="round" fill="none"></path>
-                  <path d="M45 105C110 105 145 45 225 55S295 35 320 32" stroke="#38BDF8" stroke-width="2.5" stroke-dasharray="8 7" stroke-linecap="round" fill="none" class="animate-dash-flow"></path>
-                  <circle cx="45" cy="105" r="6" fill="#0F2A4A" stroke="#2DD4BF" stroke-width="2.5"></circle>
-                  <circle cx="320" cy="32" r="6" fill="#0F2A4A" stroke="#38BDF8" stroke-width="2.5"></circle>
-                  <g class="animate-float">
-                    <circle cx="184" cy="61" r="13" fill="#0F4C81" fill-opacity=".72" stroke="#38BDF8" stroke-opacity=".5"></circle>
-                    <path d="M177 64v-5l2-3h6l3 3v5h-2a2 2 0 0 0-4 0h-3a2 2 0 0 0-2-2z" stroke="#E0F2FE" stroke-width="1.2" stroke-linejoin="round"></path>
-                    <circle cx="180" cy="64" r="1" fill="#E0F2FE"></circle>
-                    <circle cx="186" cy="64" r="1" fill="#E0F2FE"></circle>
-                  </g>
-                  <text x="26" y="126" fill="#99F6E4" font-family="Inter, sans-serif" font-size="9" font-weight="700">GUDANG</text>
-                  <text x="276" y="126" fill="#BAE6FD" font-family="Inter, sans-serif" font-size="9" font-weight="700">TUJUAN KLIEN</text>
-                </svg>
-              </div>
-
-              <div class="grid grid-cols-3 gap-2 text-center">
-                <div class="rounded-xl border border-white/[.05] bg-navy-800/80 p-2">
-                  <p class="text-[9px] uppercase tracking-wide text-slate-400">Posisi</p>
-                  <p class="mt-1 text-[10px] font-bold text-white">Armada</p>
-                </div>
-                <div class="rounded-xl border border-white/[.05] bg-navy-800/80 p-2">
-                  <p class="text-[9px] uppercase tracking-wide text-slate-400">Status</p>
-                  <p class="mt-1 text-[10px] font-bold text-fleet-light">Pengiriman</p>
-                </div>
-                <div class="rounded-xl border border-white/[.05] bg-navy-800/80 p-2">
-                  <p class="text-[9px] uppercase tracking-wide text-slate-400">Riwayat</p>
-                  <p class="mt-1 text-[10px] font-bold text-white">Perjalanan</p>
-                </div>
-              </div>
-            </div>
-
-            <p class="mt-4 text-center text-[10px] leading-relaxed text-slate-400">Widget ini ilustrasi layanan. Data aktual ditampilkan setelah Anda masuk.</p>
-          </div>
-        </aside>
       </div>
     </div>
   </main>
 
   <div data-language-picker="floating" aria-label="Language Switcher"></div>
 
-  <div id="client-login-modal" class="client-login-modal fixed inset-0 z-50 items-center justify-center bg-navy-950/85 p-4 backdrop-blur-sm" aria-hidden="true" hidden>
+  <div id="client-login-modal" class="client-login-modal fixed inset-0 z-50 items-center justify-center bg-slate-950/40 p-4" aria-hidden="true" hidden>
     <div class="absolute inset-0" data-client-login-close aria-hidden="true"></div>
-    <section class="relative z-10 w-full max-w-md overflow-hidden rounded-3xl border border-white/15 bg-navy-800 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="client-login-title" aria-describedby="client-login-description">
-      <div id="client-login-accent" class="h-1.5 w-full bg-wms"></div>
+    <section class="relative z-10 w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl" role="dialog" aria-modal="true" aria-labelledby="client-login-title" aria-describedby="client-login-description">
+      <div id="client-login-accent" class="h-1 w-full bg-blue-700"></div>
       <div class="p-6 sm:p-8">
         <div class="mb-6 flex items-start justify-between gap-4">
           <div>
-            <span id="client-login-badge" class="mb-2 inline-block rounded-md border border-wms/30 bg-wms/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-wms-light">WMS KLIEN</span>
-            <h2 id="client-login-title" class="text-2xl font-bold text-white">Login ke WMS</h2>
-            <p id="client-login-description" class="mt-1 text-xs leading-relaxed text-slate-400">Masuk menggunakan email dan password akun Klien Anda.</p>
+            <span id="client-login-badge" class="mb-2 inline-block text-[11px] font-bold uppercase tracking-wider text-blue-700">WMS KLIEN</span>
+            <h2 id="client-login-title" class="text-2xl font-bold text-navy-900">Login ke WMS</h2>
+            <p id="client-login-description" class="mt-1 text-xs leading-relaxed text-slate-500">Masuk menggunakan email dan password akun Klien Anda.</p>
           </div>
-          <button type="button" data-client-login-close class="rounded-xl p-2 text-slate-400 transition-colors hover:bg-white/10 hover:text-white" aria-label="Tutup pop-up login">
+          <button type="button" data-client-login-close class="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900" aria-label="Tutup pop-up login">
             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 6 12 12M18 6 6 18" /></svg>
           </button>
         </div>
 
         <form id="client-login-form" class="space-y-4">
           <div>
-            <label for="client-login-email" class="mb-1.5 block text-xs font-semibold text-slate-300">Email</label>
-            <input id="client-login-email" name="email" type="email" autocomplete="username" required class="w-full rounded-xl border border-white/10 bg-navy-900 px-3.5 py-3 text-sm text-white placeholder-slate-500 outline-none transition focus:border-wms-light focus:ring-2 focus:ring-wms-light/20" placeholder="nama@perusahaan.co.id">
+            <label for="client-login-email" class="mb-1.5 block text-xs font-semibold text-slate-700">Email</label>
+            <input id="client-login-email" name="email" type="email" autocomplete="username" required class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100" placeholder="nama@perusahaan.co.id">
           </div>
           <div>
             <div class="mb-1.5 flex items-center justify-between gap-3">
-              <label for="client-login-password" class="block text-xs font-semibold text-slate-300">Password</label>
-              <button id="client-login-reset" type="button" class="text-[11px] font-semibold text-slate-400 transition hover:text-white">Lupa password?</button>
+              <label for="client-login-password" class="block text-xs font-semibold text-slate-700">Password</label>
+              <button id="client-login-reset" type="button" class="text-[11px] font-semibold text-blue-700 transition hover:text-blue-900">Lupa password?</button>
             </div>
             <div class="relative">
-              <input id="client-login-password" name="password" type="password" autocomplete="current-password" required class="w-full rounded-xl border border-white/10 bg-navy-900 py-3 pl-3.5 pr-24 text-sm text-white placeholder-slate-500 outline-none transition focus:border-wms-light focus:ring-2 focus:ring-wms-light/20" placeholder="Masukkan password">
-              <button id="client-login-toggle-password" type="button" class="absolute inset-y-1 right-1 rounded-lg px-2.5 text-[11px] font-bold text-slate-400 transition hover:bg-white/5 hover:text-white" aria-label="Tampilkan password" aria-pressed="false">Tampilkan</button>
+              <input id="client-login-password" name="password" type="password" autocomplete="current-password" required class="w-full rounded-lg border border-slate-300 bg-white py-3 pl-3.5 pr-24 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100" placeholder="Masukkan password">
+              <button id="client-login-toggle-password" type="button" class="absolute inset-y-1 right-1 rounded-md px-2.5 text-[11px] font-bold text-slate-500 transition hover:bg-slate-100 hover:text-slate-900" aria-label="Tampilkan password" aria-pressed="false">Tampilkan</button>
             </div>
           </div>
-          <button id="client-login-submit" type="submit" class="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-wms px-4 text-sm font-extrabold text-white shadow-lg shadow-wms/20 transition hover:bg-wms-light hover:text-navy-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-wms-light focus-visible:ring-offset-2 focus-visible:ring-offset-navy-800 disabled:cursor-wait disabled:opacity-60">
+          <button id="client-login-submit" type="submit" class="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 text-sm font-bold text-white transition hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60">
             <span id="client-login-submit-label">Masuk ke WMS</span>
           </button>
-          <p id="client-login-status" class="client-login-status min-h-5 text-xs leading-relaxed text-slate-300" role="status" aria-live="polite"></p>
+          <p id="client-login-status" class="client-login-status min-h-5 text-xs leading-relaxed text-slate-600" role="status" aria-live="polite"></p>
         </form>
 
-        <p class="mt-5 border-t border-white/[.08] pt-4 text-center text-[10px] leading-relaxed text-slate-400">Akses hanya untuk akun Klien terdaftar pada perusahaan Anda.</p>
+        <p class="mt-5 border-t border-slate-200 pt-4 text-center text-[10px] leading-relaxed text-slate-500">Akses hanya untuk akun Klien terdaftar pada perusahaan Anda.</p>
       </div>
     </section>
   </div>
 
-  <footer class="relative z-10 border-t border-white/[.08] bg-navy-950/70 py-5">
-    <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 text-center text-[11px] text-slate-400 sm:flex-row sm:px-6 sm:text-left lg:px-8">
+  <footer class="relative z-10 border-t border-slate-200 bg-white py-5">
+    <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 text-center text-[11px] text-slate-500 sm:flex-row sm:px-6 sm:text-left lg:px-8">
       <p>&copy; <span id="current-year">2026</span> PT Artha Tama Logistik (ARTALOG). Hak cipta dilindungi.</p>
       <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-        <a href="mailto:CS@arthatamalogistik.com" class="transition hover:text-white">CS@arthatamalogistik.com</a>
-        <a href="https://wa.me/6282122358349" class="transition hover:text-white">+62 821-2235-8349</a>
-        <a href="https://arthatamalogistik.com/" class="transition hover:text-white">arthatamalogistik.com</a>
+        <a href="mailto:CS@arthatamalogistik.com" class="transition hover:text-blue-700">CS@arthatamalogistik.com</a>
+        <a href="https://wa.me/6282122358349" class="transition hover:text-blue-700">+62 821-2235-8349</a>
+        <a href="https://arthatamalogistik.com/" class="transition hover:text-blue-700">arthatamalogistik.com</a>
       </div>
     </div>
   </footer>
@@ -456,19 +281,19 @@
         title: "Login ke WMS",
         badge: "WMS KLIEN",
         submit: "Masuk ke WMS",
-        accent: "bg-wms",
-        badgeStyle: "mb-2 inline-block rounded-md border border-wms/30 bg-wms/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-wms-light",
-        submitStyle: "flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-wms px-4 text-sm font-extrabold text-white shadow-lg shadow-wms/20 transition hover:bg-wms-light hover:text-navy-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-wms-light focus-visible:ring-offset-2 focus-visible:ring-offset-navy-800 disabled:cursor-wait disabled:opacity-60",
-        focusStyle: "focus:border-wms-light focus:ring-wms-light/20"
+        accent: "bg-blue-700",
+        badgeStyle: "mb-2 inline-block text-[11px] font-bold uppercase tracking-wider text-blue-700",
+        submitStyle: "flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 text-sm font-bold text-white transition hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60",
+        focusStyle: "focus:border-blue-600 focus:ring-blue-100"
       },
       fleet: {
         title: "Login ke Fleet Monitoring",
         badge: "FLEET MONITORING",
         submit: "Masuk ke Fleet Monitoring",
-        accent: "bg-fleet",
-        badgeStyle: "mb-2 inline-block rounded-md border border-fleet/30 bg-fleet/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-fleet-light",
-        submitStyle: "flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-fleet px-4 text-sm font-extrabold text-white shadow-lg shadow-fleet/20 transition hover:bg-fleet-light hover:text-navy-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-fleet-light focus-visible:ring-offset-2 focus-visible:ring-offset-navy-800 disabled:cursor-wait disabled:opacity-60",
-        focusStyle: "focus:border-fleet-light focus:ring-fleet-light/20"
+        accent: "bg-blue-700",
+        badgeStyle: "mb-2 inline-block text-[11px] font-bold uppercase tracking-wider text-blue-700",
+        submitStyle: "flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 text-sm font-bold text-white transition hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60",
+        focusStyle: "focus:border-blue-600 focus:ring-blue-100"
       }
     };
     let activeApplication = "wms";
@@ -493,9 +318,9 @@
       loginAccent.className = `h-1.5 w-full ${option.accent}`;
       submitLabel.textContent = option.submit;
       submitButton.className = option.submitStyle;
-      emailInput.classList.remove("focus:border-wms-light", "focus:ring-wms-light/20", "focus:border-fleet-light", "focus:ring-fleet-light/20");
+      emailInput.classList.remove("focus:border-wms-light", "focus:ring-wms-light/20", "focus:border-fleet-light", "focus:ring-fleet-light/20", "focus:border-blue-600", "focus:ring-blue-100");
       emailInput.classList.add(...option.focusStyle.split(" "));
-      passwordInput.classList.remove("focus:border-wms-light", "focus:ring-wms-light/20", "focus:border-fleet-light", "focus:ring-fleet-light/20");
+      passwordInput.classList.remove("focus:border-wms-light", "focus:ring-wms-light/20", "focus:border-fleet-light", "focus:ring-fleet-light/20", "focus:border-blue-600", "focus:ring-blue-100");
       passwordInput.classList.add(...option.focusStyle.split(" "));
       passwordInput.value = "";
       passwordInput.type = "password";

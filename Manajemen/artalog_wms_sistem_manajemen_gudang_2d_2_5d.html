@@ -376,6 +376,14 @@
           <span class="flex-1 min-w-0 break-words">9. Tagihan & Invoice</span>
           <span id="nav-billing-count-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-100 text-rose-700">0</span>
         </button>
+        <a id="wms-client-fleet-link" href="../monitoring/client.html" class="hidden wms-tab w-full mt-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2.5 text-left border border-white/15 bg-white/5 transition no-underline" aria-label="Buka Fleet Monitoring Klien">
+          <i data-lucide="truck" class="w-4 h-4 shrink-0"></i>
+          <span class="flex-1 min-w-0 break-words">Fleet Monitoring Klien</span>
+        </a>
+        <a id="wms-admin-fleet-link" href="../monitoring/admin.html" class="hidden wms-tab w-full mt-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2.5 text-left border border-white/15 bg-white/5 transition no-underline" aria-label="Buka Fleet Monitoring Admin">
+          <i data-lucide="map-pinned" class="w-4 h-4 shrink-0"></i>
+          <span class="flex-1 min-w-0 break-words">Fleet Monitoring Admin</span>
+        </a>
       </nav>
       <div class="sidebar-footer p-3 border-t text-[11px]">
         <p id="sidebar-company-scope" class="hidden font-bold truncate mb-2"></p>
@@ -2874,6 +2882,8 @@
         else if (!isAdmin) allowed = KARYAWAN_ALLOWED_TABS.has(tab);
         btn.classList.toggle('hidden', !allowed);
       });
+      document.getElementById('wms-client-fleet-link').classList.toggle('hidden', !isClient);
+      document.getElementById('wms-admin-fleet-link').classList.toggle('hidden', !isAdmin);
 
       document.getElementById('dash-account-activity').classList.toggle('hidden', !isAdmin);
       const historyClientFilter = document.getElementById('history-client-filter');
@@ -11526,6 +11536,9 @@
           deferredRemoteState = null;
           window.applyWmsCloudState(nextRemote);
           lastSavedState = Object.fromEntries(DATA_KEYS.map(key => [key, clone(nextRemote[key])]));
+          if (window.wmsAccessRole === "admin") {
+            syncClientSnapshots(nextRemote).catch(err => console.warn("Sinkronisasi snapshot klien setelah pembaruan WMS tertunda gagal:", err));
+          }
         }
       });
     }
@@ -11743,6 +11756,14 @@
       await new Promise((resolve, reject) => {
         let receivedInitialSnapshot = false;
         onSnapshot(collection(db, WMS_COLLECTION), async snapshot => {
+          const isInitialSnapshot = !receivedInitialSnapshot;
+          const hasNewFleetOutbound = !isInitialSnapshot && snapshot.docChanges().some(change => {
+            const data = change.doc.data();
+            return change.type === "added"
+              && data.kind === "gateLogs"
+              && data.value
+              && data.value.sourceSystem === "fleet-monitoring";
+          });
           const remoteState = window.getWmsDefaultState();
           const orderedItems = Object.fromEntries(ARRAY_KEYS.map(key => [key, []]));
           const legacyPlacements = [];
@@ -11831,6 +11852,9 @@
           lastSavedState = Object.fromEntries(DATA_KEYS.map(key => [key, clone(remoteState[key])]));
           setSyncStatus("Terhubung ke server");
           document.getElementById("wms-cloud-overlay").classList.add("hidden");
+          if (hasNewFleetOutbound && role === "admin") {
+            syncClientSnapshots(remoteState).catch(err => console.warn("Sinkronisasi Outbound Fleet ke snapshot klien gagal:", err));
+          }
           if (!receivedInitialSnapshot) {
             receivedInitialSnapshot = true;
             resolve();

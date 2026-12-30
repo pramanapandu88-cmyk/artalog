@@ -755,6 +755,10 @@
 
         <!-- Sidebar Bottom Quick Contact -->
         <div class="p-4 border-t border-navy-800 bg-navy-950/50 text-[11px] text-slate-400">
+          <a href="../Manajemen/artalog_wms_sistem_manajemen_gudang_2d_2_5d.html" class="flex items-center gap-2.5 mb-3 p-2.5 rounded-xl border border-blue-500/30 bg-navy-800 text-slate-200 hover:bg-navy-700 transition no-underline">
+            <i class="fa-solid fa-warehouse text-sky-400"></i>
+            <span><strong class="block text-[11px]">Beralih ke WMS Admin</strong><small class="text-[9px] text-slate-400">Tanpa keluar akun</small></span>
+          </a>
           <p class="font-semibold text-slate-200">CS & Dispatch 24/7</p>
           <p class="mt-0.5 truncate">CS@arthatamalogistik.com</p>
           <p class="text-sky-400 font-medium mt-0.5">www.arthatamalogistik.com</p>
@@ -1386,7 +1390,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block font-bold text-slate-700 mb-1">Nama Perusahaan Klien *</label>
-            <select id="form-client-company" required name="clientName" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            <select id="form-client-company" required name="clientName" onchange="window.app.handleOrderWmsCompanyChange()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
               <option value="">Pilih perusahaan terdaftar</option>
             </select>
             <p class="mt-1 text-[10px] text-slate-500">Kelola perusahaan melalui menu Perusahaan agar akses Klien cocok dengan data pengiriman.</p>
@@ -1511,6 +1515,24 @@
             <input required name="weightKg" type="number" min="50" max="35000" value="4500" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono focus:ring-2 focus:ring-blue-500 focus:outline-none" />
           </div>
         </div>
+
+        <section class="rounded-xl border border-sky-200 bg-sky-50 p-3.5">
+          <label class="flex cursor-pointer items-start gap-2.5">
+            <input id="order-link-wms" type="checkbox" onchange="window.app.handleOrderWmsToggle()" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
+            <span>
+              <span class="block font-extrabold text-navy-900">Hubungkan DO ke Outbound WMS</span>
+              <span class="mt-0.5 block text-[10px] leading-relaxed text-slate-600">DO akan membuat transaksi Outbound menunggu di WMS. Saldo baru berkurang saat transaksi diselesaikan di WMS.</span>
+            </span>
+          </label>
+          <div id="order-wms-fields" class="mt-3 hidden">
+            <div id="order-wms-status" class="mb-2 text-[10px] text-slate-600" aria-live="polite"></div>
+            <div id="order-wms-items" class="space-y-2"></div>
+            <button type="button" onclick="window.app.addOrderWmsItemRow()" class="mt-2 rounded-lg border border-sky-200 bg-white px-3 py-2 text-[10px] font-bold text-sky-800 hover:bg-sky-100">
+              <i class="fa-solid fa-plus mr-1"></i>Tambah SKU Outbound
+            </button>
+            <p class="mt-2 text-[10px] leading-relaxed text-slate-500">Saldo yang ditampilkan belum direservasi; WMS akan memeriksa kembali saldo ketika Outbound diselesaikan.</p>
+          </div>
+        </section>
 
         <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2.5">
           <button type="button" onclick="window.app.closeModal('modal-create-order')" class="px-4 py-2.5 rounded-xl font-semibold text-slate-600 hover:bg-slate-100 transition">
@@ -2046,7 +2068,7 @@
   <!-- ======================================================================= -->
   <script type="module">
     import { requireRole, signOutToLogin } from "./auth.js";
-    import { doc, setDoc, updateDoc, onSnapshot, collection, deleteDoc, deleteField, serverTimestamp, getDocs, Timestamp, runTransaction } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { doc, setDoc, updateDoc, onSnapshot, collection, deleteDoc, deleteField, serverTimestamp, getDocs, Timestamp, runTransaction, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
     import { addClientCompany } from "./companies.js";
 
     const HUB_COORDS = [-6.449, 106.918]; // 6°26'56.4"S 106°55'04.8"E
@@ -2433,6 +2455,10 @@
         this.clientCompanyRecords = [];
         this.deletedCompanies = [];
         this.selectedCompanyName = "";
+        this.wmsMasterCatalog = [];
+        this.wmsStockBalances = [];
+        this.wmsDataLoaded = false;
+        this.wmsDataError = "";
         this.tripCodeMigrationsInProgress = new Set();
         this.tripCodeMigrationFailures = new Set();
         this.editingFleetId = null;
@@ -2518,12 +2544,42 @@
       subscribeToFirestore() {
         if (!this.db || !this.user) return;
 
-        // RULE 1: Strict public path /artifacts/{appId}/public/data/{collectionName}
-        // RULE 2: Simple collection() query without orderBy/where/limit
+        // Fleet collections use simple queries; the WMS picker filters to master and balance records.
         const shipmentsCol = collection(this.db, "artifacts", this.appId, "public", "data", "artalog_shipments");
         const fleetCol = collection(this.db, "artifacts", this.appId, "public", "data", "artalog_fleet");
         const alertsCol = collection(this.db, "artifacts", this.appId, "public", "data", "artalog_alerts");
         const clientCompaniesCol = collection(this.db, "artifacts", this.appId, "public", "data", "artalog_client_companies");
+        const wmsCatalogQuery = query(
+          collection(this.db, "artifacts", this.appId, "public", "data", "artalog_wms"),
+          where("kind", "in", ["masterCatalog", "unlocatedStocks"])
+        );
+
+        onSnapshot(
+          wmsCatalogQuery,
+          (snapshot) => {
+            const catalog = [];
+            const balances = [];
+            snapshot.forEach((docSnap) => {
+              const data = docSnap.data();
+              if (!data || !data.value || typeof data.value !== "object") return;
+              if (data.kind === "masterCatalog") catalog.push({ order: Number(data.order) || 0, value: data.value });
+              if (data.kind === "unlocatedStocks") balances.push(data.value);
+            });
+            this.wmsMasterCatalog = catalog
+              .sort((a, b) => a.order - b.order)
+              .map((entry) => entry.value);
+            this.wmsStockBalances = balances;
+            this.wmsDataLoaded = true;
+            this.wmsDataError = "";
+            this.refreshOrderWmsForm();
+          },
+          (error) => {
+            console.error("Firestore WMS catalog listener error:", error);
+            this.wmsDataLoaded = true;
+            this.wmsDataError = error?.message || "Katalog WMS tidak dapat dimuat.";
+            this.refreshOrderWmsForm();
+          }
+        );
 
         // 1. Real-time Shipments Listener
         onSnapshot(
@@ -3405,7 +3461,7 @@
         }
       }
 
-      async saveShipmentToFirestore(shipment) {
+      async saveShipmentToFirestore(shipment, wmsOutboundLogs = []) {
         if (!this.db || !this.user) throw new Error("Sesi Firebase Admin tidak tersedia.");
         try {
           const payload = {
@@ -3420,8 +3476,29 @@
           delete payload.timeline;
           delete payload.epod;
           const shipmentRef = doc(this.db, "artifacts", this.appId, "public", "data", "artalog_shipments", shipment.id);
+          const writeWmsLogs = (transaction) => {
+            wmsOutboundLogs.forEach((log, index) => {
+              transaction.set(
+                doc(this.db, "artifacts", this.appId, "public", "data", "artalog_wms", `gateLogs__${encodeURIComponent(log.id)}`),
+                {
+                  kind: "gateLogs",
+                  value: log,
+                  order: Date.now() + index,
+                  updatedAt: serverTimestamp(),
+                  updatedBy: this.user.uid
+                }
+              );
+            });
+          };
           if (!this.isSecureTripCode(shipment.tripCode)) {
-            await setDoc(shipmentRef, payload, { merge: true });
+            if (wmsOutboundLogs.length) {
+              await runTransaction(this.db, async (transaction) => {
+                transaction.set(shipmentRef, payload, { merge: true });
+                writeWmsLogs(transaction);
+              });
+            } else {
+              await setDoc(shipmentRef, payload, { merge: true });
+            }
             return;
           }
 
@@ -3433,6 +3510,7 @@
             }
             transaction.set(shipmentRef, payload, { merge: true });
             if (!codeSnapshot.exists()) transaction.set(codeRef, { shipmentId: shipment.id });
+            writeWmsLogs(transaction);
           });
         } catch (err) {
           console.error("Gagal menyinkronkan shipment ke Firestore:", err);
@@ -4674,7 +4752,9 @@
         const form = document.getElementById("form-create-order");
         form.reset();
         document.getElementById("shipment-stop-list").replaceChildren();
-          this.addShipmentStop("bongkar");
+        document.getElementById("order-wms-items").replaceChildren();
+        this.handleOrderWmsToggle();
+        this.addShipmentStop("bongkar");
         document.getElementById("main-origin-lat").value = "";
         document.getElementById("main-origin-lng").value = "";
         document.getElementById("main-origin-coordinate-label").textContent = "Titik muat belum dipilih pada peta.";
@@ -4722,6 +4802,206 @@
             vehicle.id
           );
           select.appendChild(option);
+        });
+      }
+
+      getOrderWmsMasters(clientName) {
+        return this.wmsMasterCatalog.filter((master) =>
+          master
+          && typeof master.id === "string"
+          && master.id
+          && typeof master.sku === "string"
+          && master.sku
+          && (!master.defaultClient || master.defaultClient === clientName)
+        );
+      }
+
+      getOrderWmsAvailableQty(master, clientName) {
+        return this.wmsStockBalances
+          .filter((balance) => balance.sku === master.sku && balance.clientName === clientName)
+          .reduce((total, balance) => total + Math.max(0, Number(balance.qtyTotal) || 0), 0);
+      }
+
+      handleOrderWmsToggle() {
+        const enabled = document.getElementById("order-link-wms").checked;
+        document.getElementById("order-wms-fields").classList.toggle("hidden", !enabled);
+        const items = document.getElementById("order-wms-items");
+        if (enabled && !items.children.length) this.addOrderWmsItemRow();
+        this.refreshOrderWmsForm();
+      }
+
+      handleOrderWmsCompanyChange() {
+        this.refreshOrderWmsForm();
+      }
+
+      addOrderWmsItemRow() {
+        const itemList = document.getElementById("order-wms-items");
+        if (itemList.children.length >= 450) {
+          this.showToast("Maksimal 450 SKU per DO agar penyimpanan WMS tetap dalam satu transaksi.", "warning");
+          return;
+        }
+        const row = document.createElement("div");
+        row.className = "grid grid-cols-1 gap-2 rounded-lg border border-sky-100 bg-white p-2 sm:grid-cols-[minmax(0,1fr)_110px_auto_auto]";
+
+        const masterSelect = document.createElement("select");
+        masterSelect.className = "min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-[11px]";
+        masterSelect.setAttribute("aria-label", "SKU Outbound WMS");
+        masterSelect.addEventListener("change", () => this.refreshOrderWmsForm());
+
+        const quantityInput = document.createElement("input");
+        quantityInput.type = "number";
+        quantityInput.min = "1";
+        quantityInput.max = "100000";
+        quantityInput.step = "1";
+        quantityInput.value = "1";
+        quantityInput.className = "w-full rounded-lg border border-slate-300 px-2.5 py-2 text-[11px]";
+        quantityInput.setAttribute("aria-label", "Jumlah unit Outbound");
+
+        const stockLabel = document.createElement("span");
+        stockLabel.className = "self-center text-[10px] text-slate-500 sm:min-w-28";
+
+        const removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.className = "rounded-lg px-2.5 py-2 text-[10px] font-bold text-rose-700 hover:bg-rose-50";
+        removeButton.textContent = "Hapus";
+        removeButton.addEventListener("click", () => {
+          row.remove();
+          this.refreshOrderWmsForm();
+        });
+
+        row.append(masterSelect, quantityInput, stockLabel, removeButton);
+        document.getElementById("order-wms-items").appendChild(row);
+        this.refreshOrderWmsForm();
+      }
+
+      refreshOrderWmsForm() {
+        const enabled = document.getElementById("order-link-wms")?.checked;
+        const fields = document.getElementById("order-wms-fields");
+        const status = document.getElementById("order-wms-status");
+        const clientName = document.getElementById("form-client-company")?.value || "";
+        if (!fields || !status || !enabled) return;
+
+        fields.classList.remove("hidden");
+        const masters = this.getOrderWmsMasters(clientName);
+        if (!this.wmsDataLoaded) {
+          status.textContent = "Memuat katalog dan saldo WMS…";
+          status.className = "mb-2 text-[10px] text-slate-600";
+        } else if (this.wmsDataError) {
+          status.textContent = `Katalog WMS gagal dimuat: ${this.wmsDataError}`;
+          status.className = "mb-2 text-[10px] font-semibold text-rose-700";
+        } else if (!clientName) {
+          status.textContent = "Pilih perusahaan klien untuk melihat SKU dan saldo WMS.";
+          status.className = "mb-2 text-[10px] text-amber-700";
+        } else if (!masters.length) {
+          status.textContent = `Tidak ada SKU WMS yang tersedia untuk ${clientName}.`;
+          status.className = "mb-2 text-[10px] text-amber-700";
+        } else {
+          status.textContent = "Pilih SKU dan jumlah yang akan dicatat sebagai Outbound.";
+          status.className = "mb-2 text-[10px] text-slate-600";
+        }
+
+        document.querySelectorAll("#order-wms-items > div").forEach((row) => {
+          const select = row.querySelector("select");
+          const quantity = row.querySelector('input[type="number"]');
+          const stockLabel = row.querySelector("span");
+          const selectedMasterId = select.value;
+          select.replaceChildren(new Option(clientName ? "Pilih SKU" : "Pilih perusahaan terlebih dahulu", ""));
+          masters.forEach((master) => {
+            select.appendChild(new Option(`${master.sku} • ${master.name || "Barang"}`, master.id));
+          });
+          select.value = masters.some((master) => master.id === selectedMasterId) ? selectedMasterId : "";
+          const unavailable = !this.wmsDataLoaded || Boolean(this.wmsDataError) || !clientName || !masters.length;
+          select.disabled = unavailable;
+          quantity.disabled = unavailable;
+          const master = masters.find((item) => item.id === select.value);
+          stockLabel.textContent = master
+            ? `Saldo: ${this.getOrderWmsAvailableQty(master, clientName).toLocaleString("id-ID")} unit`
+            : "Pilih SKU";
+        });
+      }
+
+      getSelectedOrderWmsItems(clientName) {
+        if (!document.getElementById("order-link-wms").checked) return { items: [], error: "" };
+        if (!this.wmsDataLoaded || this.wmsDataError) {
+          return { items: [], error: "Katalog WMS belum tersedia. Periksa koneksi dan muat ulang data WMS." };
+        }
+
+        const masters = this.getOrderWmsMasters(clientName);
+        const rows = [...document.querySelectorAll("#order-wms-items > div")];
+        if (!rows.length) return { items: [], error: "Tambahkan minimal satu SKU untuk Outbound WMS." };
+        if (rows.length > 450) return { items: [], error: "Maksimal 450 SKU per DO dapat ditautkan ke Outbound WMS." };
+        const seenMasterIds = new Set();
+        const items = [];
+        for (const row of rows) {
+          const masterId = row.querySelector("select").value;
+          const qty = Number(row.querySelector('input[type="number"]').value);
+          const master = masters.find((item) => item.id === masterId);
+          if (!master || !Number.isInteger(qty) || qty < 1 || qty > 100000) {
+            return { items: [], error: "Pilih SKU WMS dan masukkan jumlah unit bulat antara 1-100.000." };
+          }
+          if (seenMasterIds.has(master.id)) {
+            return { items: [], error: `SKU ${master.sku} dipilih lebih dari sekali. Gabungkan jumlahnya.` };
+          }
+          seenMasterIds.add(master.id);
+          const availableQty = this.getOrderWmsAvailableQty(master, clientName);
+          if (qty > availableQty) {
+            return {
+              items: [],
+              error: `Stok ${master.sku} untuk ${clientName} tidak cukup: tersedia ${availableQty.toLocaleString("id-ID")} unit, diminta ${qty.toLocaleString("id-ID")} unit.`
+            };
+          }
+          items.push({ master, qty });
+        }
+        return { items, error: "" };
+      }
+
+      buildOrderWmsOutboundLogs(shipment, items) {
+        const dateParts = new Intl.DateTimeFormat("en-CA", {
+          timeZone: "Asia/Jakarta",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit"
+        }).formatToParts(new Date());
+        const dateValues = Object.fromEntries(dateParts.map((part) => [part.type, part.value]));
+        const date = `${dateValues.year}-${dateValues.month}-${dateValues.day}`;
+        return items.map(({ master, qty }) => {
+          const unitWeightKg = Number(master.weightKg);
+          const dimensions = [Number(master.lengthM), Number(master.widthM), Number(master.heightM)];
+          let unitVolumeM3 = Number(master.unitVolumeM3);
+          if ((!Number.isFinite(unitVolumeM3) || unitVolumeM3 <= 0)
+            && dimensions.every((value) => Number.isFinite(value) && value > 0)) {
+            unitVolumeM3 = dimensions.reduce((volume, dimension) => volume * dimension, 1);
+          }
+          return {
+            id: `FLEET-${shipment.doNumber}-${encodeURIComponent(master.id)}`,
+            date,
+            flowType: "Outbound",
+            type: "Muat",
+            clientName: shipment.clientName,
+            doNumber: shipment.doNumber,
+            masterId: master.id,
+            sku: master.sku,
+            itemName: master.name || master.sku,
+            mainType: master.mainType || "",
+            subType: master.subType || "",
+            qty,
+            weightKg: Number.isFinite(unitWeightKg) && unitWeightKg > 0 ? unitWeightKg * qty : null,
+            volumeM3: Number.isFinite(unitVolumeM3) && unitVolumeM3 > 0 ? unitVolumeM3 * qty : null,
+            zoneId: "Gudang Utama",
+            plate: shipment.nopol,
+            driver: shipment.driverName,
+            vendor: "",
+            dock: "Gudang Utama",
+            timeIn: "",
+            timeStartWork: "",
+            timeOut: "",
+            status: "Menunggu Antrian",
+            syncedToStock: false,
+            sourceSystem: "fleet-monitoring",
+            sourceShipmentId: shipment.id,
+            vehicleType: shipment.vehicleType,
+            notes: `Dibuat otomatis dari Fleet Monitoring • Kode Trip ${shipment.tripCode}`
+          };
         });
       }
 
@@ -4998,6 +5278,12 @@
           this.showToast("Pilih armada terdaftar yang masih tersedia, atau ubah sumber data ke input manual.", "warning");
           return;
         }
+        const clientName = fd.get("clientName").toString().trim();
+        const { items: selectedWmsItems, error: wmsSelectionError } = this.getSelectedOrderWmsItems(clientName);
+        if (wmsSelectionError) {
+          this.showToast(wmsSelectionError, "warning");
+          return;
+        }
         const vehicleType = fd.get("vehicleType")?.toString().trim() || "";
         const nopol = fd.get("nopol")?.toString().trim().toUpperCase() || "";
         const driverName = fd.get("driverName")?.toString().trim() || "";
@@ -5025,7 +5311,7 @@
           destination: `${fd.get("clientName")} (${fd.get("destination").toString().trim()})`,
           destinationAddress: fd.get("destination").toString().trim(),
           stops,
-          clientName: fd.get("clientName").toString().trim(),
+          clientName,
           clientPic: fd.get("clientPic").toString().trim(),
           clientPhone: fd.get("clientPhone").toString().trim(),
           cargoDesc: fd.get("cargoDesc").toString().trim(),
@@ -5048,16 +5334,28 @@
           ],
           epod: null
         };
+        const wmsOutboundLogs = this.buildOrderWmsOutboundLogs(newShipment, selectedWmsItems);
+        if (wmsOutboundLogs.length) {
+          newShipment.wmsIntegration = {
+            outboundLogIds: wmsOutboundLogs.map((log) => log.id),
+            items: wmsOutboundLogs.map((log) => ({
+              masterId: log.masterId,
+              sku: log.sku,
+              itemName: log.itemName,
+              qty: log.qty
+            }))
+          };
+        }
 
         try {
-          await this.saveShipmentToFirestore(newShipment);
+          await this.saveShipmentToFirestore(newShipment, wmsOutboundLogs);
         } catch (error) {
           console.error(`DO ${doNumber} gagal disimpan:`, error);
           const errorCode = error?.code || error?.message || "unknown";
           let errorMessage;
           switch (error?.code || error?.message) {
             case "permission-denied":
-              errorMessage = "Firebase menolak akses. Pastikan akun ini ber-role Admin dan deploy Firestore Rules terbaru yang mengizinkan Admin membaca/menulis artalog_trip_codes.";
+              errorMessage = "Firebase menolak akses. Pastikan akun ini ber-role Admin dan Firestore Rules mengizinkan penulisan DO, kode Trip, serta data Outbound WMS.";
               break;
             case "unauthenticated":
               errorMessage = "Sesi Firebase berakhir. Masuk kembali sebagai Admin lalu coba lagi.";
@@ -5084,11 +5382,13 @@
         this.activityLogs.unshift({
           time: nowTime,
           badge: "NEW DO",
-          text: `${doNumber} diterbitkan untuk ${newShipment.nopol} (${newShipment.driverName}) — Kode Trip: ${tripCode}`
+          text: `${doNumber} diterbitkan untuk ${newShipment.nopol} (${newShipment.driverName}) — Kode Trip: ${tripCode}${wmsOutboundLogs.length ? ` • ${wmsOutboundLogs.length} SKU Outbound WMS menunggu` : ""}`
         });
 
         form.reset();
         document.getElementById("shipment-stop-list").replaceChildren();
+        document.getElementById("order-wms-items").replaceChildren();
+        this.handleOrderWmsToggle();
         document.getElementById("main-origin-lat").value = "";
         document.getElementById("main-origin-lng").value = "";
         document.getElementById("main-origin-coordinate-label").textContent = "Titik muat belum dipilih pada peta.";
@@ -5098,7 +5398,13 @@
         this.closeModal("modal-create-order");
         this.renderAll();
         this.selectShipment(newShipment.id, true);
-        this.showToast(`DO ${doNumber} berhasil dibuat! Kode Trip Supir: ${tripCode}`, "success");
+        this.showToast(
+          `DO ${doNumber} berhasil dibuat! Kode Trip Supir: ${tripCode}` +
+            (wmsOutboundLogs.length
+              ? ` • ${wmsOutboundLogs.length} SKU tercatat sebagai Outbound menunggu di WMS; stok berkurang saat transaksi selesai.`
+              : ""),
+          "success"
+        );
       }
 
       // -----------------------------------------------------------------------
