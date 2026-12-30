@@ -2413,76 +2413,6 @@
         <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
           <i data-lucide="shield-alert" class="w-5 h-5"></i>
         </div>
-
-        <div id="modal-opening-balance" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-[60] flex items-center justify-center p-4 overflow-y-auto">
-          <form onsubmit="saveOpeningBalance(event)" class="bg-white rounded-2xl max-w-xl w-full p-5 shadow-2xl border border-violet-200 space-y-4 text-xs my-auto">
-            <div class="flex items-start gap-3">
-              <div class="w-10 h-10 rounded-xl bg-violet-100 text-violet-700 flex items-center justify-center shrink-0">
-                <i data-lucide="package-plus" class="w-5 h-5"></i>
-              </div>
-              <div>
-                <h3 class="font-extrabold text-base text-violet-900">Tambah Stok Awal Produk</h3>
-                <p class="text-slate-600 leading-relaxed mt-1">Tambahkan saldo awal tanpa membuat mobil, DO, vendor, atau transaksi Inbound palsu. Saldo ditambahkan ke stok saat ini dan dicatat sebagai Opening Balance.</p>
-              </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <label class="block font-bold text-slate-700 sm:col-span-2">Perusahaan klien *
-                <select id="opening-balance-company" required class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal"></select>
-              </label>
-              <label class="block font-bold text-slate-700 sm:col-span-2">Produk / SKU *
-                <input id="opening-balance-master-search" type="search" list="opening-balance-master-options" required autocomplete="off" oninput="onOpeningBalanceMasterSearch()" placeholder="Ketik kode SKU atau nama produk/pallet..." class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 placeholder:text-slate-400 focus:border-violet-500 focus:outline-none" />
-                <datalist id="opening-balance-master-options"></datalist>
-                <input type="hidden" id="opening-balance-master-id" />
-              </label>
-              <label class="block font-bold text-slate-700">Kuantitas awal *
-                <input id="opening-balance-qty" type="number" min="1" max="100000000" step="1" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono font-bold" />
-              </label>
-              <label class="block font-bold text-slate-700">Tanggal awal *
-                <input id="opening-balance-date" type="date" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono font-normal" />
-              </label>
-              <label class="block font-bold text-slate-700 sm:col-span-2">Alasan / referensi awal *
-                <textarea id="opening-balance-reason" rows="3" maxlength="500" required placeholder="Contoh: saldo fisik awal migrasi dari gudang lama" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal"></textarea>
-              </label>
-            </div>
-            <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900">
-              Kuantitas awal ditambahkan ke saldo saat ini. Jika produk sudah memiliki stok, nilai awal akan dijumlahkan. Gunakan Stock Opname jika ingin mengganti saldo fisik menjadi jumlah tertentu.
-            </div>
-            <div class="flex justify-end gap-2 pt-1">
-              <button type="button" onclick="closeModal('modal-opening-balance')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">Batal</button>
-              <button type="submit" class="px-5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-extrabold shadow-xs">Tambah Stok Awal</button>
-            </div>
-          </form>
-        </div>
-        <div id="modal-bulk-opening-balance" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-[60] flex items-center justify-center p-4 overflow-y-auto">
-          <form onsubmit="saveBulkOpeningBalances(event)" class="bg-white rounded-2xl max-w-6xl w-full p-5 shadow-2xl border border-fuchsia-200 space-y-4 text-xs my-auto">
-            <div class="flex items-start gap-3">
-              <div class="w-10 h-10 rounded-xl bg-fuchsia-100 text-fuchsia-700 flex items-center justify-center shrink-0">
-                <i data-lucide="file-up" class="w-5 h-5"></i>
-              </div>
-              <div>
-                <h3 class="font-extrabold text-base text-fuchsia-900">Import Stok Awal KDK 30 Desember 2026</h3>
-                <p class="text-slate-600 leading-relaxed mt-1">Pilih CSV hasil parsing sheet STOCK 30 DESEMBER 2026. Preview akan membandingkan SKU, STOCK AWAL, M3 satuan, KG satuan, dan deskripsi dengan Master Produk sebelum disimpan.</p>
-              </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <label class="block font-bold text-slate-700 sm:col-span-2">File CSV stok awal *
-                <input id="bulk-opening-balance-file" type="file" accept=".csv,text/csv" required onchange="onBulkOpeningBalanceFile(event)" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 bg-white" />
-              </label>
-              <label class="block font-bold text-slate-700">Tanggal awal *
-                <input id="bulk-opening-balance-date" type="date" value="2026-12-30" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono" />
-              </label>
-            </div>
-            <div id="bulk-opening-balance-summary" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-3"></div>
-            <div id="bulk-opening-balance-preview" class="hidden max-h-[55vh] overflow-auto rounded-xl border border-slate-200"></div>
-            <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900">
-              Import hanya menambahkan STOCK AWAL positif ke saldo KDK INDONESIA. Baris dengan stok awal 0 dilewati. Master yang tidak cocok atau SKU duplikat akan dihentikan sebelum penyimpanan.
-            </div>
-            <div class="flex justify-end gap-2 pt-1">
-              <button type="button" onclick="closeModal('modal-bulk-opening-balance')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">Batal</button>
-              <button id="btn-save-bulk-opening-balance" type="submit" disabled class="px-5 py-2 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-700 disabled:bg-slate-300 disabled:text-slate-500 text-white font-extrabold shadow-xs">Import Stok Awal</button>
-            </div>
-          </form>
-        </div>
         <div>
           <h3 class="font-extrabold text-base text-rose-800">Wipeout Data WMS Terfilter</h3>
           <p class="text-slate-600 leading-relaxed mt-1">Tindakan khusus <strong>Admin</strong>. Pilih kategori, perusahaan, rentang tanggal, arus, dan status untuk menghapus hanya data yang cocok. Data monitoring armada tidak terpengaruh.</p>
@@ -2541,6 +2471,83 @@
       <div class="flex justify-end gap-2 pt-1">
         <button type="button" onclick="closeModal('modal-reset')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">Batal</button>
         <button type="submit" id="btn-confirm-wipeout" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold shadow-xs">Wipeout Data Terfilter</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 6B: TAMBAH STOK AWAL PRODUK
+  ====================================================================== -->
+  <div id="modal-opening-balance" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-[60] flex items-center justify-center p-4 overflow-y-auto">
+    <form onsubmit="saveOpeningBalance(event)" class="bg-white rounded-2xl max-w-xl w-full p-5 shadow-2xl border border-violet-200 space-y-4 text-xs my-auto">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-violet-100 text-violet-700 flex items-center justify-center shrink-0">
+          <i data-lucide="package-plus" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="font-extrabold text-base text-violet-900">Tambah Stok Awal Produk</h3>
+          <p class="text-slate-600 leading-relaxed mt-1">Tambahkan saldo awal tanpa membuat mobil, DO, vendor, atau transaksi Inbound palsu. Saldo ditambahkan ke stok saat ini dan dicatat sebagai Opening Balance.</p>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <label class="block font-bold text-slate-700 sm:col-span-2">Perusahaan klien *
+          <select id="opening-balance-company" required class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal"></select>
+        </label>
+        <label class="block font-bold text-slate-700 sm:col-span-2">Produk / SKU *
+          <input id="opening-balance-master-search" type="search" list="opening-balance-master-options" required autocomplete="off" oninput="onOpeningBalanceMasterSearch()" placeholder="Ketik kode SKU atau nama produk/pallet..." class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 placeholder:text-slate-400 focus:border-violet-500 focus:outline-none" />
+          <datalist id="opening-balance-master-options"></datalist>
+          <input type="hidden" id="opening-balance-master-id" />
+        </label>
+        <label class="block font-bold text-slate-700">Kuantitas awal *
+          <input id="opening-balance-qty" type="number" min="1" max="100000000" step="1" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono font-bold" />
+        </label>
+        <label class="block font-bold text-slate-700">Tanggal awal *
+          <input id="opening-balance-date" type="date" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono font-normal" />
+        </label>
+        <label class="block font-bold text-slate-700 sm:col-span-2">Alasan / referensi awal *
+          <textarea id="opening-balance-reason" rows="3" maxlength="500" required placeholder="Contoh: saldo fisik awal migrasi dari gudang lama" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal"></textarea>
+        </label>
+      </div>
+      <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900">
+        Kuantitas awal ditambahkan ke saldo saat ini. Jika produk sudah memiliki stok, nilai awal akan dijumlahkan. Gunakan Stock Opname jika ingin mengganti saldo fisik menjadi jumlah tertentu.
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeModal('modal-opening-balance')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">Batal</button>
+        <button type="submit" class="px-5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-extrabold shadow-xs">Tambah Stok Awal</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 6C: IMPORT STOK AWAL CSV
+  ====================================================================== -->
+  <div id="modal-bulk-opening-balance" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-[60] flex items-center justify-center p-4 overflow-y-auto">
+    <form onsubmit="saveBulkOpeningBalances(event)" class="bg-white rounded-2xl max-w-6xl w-full p-5 shadow-2xl border border-fuchsia-200 space-y-4 text-xs my-auto">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-fuchsia-100 text-fuchsia-700 flex items-center justify-center shrink-0">
+          <i data-lucide="file-up" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="font-extrabold text-base text-fuchsia-900">Import Stok Awal KDK 30 Desember 2026</h3>
+          <p class="text-slate-600 leading-relaxed mt-1">Pilih CSV hasil parsing sheet STOCK 30 DESEMBER 2026. Preview akan membandingkan SKU, STOCK AWAL, M3 satuan, KG satuan, dan deskripsi dengan Master Produk sebelum disimpan.</p>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <label class="block font-bold text-slate-700 sm:col-span-2">File CSV stok awal *
+          <input id="bulk-opening-balance-file" type="file" accept=".csv,text/csv" required onchange="onBulkOpeningBalanceFile(event)" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 bg-white" />
+        </label>
+        <label class="block font-bold text-slate-700">Tanggal awal *
+          <input id="bulk-opening-balance-date" type="date" value="2026-12-30" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono" />
+        </label>
+      </div>
+      <div id="bulk-opening-balance-summary" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-3"></div>
+      <div id="bulk-opening-balance-preview" class="hidden max-h-[55vh] overflow-auto rounded-xl border border-slate-200"></div>
+      <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900">
+        Import hanya menambahkan STOCK AWAL positif ke saldo KDK INDONESIA. Baris dengan stok awal 0 dilewati. Master yang tidak cocok atau SKU duplikat akan dihentikan sebelum penyimpanan.
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeModal('modal-bulk-opening-balance')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">Batal</button>
+        <button id="btn-save-bulk-opening-balance" type="submit" disabled class="px-5 py-2 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-700 disabled:bg-slate-300 disabled:text-slate-500 text-white font-extrabold shadow-xs">Import Stok Awal</button>
       </div>
     </form>
   </div>
